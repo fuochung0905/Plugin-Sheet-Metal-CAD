@@ -1,0 +1,20 @@
+<Solution>
+  <Folder Name="/Plugin1_SheetMetalLaser/">
+    <Project Path="Plugin1_SheetMetalLaser/SheetMetalLaser.csproj">
+      <Platform Project="x64" />
+    </Project>
+  </Folder>
+  <Folder Name="/Plugin2_MeshToSolid/">
+    <Project Path="Plugin2_MeshToSolid/MeshToSolid.csproj">
+      <Platform Project="x64" />
+    </Project>
+  </Folder>
+  <Folder Name="/Plugin3_PressureVessel/">
+    <Project Path="Plugin3_PressureVessel/PressureVessel.csproj">
+      <Platform Project="x64" />
+    </Project>
+  </Folder>
+  <Folder Name="/Shared/">
+    <Project Path="Shared/AutoCAD.Shared.csproj" />
+  </Folder>
+</Solution>

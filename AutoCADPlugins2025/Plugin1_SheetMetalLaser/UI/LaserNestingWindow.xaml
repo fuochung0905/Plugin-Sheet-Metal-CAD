@@ -1,0 +1,172 @@
+<Window x:Class="SheetMetalLaser.UI.LaserNestingWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="AutoCAD 2025 - Bóc tách, Xếp phôi Laser &amp; Báo giá tự động" 
+        Height="620" Width="680" 
+        WindowStartupLocation="CenterScreen"
+        Background="#1E1E1E" Foreground="#FFFFFF"
+        FontFamily="Segoe UI" FontSize="13">
+    <Grid Margin="15">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Border Grid.Row="0" Background="#2D2D30" CornerRadius="6" Padding="12" Margin="0,0,0,12">
+            <StackPanel>
+                <TextBlock Text="CẮT LASER FIBER &amp; GIA CÔNG KIM LOẠI TẤM" FontWeight="Bold" FontSize="16" Foreground="#4EC9B0"/>
+                <TextBlock Text="Tự động dọn rác nét vẽ • Trải phẳng chấn gấp K-factor • Xếp phôi tôn • Báo giá 30 giây" Foreground="#CCCCCC" FontSize="12" Margin="0,3,0,0"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Parameters Group -->
+        <Grid Grid.Row="1" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Sheet & Material Settings -->
+            <Border Grid.Column="0" Background="#252526" CornerRadius="6" Padding="10">
+                <StackPanel>
+                    <TextBlock Text="Thông số Phôi &amp; Vật liệu" FontWeight="SemiBold" Foreground="#CE9178" Margin="0,0,0,8"/>
+
+                    <TextBlock Text="Vật liệu:"/>
+                    <ComboBox x:Name="CmbMaterial" SelectedIndex="0" Margin="0,2,0,8" Background="#333337" Foreground="#000000">
+                        <ComboBoxItem Content="Thép tấm SS400 (7.85 g/cm³)"/>
+                        <ComboBoxItem Content="Inox 304 (7.93 g/cm³)"/>
+                        <ComboBoxItem Content="Nhôm A5052 (2.70 g/cm³)"/>
+                    </ComboBox>
+
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="8"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Độ dày (mm):"/>
+                            <TextBox x:Name="TxtThickness" Text="3.0" Background="#333337" Foreground="#FFFFFF" Margin="0,2,0,0" Padding="4"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Hệ số K-factor:"/>
+                            <TextBox x:Name="TxtKFactor" Text="0.44" Background="#333337" Foreground="#FFFFFF" Margin="0,2,0,0" Padding="4"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <TextBlock Text="Khổ tôn tiêu chuẩn:"/>
+                    <ComboBox x:Name="CmbSheetPreset" SelectedIndex="0" Margin="0,2,0,8" Background="#333337" Foreground="#000000" SelectionChanged="CmbSheetPreset_SelectionChanged">
+                        <ComboBoxItem Content="1200 x 2400 mm (Khổ chuẩn VN)"/>
+                        <ComboBoxItem Content="1500 x 3000 mm (Khổ lớn)"/>
+                        <ComboBoxItem Content="1250 x 2500 mm"/>
+                    </ComboBox>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="8"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Dài tôn (mm):"/>
+                            <TextBox x:Name="TxtSheetW" Text="2400" Background="#333337" Foreground="#FFFFFF" Margin="0,2,0,0" Padding="4"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Rộng tôn (mm):"/>
+                            <TextBox x:Name="TxtSheetH" Text="1200" Background="#333337" Foreground="#FFFFFF" Margin="0,2,0,0" Padding="4"/>
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Pricing & Nesting Options -->
+            <Border Grid.Column="2" Background="#252526" CornerRadius="6" Padding="10">
+                <StackPanel>
+                    <TextBlock Text="Cấu hình Xếp phôi &amp; Đơn giá Báo giá" FontWeight="SemiBold" Foreground="#CE9178" Margin="0,0,0,8"/>
+
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="8"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Lề biên tôn (mm):"/>
+                            <TextBox x:Name="TxtMargin" Text="10" Background="#333337" Foreground="#FFFFFF" Margin="0,2,0,0" Padding="4"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Khoảng cách phôi:"/>
+                            <TextBox x:Name="TxtSpacing" Text="5" Background="#333337" Foreground="#FFFFFF" Margin="0,2,0,0" Padding="4"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="8"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Giá phôi (đ/kg):"/>
+                            <TextBox x:Name="TxtPriceKg" Text="22000" Background="#333337" Foreground="#FFFFFF" Margin="0,2,0,0" Padding="4"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Giá cắt (đ/mét):"/>
+                            <TextBox x:Name="TxtPriceCut" Text="8000" Background="#333337" Foreground="#FFFFFF" Margin="0,2,0,0" Padding="4"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="8"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Đâm thủng (đ/lỗ):"/>
+                            <TextBox x:Name="TxtPricePierce" Text="500" Background="#333337" Foreground="#FFFFFF" Margin="0,2,0,0" Padding="4"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Sơn tĩnh điện (đ/m²):"/>
+                            <TextBox x:Name="TxtPricePaint" Text="65000" Background="#333337" Foreground="#FFFFFF" Margin="0,2,0,0" Padding="4"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <CheckBox x:Name="ChkPaint" Content="Bao gồm chi phí sơn tĩnh điện (2 mặt)" IsChecked="True" Foreground="#FFFFFF" Margin="0,4,0,0"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Log & Summary Box -->
+        <Border Grid.Row="2" Background="#252526" CornerRadius="6" Padding="10" Margin="0,0,0,10">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="Kết quả Bóc tách &amp; Báo giá:" FontWeight="SemiBold" Foreground="#4EC9B0" Margin="0,0,0,6"/>
+                <TextBox x:Name="TxtLog" Background="#1E1E1E" Foreground="#9CDCFE" FontFamily="Consolas" FontSize="12" 
+                         IsReadOnly="True" VerticalScrollBarVisibility="Auto" TextWrapping="Wrap"
+                         Text="Sẵn sàng! Vui lòng bấm [1. Quét chọn &amp; Dọn nét] để bắt đầu phân tích bản vẽ CAD."/>
+            </DockPanel>
+        </Border>
+
+        <!-- Action Buttons -->
+        <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="8"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="8"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="8"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <Button Grid.Column="0" Content="1. Quét &amp; Dọn nét" Height="36" Background="#0E639C" Foreground="#FFFFFF" FontWeight="SemiBold" Click="BtnClean_Click"/>
+            <Button Grid.Column="2" Content="2. Xếp phôi Nest" Height="36" Background="#388A34" Foreground="#FFFFFF" FontWeight="SemiBold" Click="BtnNest_Click"/>
+            <Button Grid.Column="4" Content="3. Xuất Báo giá" Height="36" Background="#A15C03" Foreground="#FFFFFF" FontWeight="SemiBold" Click="BtnQuote_Click"/>
+            <Button Grid.Column="6" Content="Trải phẳng chấn" Height="36" Background="#5A3286" Foreground="#FFFFFF" FontWeight="SemiBold" Click="BtnUnfold_Click"/>
+        </Grid>
+    </Grid>
+</Window>

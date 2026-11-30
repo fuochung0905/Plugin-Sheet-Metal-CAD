@@ -1,0 +1,181 @@
+<Window x:Class="AutoCAD.Shared.UI.AiAssistantWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="AutoCAD 2025 - AI CAD Assistant &amp; Master Suite" 
+        Height="620" Width="780" 
+        WindowStartupLocation="CenterScreen"
+        Background="#181818" Foreground="#FFFFFF"
+        FontFamily="Segoe UI" FontSize="13">
+    <Window.Resources>
+        <!-- Card Style -->
+        <Style x:Key="CardStyle" TargetType="Border">
+            <Setter Property="Background" Value="#252526"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="14"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="#383838"/>
+        </Style>
+
+        <!-- Modern Action Button -->
+        <Style x:Key="ModernBtn" TargetType="Button">
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Border Grid.Row="0" Background="#222228" CornerRadius="8" Padding="14" Margin="0,0,0,14" BorderBrush="#3F3F46" BorderThickness="1">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="⚡" FontSize="20" Margin="0,0,8,0"/>
+                        <TextBlock Text="AUTOCAD 2025 - AI MASTER CAD SUITE" FontWeight="Bold" FontSize="18" Foreground="#4EC9B0"/>
+                    </StackPanel>
+                    <TextBlock Text="Giao diện AI WPF Thông minh • Tích hợp Thanh Ribbon • Bộ 3 Plugin Triệu Đô (.NET 8)" Foreground="#A0A0A0" FontSize="12" Margin="28,2,0,0"/>
+                </StackPanel>
+                <Border Grid.Column="1" Background="#33333F" CornerRadius="6" Padding="8,4" VerticalAlignment="Center">
+                    <TextBlock Text=".NET 8.0 | AutoCAD 2025" Foreground="#00D7FF" FontWeight="SemiBold" FontSize="11"/>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- AI Natural Language Prompt Box -->
+        <Border Grid.Row="1" Background="#1F1F24" CornerRadius="8" Padding="12" Margin="0,0,0,14" BorderBrush="#68217A" BorderThickness="1.5">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <TextBlock Grid.Row="0" Text="🤖 Trợ lý AI Prompt (Nhập yêu cầu bằng tiếng Việt tự nhiên):" FontWeight="SemiBold" Foreground="#DCDCAA" Margin="0,0,0,6"/>
+                <Grid Grid.Row="1">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="10"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="TxtAiPrompt" Grid.Column="0" Height="36" Background="#2B2B36" Foreground="#FFFFFF" 
+                             VerticalContentAlignment="Center" Padding="10,0" FontSize="13" BorderBrush="#555566"
+                             Text="Bóc tách và xếp phôi bản vẽ cắt laser"/>
+                    <Button Grid.Column="2" Style="{StaticResource ModernBtn}" Background="#8A2BE2" Width="140" Click="BtnExecuteAiPrompt_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="🚀 Thực thi AI" Margin="0,0,0,0"/>
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </Grid>
+        </Border>
+
+        <!-- 3 Master Plugin Modules Grid -->
+        <Grid Grid.Row="2" Margin="0,0,0,14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Card 1: Sheet Metal & Laser -->
+            <Border Grid.Column="0" Style="{StaticResource CardStyle}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <StackPanel Grid.Row="0">
+                        <TextBlock Text="🥇 QUÁN QUÂN 1" Foreground="#FFD700" FontWeight="Bold" FontSize="12"/>
+                        <TextBlock Text="CẮT LASER &amp; TÔN TẤM" FontWeight="Bold" FontSize="15" Foreground="#4EC9B0" Margin="0,2,0,4"/>
+                        <TextBlock Text="Thị trường nội địa VN • 10-30tr/xưởng" Foreground="#858585" FontSize="11" Margin="0,0,0,8"/>
+                    </StackPanel>
+                    <TextBlock Grid.Row="1" Text="• Tự động dọn rác nét vẽ khép kín.&#x0a;• Trải phẳng chấn K-factor DIN 6935.&#x0a;• Tự xếp phôi khổ tôn 1.2x2.4m.&#x0a;• Xuất báo giá Excel &amp; CAD Table 30s." 
+                               Foreground="#CCCCCC" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                    <StackPanel Grid.Row="2">
+                        <Button Style="{StaticResource ModernBtn}" Background="#0E639C" Content="Mở Tool Cắt Laser" Click="BtnOpenLaser_Click" Margin="0,0,0,6"/>
+                        <Button Style="{StaticResource ModernBtn}" Background="#254B62" Content="Dọn rác nét vẽ" Click="BtnCleanLaser_Click"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Card 2: Scan-to-CAD (Mesh to Solid) -->
+            <Border Grid.Column="2" Style="{StaticResource CardStyle}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <StackPanel Grid.Row="0">
+                        <TextBlock Text="🥈 QUÁN QUÂN 2" Foreground="#C0C0C0" FontWeight="Bold" FontSize="12"/>
+                        <TextBlock Text="SCAN-TO-CAD (B-REP)" FontWeight="Bold" FontSize="15" Foreground="#4EC9B0" Margin="0,2,0,4"/>
+                        <TextBlock Text="Toàn cầu / Autodesk Store • Thu USD" Foreground="#858585" FontSize="11" Margin="0,0,0,8"/>
+                    </StackPanel>
+                    <TextBlock Grid.Row="1" Text="• Đọc STL/OBJ/SubDMesh 3D scan.&#x0a;• Thuật toán RANSAC fit mặt phẳng.&#x0a;• Nhận diện mặt trụ lỗ trục CNC.&#x0a;• Khâu khối B-Rep AcDb3dSolid." 
+                               Foreground="#CCCCCC" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                    <StackPanel Grid.Row="2">
+                        <Button Style="{StaticResource ModernBtn}" Background="#388A34" Content="Mở Mesh-to-Solid" Click="BtnOpenMesh_Click" Margin="0,0,0,6"/>
+                        <Button Style="{StaticResource ModernBtn}" Background="#205020" Content="Nhận diện Mặt trụ" Click="BtnFitPrimitives_Click"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Card 3: Pressure Vessel & Silo -->
+            <Border Grid.Column="4" Style="{StaticResource CardStyle}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <StackPanel Grid.Row="0">
+                        <TextBlock Text="🥉 HẠNG 3" Foreground="#CD7F32" FontWeight="Bold" FontSize="12"/>
+                        <TextBlock Text="BỒN BỂ &amp; SILO" FontWeight="Bold" FontSize="15" Foreground="#4EC9B0" Margin="0,2,0,4"/>
+                        <TextBlock Text="Dự án B2B Nhà máy • 50-150tr/gói" Foreground="#858585" FontSize="11" Margin="0,0,0,8"/>
+                    </StackPanel>
+                    <TextBlock Grid.Row="1" Text="• Tính độ dày ASME VIII / TCVN 8366.&#x0a;• Tự sinh 3D Solid bồn hoàn chỉnh.&#x0a;• Cắt bổ mặt cắt 2D &amp; đo kích thước.&#x0a;• Bóc tách vật tư phôi tôn &amp; BOM." 
+                               Foreground="#CCCCCC" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                    <StackPanel Grid.Row="2">
+                        <Button Style="{StaticResource ModernBtn}" Background="#A15C03" Content="Mở Thiết kế Bồn" Click="BtnOpenVessel_Click" Margin="0,0,0,6"/>
+                        <Button Style="{StaticResource ModernBtn}" Background="#5E3602" Content="Dựng 3D Nhanh" Click="BtnGenVessel3D_Click"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Bottom Action & Shortcut Bar -->
+        <Border Grid.Row="3" Background="#222228" CornerRadius="8" Padding="12" BorderBrush="#33333F" BorderThickness="1">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="10"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                    <TextBlock x:Name="TxtStatus" Text="Sẵn sàng! Thanh Ribbon 'MASTER CAD 2025' đã được nạp tự động trên AutoCAD." Foreground="#9CDCFE" FontSize="12"/>
+                </StackPanel>
+                <Button Grid.Column="1" Style="{StaticResource ModernBtn}" Background="#2D2D30" Foreground="#00D7FF" Width="170" Click="BtnRefreshRibbon_Click">
+                    <TextBlock Text="🔄 Làm mới Ribbon"/>
+                </Button>
+                <Button Grid.Column="3" Style="{StaticResource ModernBtn}" Background="#2E7D32" Width="200" Click="BtnCreateDesktopShortcut_Click">
+                    <TextBlock Text="📌 Tạo Lối Tắt Desktop"/>
+                </Button>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

@@ -1,0 +1,269 @@
+<Window x:Class="MechanicalToolkit.UI.MechanicalToolkitWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="AutoCAD 2025 - Mechanical CAD Toolkit (Bilingual VI/EN)" 
+        Height="620" Width="760" 
+        WindowStartupLocation="CenterScreen"
+        Background="#1E1E1E" Foreground="#FFFFFF"
+        FontFamily="Segoe UI" FontSize="13">
+    <Window.Resources>
+        <Style x:Key="ModernBtn" TargetType="Button">
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="15">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header with Language Indicator -->
+        <Border Grid.Row="0" Background="#2D2D30" CornerRadius="6" Padding="12" Margin="0,0,0,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="MECHANICAL CAD TOOLKIT / BỘ CÔNG CỤ CƠ KHÍ" FontWeight="Bold" FontSize="16" Foreground="#4EC9B0"/>
+                    <TextBlock Text="Tự động hóa thiết kế chi tiết máy, lắp xiết, lập bản vẽ và kiểm tra chất lượng CAD" Foreground="#CCCCCC" FontSize="12" Margin="0,2,0,0"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="Ngôn ngữ / Language: " Foreground="#A0A0A0" VerticalAlignment="Center"/>
+                    <ComboBox x:Name="CmbLanguage" SelectedIndex="0" Background="#333337" Foreground="#000000" Width="130" SelectionChanged="CmbLanguage_SelectionChanged">
+                        <ComboBoxItem Content="Tiếng Việt 🇻🇳"/>
+                        <ComboBoxItem Content="English 🇬🇧"/>
+                    </ComboBox>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Tabs Content -->
+        <TabControl Grid.Row="1" Background="#252526" BorderBrush="#383838" Foreground="#FFFFFF" Margin="0,0,0,10">
+            <!-- Tab 1: Fasteners & Holes -->
+            <TabItem Header="1. Lỗ &amp; Bulông (Fasteners)" Background="#2D2D30" Foreground="#FFFFFF">
+                <Grid Margin="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Hole Group -->
+                    <Border Grid.Column="0" Background="#1E1E22" CornerRadius="6" Padding="10">
+                        <StackPanel>
+                            <TextBlock Text="Tạo Lỗ Tham Số / Hole Generator" FontWeight="Bold" Foreground="#4EC9B0" Margin="0,0,0,8"/>
+                            <TextBlock Text="Kiểu lỗ / Hole Type:"/>
+                            <ComboBox x:Name="CmbHoleType" SelectedIndex="2" Margin="0,2,0,6" Background="#333337" Foreground="#000000">
+                                <ComboBoxItem Content="Lỗ thường xuyên suốt (Standard Through)"/>
+                                <ComboBoxItem Content="Lỗ tịt (Standard Blind)"/>
+                                <ComboBoxItem Content="Lỗ bậc bu lông chìm (Counterbore)"/>
+                                <ComboBoxItem Content="Lỗ chìm vít nón (Countersink)"/>
+                                <ComboBoxItem Content="Lỗ taro ren (Tapped Hole)"/>
+                            </ComboBox>
+
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="8"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Đường kính d (mm):"/>
+                                    <TextBox x:Name="TxtHoleDia" Text="12.0" Background="#333337" Foreground="#FFFFFF" Margin="0,2,0,0" Padding="4"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Chiều sâu L (mm):"/>
+                                    <TextBox x:Name="TxtHoleDepth" Text="30.0" Background="#333337" Foreground="#FFFFFF" Margin="0,2,0,0" Padding="4"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="8"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="ĐK Bậc D (mm):"/>
+                                    <TextBox x:Name="TxtCboreDia" Text="20.0" Background="#333337" Foreground="#FFFFFF" Margin="0,2,0,0" Padding="4"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Sâu Bậc H (mm):"/>
+                                    <TextBox x:Name="TxtCboreDepth" Text="10.0" Background="#333337" Foreground="#FFFFFF" Margin="0,2,0,0" Padding="4"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <CheckBox x:Name="ChkHole3D" Content="Mô hình 3D Solid (Uncheck for 2D View)" IsChecked="True" Foreground="#FFFFFF" Margin="0,0,0,10"/>
+                            <Button Style="{StaticResource ModernBtn}" Background="#0E639C" Content="Chèn Lỗ Khoan (Insert Hole)" Click="BtnInsertHole_Click"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Bolt Group -->
+                    <Border Grid.Column="2" Background="#1E1E22" CornerRadius="6" Padding="10">
+                        <StackPanel>
+                            <TextBlock Text="Bu Lông &amp; Đai Ốc / Bolt Assembly" FontWeight="Bold" Foreground="#4EC9B0" Margin="0,0,0,8"/>
+                            <TextBlock Text="Quy cách / Standard Size:"/>
+                            <ComboBox x:Name="CmbBoltSize" SelectedIndex="3" Margin="0,2,0,6" Background="#333337" Foreground="#000000" SelectionChanged="CmbBoltSize_SelectionChanged">
+                                <ComboBoxItem Content="M6 (d=6mm)"/>
+                                <ComboBoxItem Content="M8 (d=8mm)"/>
+                                <ComboBoxItem Content="M10 (d=10mm)"/>
+                                <ComboBoxItem Content="M12 (d=12mm)"/>
+                                <ComboBoxItem Content="M16 (d=16mm)"/>
+                                <ComboBoxItem Content="M20 (d=20mm)"/>
+                                <ComboBoxItem Content="M24 (d=24mm)"/>
+                            </ComboBox>
+
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="8"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Đường kính d (mm):"/>
+                                    <TextBox x:Name="TxtBoltDia" Text="12.0" Background="#333337" Foreground="#FFFFFF" Margin="0,2,0,0" Padding="4"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Chiều dài L (mm):"/>
+                                    <TextBox x:Name="TxtBoltLength" Text="50.0" Background="#333337" Foreground="#FFFFFF" Margin="0,2,0,0" Padding="4"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <CheckBox x:Name="ChkNut" Content="Kèm Đai ốc / Hex Nut (DIN 934)" IsChecked="True" Foreground="#FFFFFF" Margin="0,2,0,4"/>
+                            <CheckBox x:Name="ChkWasher" Content="Kèm Vòng đệm / Washer (DIN 125)" IsChecked="True" Foreground="#FFFFFF" Margin="0,0,0,10"/>
+                            <CheckBox x:Name="ChkBolt3D" Content="Mô hình 3D Solid (Uncheck for 2D)" IsChecked="True" Foreground="#FFFFFF" Margin="0,0,0,10"/>
+
+                            <Button Style="{StaticResource ModernBtn}" Background="#388A34" Content="Chèn Cụm Bu Lông (Insert Bolt)" Click="BtnInsertBolt_Click"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- Tab 2: Mechanisms (Flange & Shaft) -->
+            <TabItem Header="2. Chi tiết máy (Shaft &amp; Flange)" Background="#2D2D30" Foreground="#FFFFFF">
+                <Grid Margin="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Flange PCD Group -->
+                    <Border Grid.Column="0" Background="#1E1E22" CornerRadius="6" Padding="10">
+                        <StackPanel>
+                            <TextBlock Text="Mặt Bích &amp; Lỗ PCD / Flange Pattern" FontWeight="Bold" Foreground="#4EC9B0" Margin="0,0,0,8"/>
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="8"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Đường kính ngoài OD:"/>
+                                    <TextBox x:Name="TxtFlangeOD" Text="200.0" Background="#333337" Foreground="#FFFFFF" Margin="0,2,0,0" Padding="4"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Đường kính trong ID:"/>
+                                    <TextBox x:Name="TxtFlangeID" Text="100.0" Background="#333337" Foreground="#FFFFFF" Margin="0,2,0,0" Padding="4"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="8"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Vòng chia lỗ PCD:"/>
+                                    <TextBox x:Name="TxtFlangePCD" Text="160.0" Background="#333337" Foreground="#FFFFFF" Margin="0,2,0,0" Padding="4"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Số lượng lỗ:"/>
+                                    <TextBox x:Name="TxtHoleCount" Text="8" Background="#333337" Foreground="#FFFFFF" Margin="0,2,0,0" Padding="4"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="8"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="ĐK lỗ bắt bu lông:"/>
+                                    <TextBox x:Name="TxtFlangeHoleDia" Text="14.0" Background="#333337" Foreground="#FFFFFF" Margin="0,2,0,0" Padding="4"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Chiều dày bích (mm):"/>
+                                    <TextBox x:Name="TxtFlangeThick" Text="20.0" Background="#333337" Foreground="#FFFFFF" Margin="0,2,0,0" Padding="4"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <CheckBox x:Name="ChkFlange3D" Content="Mô hình 3D Solid" IsChecked="True" Foreground="#FFFFFF" Margin="0,0,0,10"/>
+                            <Button Style="{StaticResource ModernBtn}" Background="#A15C03" Content="Tạo Mặt Bích PCD (Create Flange)" Click="BtnCreateFlange_Click"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Stepped Shaft Group -->
+                    <Border Grid.Column="2" Background="#1E1E22" CornerRadius="6" Padding="10">
+                        <StackPanel>
+                            <TextBlock Text="Trục Bậc Cơ Khí / Stepped Shaft" FontWeight="Bold" Foreground="#4EC9B0" Margin="0,0,0,8"/>
+                            <TextBlock Text="Các đoạn trục (D: Đường kính x L: Chiều dài):" Foreground="#A0A0A0" FontSize="11"/>
+                            <TextBox x:Name="TxtShaftConfig" Text="D30xL40, D40xL60, D50xL80, D35xL30" Background="#333337" Foreground="#FFFFFF" Margin="0,4,0,8" Padding="6" FontFamily="Consolas"/>
+                            <TextBlock Text="Ví dụ tiêu chuẩn theo tài liệu kỹ thuật:&#x0a;• Đoạn 1: D=30mm, L=40mm&#x0a;• Đoạn 2: D=40mm, L=60mm (lắp vòng bi)&#x0a;• Đoạn 3: D=50mm, L=80mm (lắp bánh răng)&#x0a;• Đoạn 4: D=35mm, L=30mm" 
+                                       Foreground="#858585" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,10"/>
+
+                            <CheckBox x:Name="ChkShaft3D" Content="Mô hình 3D Solid (Uncheck for 2D with Centerline)" IsChecked="True" Foreground="#FFFFFF" Margin="0,0,0,10"/>
+                            <Button Style="{StaticResource ModernBtn}" Background="#5A3286" Content="Tạo Trục Bậc (Generate Shaft)" Click="BtnGenerateShaft_Click"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- Tab 3: Drafting & Quality Check -->
+            <TabItem Header="3. Lập Bản Vẽ &amp; Kiểm Tra (Drafting &amp; Check)" Background="#2D2D30" Foreground="#FFFFFF">
+                <Grid Margin="12">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Action Buttons -->
+                    <Grid Grid.Row="0" Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="10"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="10"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Button Grid.Column="0" Style="{StaticResource ModernBtn}" Background="#0E639C" Content="Vẽ Đường Tâm Tự Động" Click="BtnAutoCenterline_Click"/>
+                        <Button Grid.Column="2" Style="{StaticResource ModernBtn}" Background="#388A34" Content="Ghi Kích Thước Tự Động" Click="BtnAutoDim_Click"/>
+                        <Button Grid.Column="4" Style="{StaticResource ModernBtn}" Background="#D83B01" Content="Kiểm Tra Lỗi Bản Vẽ" Click="BtnQualityCheck_Click"/>
+                    </Grid>
+
+                    <!-- Log Report Box -->
+                    <Border Grid.Row="1" Background="#1E1E1E" CornerRadius="6" Padding="10">
+                        <TextBox x:Name="TxtLog" Background="#1E1E1E" Foreground="#9CDCFE" FontFamily="Consolas" FontSize="12" 
+                                 IsReadOnly="True" VerticalScrollBarVisibility="Auto" TextWrapping="Wrap"
+                                 Text="Sẵn sàng! Bấm [Kiểm Tra Lỗi Bản Vẽ] để quét tìm nét trùng, nét hở và lỗi Layer."/>
+                    </Border>
+                </Grid>
+            </TabItem>
+        </TabControl>
+
+        <!-- Footer -->
+        <Border Grid.Row="2" Background="#252526" CornerRadius="6" Padding="10">
+            <TextBlock Text="Mechanical CAD Toolkit • AutoCAD 2025 (.NET 8.0) • Developed according to Mechanical_CAD_Toolkit_Danh_muc_Object_va_Tool.docx" 
+                       Foreground="#707070" FontSize="11" HorizontalAlignment="Center"/>
+        </Border>
+    </Grid>
+</Window>

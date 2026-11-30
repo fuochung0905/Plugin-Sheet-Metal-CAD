@@ -1,0 +1,156 @@
+<Window x:Class="PressureVessel.UI.VesselDesignerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="AutoCAD 2025 - Tự động hóa Thiết kế Bồn Bể Áp Lực &amp; Silo (ASME VIII / TCVN 8366)" 
+        Height="650" Width="740" 
+        WindowStartupLocation="CenterScreen"
+        Background="#1E1E1E" Foreground="#FFFFFF"
+        FontFamily="Segoe UI" FontSize="13">
+    <Grid Margin="15">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Border Grid.Row="0" Background="#2D2D30" CornerRadius="6" Padding="12" Margin="0,0,0,12">
+            <StackPanel>
+                <TextBlock Text="THIẾT KẾ BỒN BỂ ÁP LỰC, SILO &amp; BÓC TÁCH VẬT TƯ (BOM)" FontWeight="Bold" FontSize="16" Foreground="#4EC9B0"/>
+                <TextBlock Text="Tiêu chuẩn ASME Section VIII Div 1 &amp; TCVN 8366 • Tự sinh 3D Solid • Tự bổ bản vẽ 2D • Bóc tách BOM" Foreground="#CCCCCC" FontSize="12" Margin="0,3,0,0"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Inputs Grid -->
+        <Grid Grid.Row="1" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Column 1: Geometry & Vessel Type -->
+            <Border Grid.Column="0" Background="#252526" CornerRadius="6" Padding="10">
+                <StackPanel>
+                    <TextBlock Text="Hình học &amp; Cấu hình Bồn" FontWeight="SemiBold" Foreground="#CE9178" Margin="0,0,0,8"/>
+
+                    <TextBlock Text="Kiểu bồn / Silo:"/>
+                    <ComboBox x:Name="CmbVesselType" SelectedIndex="0" Margin="0,2,0,8" Background="#333337" Foreground="#000000">
+                        <ComboBoxItem Content="Bồn nằm ngang (Chân yên ngựa Saddle)"/>
+                        <ComboBoxItem Content="Bồn đứng (Chân cột đỡ Leg Support)"/>
+                        <ComboBoxItem Content="Silo xi măng / hạt (Đáy côn xả liệu)"/>
+                    </ComboBox>
+
+                    <TextBlock Text="Kiểu chỏm cầu / đáy bồn:"/>
+                    <ComboBox x:Name="CmbHeadType" SelectedIndex="0" Margin="0,2,0,8" Background="#333337" Foreground="#000000">
+                        <ComboBoxItem Content="Chỏm cầu Elip 2:1 (ASME 2:1 Ellipsoidal)"/>
+                        <ComboBoxItem Content="Chỏm cầu Klöpper (Torispherical)"/>
+                        <ComboBoxItem Content="Chỏm bán cầu (Hemispherical)"/>
+                        <ComboBoxItem Content="Đáy côn xả liệu 60° (Conical Hopper)"/>
+                    </ComboBox>
+
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="8"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Thể tích V (m³):"/>
+                            <TextBox x:Name="TxtVolume" Text="20.0" Background="#333337" Foreground="#FFFFFF" Margin="0,2,0,0" Padding="4"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Đường kính trong Di (mm):"/>
+                            <TextBox x:Name="TxtDiameter" Text="2000" Background="#333337" Foreground="#FFFFFF" Margin="0,2,0,0" Padding="4"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <CheckBox x:Name="ChkManhole" Content="Bao gồm Cửa người chui Manhole DN500" IsChecked="True" Foreground="#FFFFFF" Margin="0,4,0,0"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Column 2: Design Pressure & Strength -->
+            <Border Grid.Column="2" Background="#252526" CornerRadius="6" Padding="10">
+                <StackPanel>
+                    <TextBlock Text="Áp suất &amp; Tiêu chuẩn Độ bền (ASME)" FontWeight="SemiBold" Foreground="#CE9178" Margin="0,0,0,8"/>
+
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="8"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Áp suất P (bar):"/>
+                            <TextBox x:Name="TxtPressure" Text="10.0" Background="#333337" Foreground="#FFFFFF" Margin="0,2,0,0" Padding="4"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Nhiệt độ T (°C):"/>
+                            <TextBox x:Name="TxtTemp" Text="50.0" Background="#333337" Foreground="#FFFFFF" Margin="0,2,0,0" Padding="4"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="8"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Ứng suất S (MPa):"/>
+                            <TextBox x:Name="TxtStress" Text="138.0" Background="#333337" Foreground="#FFFFFF" Margin="0,2,0,0" Padding="4"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Hệ số mối hàn E:"/>
+                            <TextBox x:Name="TxtJointE" Text="0.85" Background="#333337" Foreground="#FFFFFF" Margin="0,2,0,0" Padding="4"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="8"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Dung sai ăn mòn CA:"/>
+                            <TextBox x:Name="TxtCA" Text="2.0" Background="#333337" Foreground="#FFFFFF" Margin="0,2,0,0" Padding="4"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Số ống nhánh Nozzle:"/>
+                            <TextBox x:Name="TxtNozzles" Text="4" Background="#333337" Foreground="#FFFFFF" Margin="0,2,0,0" Padding="4"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <TextBlock Text="Vật liệu: Thép nồi hơi SA-516 Gr.70 / SS400" FontStyle="Italic" Foreground="#9CDCFE" Margin="0,4,0,0"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Output Log & Calculations -->
+        <Border Grid.Row="2" Background="#252526" CornerRadius="6" Padding="10" Margin="0,0,0,10">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="Báo cáo Tính toán Chiều dày &amp; Khối lượng:" FontWeight="SemiBold" Foreground="#4EC9B0" Margin="0,0,0,6"/>
+                <TextBox x:Name="TxtLog" Background="#1E1E1E" Foreground="#9CDCFE" FontFamily="Consolas" FontSize="12" 
+                         IsReadOnly="True" VerticalScrollBarVisibility="Auto" TextWrapping="Wrap"
+                         Text="Sẵn sàng! Nhập các thông số thiết kế và bấm [1. Tính &amp; Dựng 3D Solid] để sinh bồn hoàn chỉnh."/>
+            </DockPanel>
+        </Border>
+
+        <!-- Action Buttons -->
+        <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="10"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <Button Grid.Column="0" Content="1. Tính &amp; Dựng 3D Solid" Height="38" Background="#0E639C" Foreground="#FFFFFF" FontWeight="Bold" Click="BtnGen3D_Click"/>
+            <Button Grid.Column="2" Content="2. Bổ Bản Vẽ 2D &amp; Dim" Height="38" Background="#388A34" Foreground="#FFFFFF" FontWeight="Bold" Click="BtnDraw2D_Click"/>
+            <Button Grid.Column="4" Content="3. Xuất BOM &amp; Excel" Height="38" Background="#A15C03" Foreground="#FFFFFF" FontWeight="Bold" Click="BtnExportBOM_Click"/>
+        </Grid>
+    </Grid>
+</Window>
