@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using AutoCAD.Shared.Localization;
 using AutoCAD.Shared.UI;
+using AutoCAD.Shared.Utils;
 using Cad.Contracts.Mechanical;
 using MechanicalToolkit.Core;
 
@@ -11,13 +13,26 @@ namespace MechanicalToolkit.UI
 {
     public partial class MechanicalToolkitControl : UserControl
     {
+        private bool _initializingLang;
+
         public MechanicalToolkitControl()
         {
             InitializeComponent();
+            LocalizationService.Attach(this);
+            _initializingLang = true;
+            if (CmbLanguage != null)
+            {
+                CmbLanguage.SelectedIndex = LocalizationService.CurrentLanguage == "en" ? 1 : 0;
+            }
+            _initializingLang = false;
         }
 
         private void CmbLanguage_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
+            if (_initializingLang || CmbLanguage == null) return;
+            string lang = CmbLanguage.SelectedIndex == 1 ? "en" : "vi";
+            LocalizationService.SetLanguage(lang);
+            RibbonBuilder.BuildRibbonTabs();
         }
 
         private void CmbBoltSize_SelectionChanged(object sender, SelectionChangedEventArgs e)

@@ -3,6 +3,7 @@ using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using AutoCAD.Shared.Localization;
 using AutoCAD.Shared.UI;
 using Cad.Contracts.PressureVessel;
 using PressureVessel.Core;
@@ -16,6 +17,7 @@ namespace PressureVessel.UI
         public VesselDesignerControl()
         {
             InitializeComponent();
+            LocalizationService.Attach(this);
         }
 
         private VesselInputParams BuildParamsFromUi()

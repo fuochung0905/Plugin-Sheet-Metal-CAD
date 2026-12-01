@@ -9,6 +9,7 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <themes:CadDarkTheme/>
+                <ResourceDictionary Source="pack://application:,,,/AutoCAD.Shared;component/Localization/Strings.vi.xaml"/>
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </UserControl.Resources>
@@ -36,12 +37,12 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
-                        <TextBlock Text="DWG Model Tree"
+                        <TextBlock Text="{DynamicResource TreeTitle}"
                                    FontWeight="SemiBold"
                                    FontSize="12"
                                    Foreground="#E6EBF2"/>
                         <TextBlock x:Name="TxtSummary"
-                                   Text="Danh sách đối tượng có Xrecord trong bản vẽ"
+                                   Text="{DynamicResource TreeSub}"
                                    Foreground="#9EA9B9"
                                    FontSize="11"
                                    TextWrapping="Wrap"
@@ -52,7 +53,7 @@
                             Padding="8,4"
                             MinHeight="24"
                             FontSize="11"
-                            Content="Làm mới"
+                            Content="{DynamicResource TreeRefresh}"
                             VerticalAlignment="Center"
                             Click="BtnRefresh_Click"/>
                 </Grid>
@@ -60,7 +61,7 @@
 
             <!-- Filter -->
             <StackPanel Grid.Row="1" Margin="0,0,0,8">
-                <TextBlock Style="{StaticResource CadFieldLabel}" Text="Lọc module"/>
+                <TextBlock Style="{StaticResource CadFieldLabel}" Text="{DynamicResource TreeFilter}"/>
                 <ComboBox x:Name="CmbFilter" SelectedIndex="0" SelectionChanged="CmbFilter_SelectionChanged">
                     <ComboBoxItem Content="Tất cả (All Modules)"/>
                     <ComboBoxItem Content="SheetMetal"/>
@@ -130,8 +131,8 @@
                     <ColumnDefinition Width="6"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
-                <Button Grid.Column="0" Style="{StaticResource CadPrimaryBtn}" Content="Quét Xrecord" Click="BtnRefresh_Click"/>
-                <Button Grid.Column="2" Style="{StaticResource CadButtonBase}" Content="Chọn trên CAD" Click="BtnSelectOnDrawing_Click"/>
+                <Button Grid.Column="0" Style="{StaticResource CadPrimaryBtn}" Content="{DynamicResource TreeScan}" Click="BtnRefresh_Click"/>
+                <Button Grid.Column="2" Style="{StaticResource CadButtonBase}" Content="{DynamicResource TreeSelectCad}" Click="BtnSelectOnDrawing_Click"/>
             </Grid>
         </Border>
     </Grid>

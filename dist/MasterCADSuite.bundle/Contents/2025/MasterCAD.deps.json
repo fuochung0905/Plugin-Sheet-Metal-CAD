@@ -1,0 +1,167 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v8.0",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v8.0": {
+      "MasterCAD/1.0.0": {
+        "dependencies": {
+          "AutoCAD.Shared": "1.0.0",
+          "Cad.Contracts": "1.0.0",
+          "Cad.Geometry": "1.0.0",
+          "MechanicalToolkit": "1.0.0",
+          "MeshToSolid": "1.0.0",
+          "PressureVessel": "1.0.0",
+          "SheetMetalLaser": "1.0.0"
+        },
+        "runtime": {
+          "MasterCAD.dll": {}
+        }
+      },
+      "AutoCAD.Shared/1.0.0": {
+        "dependencies": {
+          "Cad.Contracts": "1.0.0",
+          "Cad.Geometry": "1.0.0"
+        },
+        "runtime": {
+          "AutoCAD.Shared.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        },
+        "resources": {
+          "en-US/AcDx.resources.dll": {
+            "locale": "en-US"
+          },
+          "en-US/AcDxPublishUi.resources.dll": {
+            "locale": "en-US"
+          },
+          "en-US/AcCustomize.resources.dll": {
+            "locale": "en-US"
+          },
+          "en-US/AppHomeInterop.resources.dll": {
+            "locale": "en-US"
+          },
+          "en-US/AcMr.resources.dll": {
+            "locale": "en-US"
+          }
+        }
+      },
+      "Cad.Contracts/1.0.0": {
+        "runtime": {
+          "Cad.Contracts.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      },
+      "Cad.Geometry/1.0.0": {
+        "dependencies": {
+          "Cad.Contracts": "1.0.0"
+        },
+        "runtime": {
+          "Cad.Geometry.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      },
+      "MechanicalToolkit/1.0.0": {
+        "dependencies": {
+          "AutoCAD.Shared": "1.0.0",
+          "Cad.Contracts": "1.0.0",
+          "Cad.Geometry": "1.0.0"
+        },
+        "runtime": {
+          "MechanicalToolkit.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      },
+      "MeshToSolid/1.0.0": {
+        "dependencies": {
+          "AutoCAD.Shared": "1.0.0",
+          "Cad.Contracts": "1.0.0",
+          "Cad.Geometry": "1.0.0"
+        },
+        "runtime": {
+          "MeshToSolid.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      },
+      "PressureVessel/1.0.0": {
+        "dependencies": {
+          "AutoCAD.Shared": "1.0.0",
+          "Cad.Contracts": "1.0.0",
+          "Cad.Geometry": "1.0.0"
+        },
+        "runtime": {
+          "PressureVessel.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      },
+      "SheetMetalLaser/1.0.0": {
+        "dependencies": {
+          "AutoCAD.Shared": "1.0.0",
+          "Cad.Contracts": "1.0.0",
+          "Cad.Geometry": "1.0.0"
+        },
+        "runtime": {
+          "SheetMetalLaser.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      }
+    }
+  },
+  "libraries": {
+    "MasterCAD/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "AutoCAD.Shared/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "Cad.Contracts/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "Cad.Geometry/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "MechanicalToolkit/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "MeshToSolid/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "PressureVessel/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "SheetMetalLaser/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    }
+  }
+}

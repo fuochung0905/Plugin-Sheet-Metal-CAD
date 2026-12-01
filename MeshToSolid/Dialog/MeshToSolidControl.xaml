@@ -9,6 +9,7 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <themes:CadDarkTheme/>
+                <ResourceDictionary Source="pack://application:,,,/AutoCAD.Shared;component/Localization/Strings.vi.xaml"/>
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </UserControl.Resources>
@@ -29,11 +30,11 @@
             <!-- Section Header -->
             <Border Grid.Row="0" Style="{StaticResource CadHeaderCard}" Margin="0,0,0,8">
                 <StackPanel>
-                    <TextBlock Text="Scan-to-CAD (Mesh → Solid3D)"
+                    <TextBlock Text="{DynamicResource ScanTitle}"
                                FontWeight="SemiBold"
                                FontSize="12"
                                Foreground="#E6EBF2"/>
-                    <TextBlock Text="Fit mặt phẳng, mặt trụ &amp; khâu khối B-Rep Solid3d"
+                    <TextBlock Text="{DynamicResource ScanSub}"
                                Foreground="#9EA9B9"
                                FontSize="11"
                                TextWrapping="Wrap"
@@ -45,7 +46,7 @@
             <Border Grid.Row="1" Style="{StaticResource CadCard}" Margin="0,0,0,8">
                 <StackPanel>
                     <Border Style="{StaticResource CadCardLabelBorder}">
-                        <TextBlock Style="{StaticResource CadCardLabelText}" Text="CẤU HÌNH NHẬN DIỆN"/>
+                        <TextBlock Style="{StaticResource CadCardLabelText}" Text="{DynamicResource ScanCardCfg}"/>
                     </Border>
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -57,11 +58,11 @@
                         </Grid.ColumnDefinitions>
 
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="Góc (°)" Style="{StaticResource CadFieldLabel}"/>
+                            <TextBlock Text="{DynamicResource ScanAngle}" Style="{StaticResource CadFieldLabel}"/>
                             <TextBox x:Name="TxtAngleTol" Text="12.0"/>
                         </StackPanel>
                         <StackPanel Grid.Column="2">
-                            <TextBlock Text="Sai số (mm)" Style="{StaticResource CadFieldLabel}"/>
+                            <TextBlock Text="{DynamicResource ScanTol}" Style="{StaticResource CadFieldLabel}"/>
                             <TextBox x:Name="TxtDistTol" Text="0.5"/>
                         </StackPanel>
                         <StackPanel Grid.Column="4">
@@ -76,7 +77,7 @@
             <Border Grid.Row="2" Style="{StaticResource CadCard}">
                 <DockPanel>
                     <Border DockPanel.Dock="Top" Style="{StaticResource CadCardLabelBorder}">
-                        <TextBlock Style="{StaticResource CadCardLabelText}" Text="TRẠNG THÁI CHUYỂN ĐỔI"/>
+                        <TextBlock Style="{StaticResource CadCardLabelText}" Text="{DynamicResource ScanCardLog}"/>
                     </Border>
                     <TextBox x:Name="TxtLog"
                              Style="{StaticResource CadLogBox}"
@@ -98,10 +99,10 @@
                     <ColumnDefinition Width="6"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
-                <Button Grid.Row="0" Grid.Column="0" Style="{StaticResource CadPrimaryBtn}" Content="1. Chọn Mesh" Click="BtnSelectMesh_Click"/>
-                <Button Grid.Row="0" Grid.Column="2" Style="{StaticResource CadButtonBase}" Content="2. Import STL" Click="BtnImportStl_Click"/>
-                <Button Grid.Row="2" Grid.Column="0" Style="{StaticResource CadButtonBase}" Content="3. Nhận diện" Click="BtnDetectPrimitives_Click"/>
-                <Button Grid.Row="2" Grid.Column="2" Style="{StaticResource CadButtonBase}" Content="4. Tạo Solid" Click="BtnBuildSolid_Click"/>
+                <Button Grid.Row="0" Grid.Column="0" Style="{StaticResource CadPrimaryBtn}" Content="{DynamicResource ScanBtnMesh}" Click="BtnSelectMesh_Click"/>
+                <Button Grid.Row="0" Grid.Column="2" Style="{StaticResource CadButtonBase}" Content="{DynamicResource ScanBtnStl}" Click="BtnImportStl_Click"/>
+                <Button Grid.Row="2" Grid.Column="0" Style="{StaticResource CadButtonBase}" Content="{DynamicResource ScanBtnDetect}" Click="BtnDetectPrimitives_Click"/>
+                <Button Grid.Row="2" Grid.Column="2" Style="{StaticResource CadButtonBase}" Content="{DynamicResource ScanBtnBuild}" Click="BtnBuildSolid_Click"/>
             </Grid>
         </Border>
     </Grid>

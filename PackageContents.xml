@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ApplicationPackage SchemaVersion="1.0"
+                    AutodeskProduct="AutoCAD"
+                    ProductType="Application"
+                    Name="Master CAD Suite"
+                    AppVersion="1.0.0"
+                    Description="Bo plugin Co khi, Khung may, Cat Laser &amp; Kim loai tam, Scan-to-CAD va Bon be Ap luc cho AutoCAD."
+                    Author="Master CAD Suite"
+                    ProductCode="{A8E7F6B4-5C21-4D88-9F1A-20250101CAD0}"
+                    UpgradeCode="{B9F8E7C5-6D32-4E99-AF2B-20250101CAD1}">
+  <CompanyDetails Name="Master CAD Suite" />
+
+  <!-- AutoCAD 2021 - 2024 (R24.0 - R24.3, .NET Framework 4.8) -->
+  <Components Description="AutoCAD 2021-2024 (.NET 4.8)">
+    <RuntimeRequirements OS="Win64" Platform="AutoCAD*" SeriesMin="R24.0" SeriesMax="R24.3" />
+    <ComponentEntry AppName="MasterCAD"
+                    Version="1.0.0"
+                    ModuleName="./Contents/2024/MasterCAD.dll"
+                    AppDescription="Master CAD Suite for AutoCAD 2021-2024"
+                    LoadOnAutoCADStartup="True" />
+  </Components>
+
+  <!-- AutoCAD 2025 (R25.0, .NET 8) -->
+  <Components Description="AutoCAD 2025 (.NET 8)">
+    <RuntimeRequirements OS="Win64" Platform="AutoCAD*" SeriesMin="R25.0" SeriesMax="R25.0" />
+    <ComponentEntry AppName="MasterCAD"
+                    Version="1.0.0"
+                    ModuleName="./Contents/2025/MasterCAD.dll"
+                    AppDescription="Master CAD Suite for AutoCAD 2025"
+                    LoadOnAutoCADStartup="True" />
+  </Components>
+
+  <!-- AutoCAD 2026 (R26.0, .NET 10) -->
+  <Components Description="AutoCAD 2026 (.NET 10)">
+    <RuntimeRequirements OS="Win64" Platform="AutoCAD*" SeriesMin="R26.0" SeriesMax="R26.0" />
+    <ComponentEntry AppName="MasterCAD"
+                    Version="1.0.0"
+                    ModuleName="./Contents/2026/MasterCAD.dll"
+                    AppDescription="Master CAD Suite for AutoCAD 2026"
+                    LoadOnAutoCADStartup="True" />
+  </Components>
+</ApplicationPackage>

@@ -1,0 +1,106 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+    <!-- General / Splash -->
+    <sys:String x:Key="AppTitle">MASTER CAD SUITE 2025</sys:String>
+    <sys:String x:Key="AppReady">Ready!</sys:String>
+    <sys:String x:Key="SplashSub">Mechanical • Machine Frame • Sheet Metal • Scan-to-CAD • Vessel</sys:String>
+    <sys:String x:Key="SplashInit">Initializing plugin ecosystem...</sys:String>
+    <sys:String x:Key="BtnLanguage">Language</sys:String>
+
+    <!-- AI Hub -->
+    <sys:String x:Key="AiHubTitle">Control Center</sys:String>
+    <sys:String x:Key="AiHubSub">PaletteSet · Xrecord Metadata · Command Runner</sys:String>
+    <sys:String x:Key="AiHubPromptLabel">QUICK COMMAND BY DESCRIPTION</sys:String>
+    <sys:String x:Key="AiHubDefaultPrompt">Extract and nest laser cutting drawing</sys:String>
+    <sys:String x:Key="BtnRun">Run</sys:String>
+    <sys:String x:Key="CardLaserTitle">1. LASER CUTTING &amp; SHEET METAL</sys:String>
+    <sys:String x:Key="CardLaserSub">Clean · DIN 6935 Unfold · 2D Nesting · Quote</sys:String>
+    <sys:String x:Key="BtnOpenLaser">Open Laser Tab</sys:String>
+    <sys:String x:Key="CardMechTitle">2. MECHANICAL CAD TOOLKIT</sys:String>
+    <sys:String x:Key="CardMechSub">Holes · Bolts · Flanges · Shafts · Steel · Pipes · BOM</sys:String>
+    <sys:String x:Key="BtnOpenMech">Open Mech Tab</sys:String>
+    <sys:String x:Key="CardScanTitle">3. SCAN-TO-CAD (MESH → SOLID)</sys:String>
+    <sys:String x:Key="CardScanSub">STL / SubDMesh · Plane &amp; Cylinder Fit · Solid3d</sys:String>
+    <sys:String x:Key="BtnOpenScan">Open Scan 3D</sys:String>
+    <sys:String x:Key="CardVesselTitle">4. PRESSURE VESSEL &amp; SILO</sys:String>
+    <sys:String x:Key="CardVesselSub">ASME VIII / TCVN 8366 · 3D Solid · 2D + Dim · BOM</sys:String>
+    <sys:String x:Key="BtnOpenVessel">Open Vessel Tab</sys:String>
+    <sys:String x:Key="BtnRefreshRibbon">Refresh Ribbon</sys:String>
+    <sys:String x:Key="BtnDwgTree">DWG Tree</sys:String>
+    <sys:String x:Key="BtnShortcut">Shortcut</sys:String>
+
+    <!-- Laser -->
+    <sys:String x:Key="LaserTitle">Laser Cutting &amp; Sheet Metal</sys:String>
+    <sys:String x:Key="LaserSub">Clean · DIN 6935 Unfold · 2D Nesting · Quote</sys:String>
+    <sys:String x:Key="LaserCardMat">SHEET &amp; MATERIAL</sys:String>
+    <sys:String x:Key="LaserMat">Material</sys:String>
+    <sys:String x:Key="LaserThick">Thickness (mm)</sys:String>
+    <sys:String x:Key="LaserSheetPreset">Standard Sheet Size</sys:String>
+    <sys:String x:Key="LaserSheetW">Sheet Length (mm)</sys:String>
+    <sys:String x:Key="LaserSheetH">Sheet Width (mm)</sys:String>
+    <sys:String x:Key="LaserCardNest">NESTING &amp; PRICING</sys:String>
+    <sys:String x:Key="LaserMargin">Edge Margin (mm)</sys:String>
+    <sys:String x:Key="LaserSpacing">Part Spacing (mm)</sys:String>
+    <sys:String x:Key="LaserPriceKg">Material (VND/kg)</sys:String>
+    <sys:String x:Key="LaserPriceCut">Cut Price (VND/m)</sys:String>
+    <sys:String x:Key="LaserPricePierce">Pierce (VND/hole)</sys:String>
+    <sys:String x:Key="LaserPricePaint">Coating (VND/m²)</sys:String>
+    <sys:String x:Key="LaserChkPaint">Include powder coating (2 sides)</sys:String>
+    <sys:String x:Key="LaserCardOut">NESTING &amp; QUOTATION OUTPUT</sys:String>
+    <sys:String x:Key="LaserBtnClean">1. Clean</sys:String>
+    <sys:String x:Key="LaserBtnNest">2. Nest</sys:String>
+    <sys:String x:Key="LaserBtnQuote">3. Quote</sys:String>
+    <sys:String x:Key="LaserBtnUnfold">Unfold</sys:String>
+
+    <!-- Mechanical Toolkit -->
+    <sys:String x:Key="MechTitle">Mechanical CAD Toolkit</sys:String>
+    <sys:String x:Key="MechSub">Machine Parts · Fasteners · Drafting · BOM</sys:String>
+
+    <!-- Scan 3D -->
+    <sys:String x:Key="ScanTitle">Scan-to-CAD (Mesh → Solid3D)</sys:String>
+    <sys:String x:Key="ScanSub">Fit planes, cylinders &amp; sew B-Rep Solid3d</sys:String>
+    <sys:String x:Key="ScanCardCfg">DETECTION SETTINGS</sys:String>
+    <sys:String x:Key="ScanAngle">Angle (°)</sys:String>
+    <sys:String x:Key="ScanTol">Tolerance (mm)</sys:String>
+    <sys:String x:Key="ScanCardLog">CONVERSION STATUS</sys:String>
+    <sys:String x:Key="ScanBtnMesh">1. Pick Mesh</sys:String>
+    <sys:String x:Key="ScanBtnStl">2. Import STL</sys:String>
+    <sys:String x:Key="ScanBtnDetect">3. Detect</sys:String>
+    <sys:String x:Key="ScanBtnBuild">4. Build Solid</sys:String>
+
+    <!-- Vessel -->
+    <sys:String x:Key="VesselTitle">Pressure Vessel, Silo &amp; BOM</sys:String>
+    <sys:String x:Key="VesselSub">ASME VIII Div 1 &amp; TCVN 8366 · 3D Solid · 2D + Dim · BOM</sys:String>
+    <sys:String x:Key="VesselCardGeo">GEOMETRY &amp; CONFIG</sys:String>
+    <sys:String x:Key="VesselType">Vessel / Silo Type</sys:String>
+    <sys:String x:Key="VesselHead">Head / Bottom Type</sys:String>
+    <sys:String x:Key="VesselVol">Volume (m³)</sys:String>
+    <sys:String x:Key="VesselDia">Inner Dia Di (mm)</sys:String>
+    <sys:String x:Key="VesselManhole">Include Manhole DN500</sys:String>
+    <sys:String x:Key="VesselCardPress">PRESSURE &amp; STRENGTH</sys:String>
+    <sys:String x:Key="VesselPress">Pressure P (bar)</sys:String>
+    <sys:String x:Key="VesselTemp">Temp (°C)</sys:String>
+    <sys:String x:Key="VesselStress">Allowable Stress (MPa)</sys:String>
+    <sys:String x:Key="VesselJointE">Weld Joint E</sys:String>
+    <sys:String x:Key="VesselCA">Corrosion CA (mm)</sys:String>
+    <sys:String x:Key="VesselNozzles">Nozzles</sys:String>
+    <sys:String x:Key="VesselCardLog">STRENGTH &amp; WEIGHT REPORT</sys:String>
+    <sys:String x:Key="VesselBtn3D">1. Build 3D</sys:String>
+    <sys:String x:Key="VesselBtn2D">2. Draw 2D</sys:String>
+    <sys:String x:Key="VesselBtnBOM">3. Export BOM</sys:String>
+
+    <!-- DWG Tree -->
+    <sys:String x:Key="TreeTitle">DWG Model Tree</sys:String>
+    <sys:String x:Key="TreeSub">Xrecord objects in active drawing</sys:String>
+    <sys:String x:Key="TreeRefresh">Refresh</sys:String>
+    <sys:String x:Key="TreeFilter">Filter module</sys:String>
+    <sys:String x:Key="TreeSelectCad">Select on CAD</sys:String>
+    <sys:String x:Key="TreeScan">Scan Xrecord</sys:String>
+
+    <!-- Ribbon Tabs -->
+    <sys:String x:Key="TabMachineFrame">Machine Frame</sys:String>
+    <sys:String x:Key="TabMechanical">Mechanical</sys:String>
+    <sys:String x:Key="TabTransmission">Drive &amp; BOM</sys:String>
+    <sys:String x:Key="TabSystem3D">System &amp; 3D</sys:String>
+</ResourceDictionary>

@@ -9,6 +9,7 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <themes:CadDarkTheme/>
+                <ResourceDictionary Source="pack://application:,,,/AutoCAD.Shared;component/Localization/Strings.vi.xaml"/>
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </UserControl.Resources>
@@ -24,11 +25,11 @@
                 <!-- Section Header -->
                 <Border Style="{StaticResource CadHeaderCard}" Margin="0,0,0,8">
                     <StackPanel>
-                        <TextBlock Text="Bồn bể Áp lực, Silo &amp; BOM"
+                        <TextBlock Text="{DynamicResource VesselTitle}"
                                    FontWeight="SemiBold"
                                    FontSize="12"
                                    Foreground="#E6EBF2"/>
-                        <TextBlock Text="ASME VIII Div 1 &amp; TCVN 8366 · 3D Solid · 2D + Dim · BOM"
+                        <TextBlock Text="{DynamicResource VesselSub}"
                                    Foreground="#9EA9B9"
                                    FontSize="11"
                                    TextWrapping="Wrap"
@@ -40,10 +41,10 @@
                 <Border Style="{StaticResource CadCard}" Margin="0,0,0,8">
                     <StackPanel>
                         <Border Style="{StaticResource CadCardLabelBorder}">
-                            <TextBlock Style="{StaticResource CadCardLabelText}" Text="HÌNH HỌC &amp; CẤU HÌNH"/>
+                            <TextBlock Style="{StaticResource CadCardLabelText}" Text="{DynamicResource VesselCardGeo}"/>
                         </Border>
 
-                        <TextBlock Text="Kiểu bồn / Silo" Style="{StaticResource CadFieldLabel}"/>
+                        <TextBlock Text="{DynamicResource VesselType}" Style="{StaticResource CadFieldLabel}"/>
                         <ComboBox x:Name="CmbVesselType" SelectedIndex="0" Margin="0,0,0,7">
                             <ComboBoxItem Content="Bồn nằm ngang (Saddle)"/>
                             <ComboBoxItem Content="Bồn đứng (Leg Support)"/>
@@ -165,9 +166,9 @@
                     <ColumnDefinition Width="6"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
-                <Button Grid.Column="0" Style="{StaticResource CadPrimaryBtn}" Content="1. Dựng 3D" Click="BtnGen3D_Click"/>
-                <Button Grid.Column="2" Style="{StaticResource CadButtonBase}" Content="2. Bản vẽ 2D" Click="BtnDraw2D_Click"/>
-                <Button Grid.Column="4" Style="{StaticResource CadButtonBase}" Content="3. Xuất BOM" Click="BtnExportBOM_Click"/>
+                <Button Grid.Column="0" Style="{StaticResource CadPrimaryBtn}" Content="{DynamicResource VesselBtn3D}" Click="BtnGen3D_Click"/>
+                <Button Grid.Column="2" Style="{StaticResource CadButtonBase}" Content="{DynamicResource VesselBtn2D}" Click="BtnDraw2D_Click"/>
+                <Button Grid.Column="4" Style="{StaticResource CadButtonBase}" Content="{DynamicResource VesselBtnBOM}" Click="BtnExportBOM_Click"/>
             </Grid>
         </Border>
     </Grid>

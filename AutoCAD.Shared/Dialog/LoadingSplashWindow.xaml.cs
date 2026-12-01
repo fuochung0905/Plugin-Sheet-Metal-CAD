@@ -1,6 +1,7 @@
 using System;
 using System.Windows;
 using System.Windows.Threading;
+using AutoCAD.Shared.Localization;
 
 namespace AutoCAD.Shared.UI
 {
@@ -12,6 +13,8 @@ namespace AutoCAD.Shared.UI
         public LoadingSplashWindow()
         {
             InitializeComponent();
+            LocalizationService.ApplyTo(this);
+            TxtStatus.Text = LocalizationService.Get("SplashInit", TxtStatus.Text);
         }
 
         /// <summary>

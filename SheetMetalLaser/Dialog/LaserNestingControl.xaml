@@ -9,6 +9,7 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <themes:CadDarkTheme/>
+                <ResourceDictionary Source="pack://application:,,,/AutoCAD.Shared;component/Localization/Strings.vi.xaml"/>
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </UserControl.Resources>
@@ -24,11 +25,11 @@
                 <!-- Section Header -->
                 <Border Style="{StaticResource CadHeaderCard}" Margin="0,0,0,8">
                     <StackPanel>
-                        <TextBlock Text="Cắt Laser &amp; Kim loại tấm"
+                        <TextBlock Text="{DynamicResource LaserTitle}"
                                    FontWeight="SemiBold"
                                    FontSize="12"
                                    Foreground="#E6EBF2"/>
-                        <TextBlock Text="Dọn nét · Trải phẳng DIN 6935 · Xếp phôi · Báo giá"
+                        <TextBlock Text="{DynamicResource LaserSub}"
                                    Foreground="#9EA9B9"
                                    FontSize="11"
                                    TextWrapping="Wrap"
@@ -40,10 +41,10 @@
                 <Border Style="{StaticResource CadCard}" Margin="0,0,0,8">
                     <StackPanel>
                         <Border Style="{StaticResource CadCardLabelBorder}">
-                            <TextBlock Style="{StaticResource CadCardLabelText}" Text="PHÔI &amp; VẬT LIỆU"/>
+                            <TextBlock Style="{StaticResource CadCardLabelText}" Text="{DynamicResource LaserCardMat}"/>
                         </Border>
 
-                        <TextBlock Text="Vật liệu" Style="{StaticResource CadFieldLabel}"/>
+                        <TextBlock Text="{DynamicResource LaserMat}" Style="{StaticResource CadFieldLabel}"/>
                         <ComboBox x:Name="CmbMaterial" SelectedIndex="0" Margin="0,0,0,7">
                             <ComboBoxItem Content="Thép tấm SS400 (7.85 g/cm³)"/>
                             <ComboBoxItem Content="Inox 304 (7.93 g/cm³)"/>
@@ -179,10 +180,10 @@
                     <ColumnDefinition Width="6"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
-                <Button Grid.Row="0" Grid.Column="0" Style="{StaticResource CadPrimaryBtn}" Content="1. Quét &amp; Dọn" Click="BtnClean_Click"/>
-                <Button Grid.Row="0" Grid.Column="2" Style="{StaticResource CadButtonBase}" Content="2. Xếp phôi" Click="BtnNest_Click"/>
-                <Button Grid.Row="2" Grid.Column="0" Style="{StaticResource CadButtonBase}" Content="3. Báo giá" Click="BtnQuote_Click"/>
-                <Button Grid.Row="2" Grid.Column="2" Style="{StaticResource CadButtonBase}" Content="Trải phẳng" Click="BtnUnfold_Click"/>
+                <Button Grid.Row="0" Grid.Column="0" Style="{StaticResource CadPrimaryBtn}" Content="{DynamicResource LaserBtnClean}" Click="BtnClean_Click"/>
+                <Button Grid.Row="0" Grid.Column="2" Style="{StaticResource CadButtonBase}" Content="{DynamicResource LaserBtnNest}" Click="BtnNest_Click"/>
+                <Button Grid.Row="2" Grid.Column="0" Style="{StaticResource CadButtonBase}" Content="{DynamicResource LaserBtnQuote}" Click="BtnQuote_Click"/>
+                <Button Grid.Row="2" Grid.Column="2" Style="{StaticResource CadButtonBase}" Content="{DynamicResource LaserBtnUnfold}" Click="BtnUnfold_Click"/>
             </Grid>
         </Border>
     </Grid>

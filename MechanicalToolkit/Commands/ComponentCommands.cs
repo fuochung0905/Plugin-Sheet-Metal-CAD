@@ -85,7 +85,8 @@ namespace MechanicalToolkit
             bool useAxisEndPoints,
             MechanicalPartMeta? parentMeta,
             Func<Database, Transaction, Point3d, MechanicalPartMeta?, string> work,
-            string[]? allowedLayers = null)
+            string[]? allowedLayers = null,
+            TargetZAnchor zAnchor = TargetZAnchor.Center)
         {
             var doc = Application.DocumentManager.MdiActiveDocument;
             if (doc == null) return;
@@ -112,7 +113,7 @@ namespace MechanicalToolkit
                 using (doc.LockDocument())
                 using (var tr = doc.Database.TransactionManager.StartTransaction())
                 {
-                    var targets = ContextSnapHelper.ExtractTargetsFromSelection(tr, selRes.Value.GetObjectIds(), useAxisEndPoints);
+                    var targets = ContextSnapHelper.ExtractTargetsFromSelection(tr, selRes.Value.GetObjectIds(), useAxisEndPoints, zAnchor);
                     string lastSummary = "";
                     foreach (var (pt, targetMeta) in targets)
                     {
@@ -149,6 +150,35 @@ namespace MechanicalToolkit
             _ => ExtrudeAxis.X
         };
 
+        /// <summary>
+        /// Tự động chuyển sang góc nhìn 3D SW Isometric (nếu đang ở góc nhìn Top 2D và dựng 3D)
+        /// và Zoom Extents để hiển thị toàn bộ chân giá / khung vừa insert vừa khít màn hình.
+        /// </summary>
+        private static void ZoomFitView(bool ensureIso3D)
+        {
+            var doc = Application.DocumentManager.MdiActiveDocument;
+            if (doc == null) return;
+            var ed = doc.Editor;
+
+            try
+            {
+                if (ensureIso3D)
+                {
+                    using var view = ed.GetCurrentView();
+                    if (view.ViewDirection.IsParallelTo(Vector3d.ZAxis, new Tolerance(1e-3, 1e-3)))
+                    {
+                        view.ViewDirection = new Vector3d(-1, -1, 0.8).GetNormal();
+                        ed.SetCurrentView(view);
+                    }
+                }
+                doc.SendStringToExecute("_.ZOOM _E ", true, false, false);
+            }
+            catch
+            {
+                // Không chặn lệnh nếu viewport đang khóa
+            }
+        }
+
         // ============================================================
         // 1. KHUNG MÁY (MACHINE FRAME - MF_* & FRAME_GEN)
         // ============================================================
@@ -159,6 +189,7 @@ namespace MechanicalToolkit
                 "MF_THEP_HOP",
                 "Thép hộp khung máy (MF_THEP_HOP)",
                 "Chọn quy cách thép hộp SHS / RHS và chiều dài",
+                ParamFieldSpec.Combo("placeMode", "Cách đặt vị trí", new[] { "Chọn điểm thủ công (Snap)", "Quét chọn bản mã / bánh xe / chân máy có sẵn" }, "Chọn điểm thủ công (Snap)"),
                 ParamFieldSpec.Combo("spec", "Quy cách thép hộp", new[] { "SHS 40x40x2.5", "SHS 50x50x3", "RHS 80x40x3", "RHS 100x50x4" }, "SHS 50x50x3"),
                 ParamFieldSpec.Num("len", "Chiều dài L", 1000.0),
                 ParamFieldSpec.Check("is3d", "Tạo khối 3D Solid", true));
@@ -174,8 +205,10 @@ namespace MechanicalToolkit
             };
             double len = dlg.GetDouble("len", 1000.0);
             bool is3d = dlg.GetBool("is3d", true);
+            bool bySel = dlg.GetString("placeMode").StartsWith("Quét");
 
-            RunAtPoint("\nChọn điểm đặt thép hộp: ", "MF_THEP_HOP", (db, tr, pt) =>
+            RunBatchOrPoint(bySel, "\nQuét chọn các bản mã / bánh xe / chân máy cần dựng cột thép hộp: ", "\nChọn điểm đặt thép hộp: ",
+                "MF_THEP_HOP", false, null, (db, tr, pt, meta) =>
             {
                 var id = StructuralSteelEngine.GenerateSteelBeam(db, tr, new SteelSectionParams
                 {
@@ -187,9 +220,9 @@ namespace MechanicalToolkit
                     Is3D = is3d
                 }, pt);
                 ContextSnapHelper.AttachMeta(db, tr, id, "FrameMember", spec, "Thép CT3 / SS400",
-                    pt, Vector3d.ZAxis, len, 0, Math.Max(w, h));
+                    pt, Vector3d.ZAxis, len, 0, Math.Max(w, h), meta?.PartId ?? "");
                 return $"Đã tạo thép hộp {spec} L={len:F0}mm.";
-            });
+            }, new[] { "STEEL_GUSSET", "MECH_PLATE", "MECH_CASTER", "MECH_FOOT" }, TargetZAnchor.Top);
         }
 
         [CommandMethod("MF_THEP_TAM")]
@@ -273,9 +306,10 @@ namespace MechanicalToolkit
                 "MF_NHOM_PROFILE",
                 "Thanh nhôm định hình (MF_NHOM_PROFILE)",
                 "Chọn dòng nhôm T-Slot, chiều dài và hướng đặt",
+                ParamFieldSpec.Combo("placeMode", "Cách đặt vị trí", new[] { "Chọn điểm thủ công (Snap)", "Quét chọn bản mã / bánh xe / chân máy có sẵn" }, "Chọn điểm thủ công (Snap)"),
                 ParamFieldSpec.Combo("series", "Tiết diện nhôm", new[] { "2020", "3030", "4040", "4080" }, "4040"),
                 ParamFieldSpec.Num("len", "Chiều dài L", 1000.0),
-                ParamFieldSpec.Combo("axis", "Hướng thanh", new[] { "X", "Y", "Z" }, "X"),
+                ParamFieldSpec.Combo("axis", "Hướng thanh", new[] { "Z", "X", "Y" }, "Z"),
                 ParamFieldSpec.Check("is3d", "Tạo khối 3D Solid", true));
             if (dlg == null) return;
 
@@ -287,10 +321,12 @@ namespace MechanicalToolkit
                 _ => AluminumProfileSeries.Profile4040
             };
             double len = dlg.GetDouble("len", 1000.0);
-            var axis = ParseAxis(dlg.GetString("axis", "X"));
+            var axis = ParseAxis(dlg.GetString("axis", "Z"));
             bool is3d = dlg.GetBool("is3d", true);
+            bool bySel = dlg.GetString("placeMode").StartsWith("Quét");
 
-            RunAtPoint("\nChọn điểm đặt thanh nhôm định hình: ", "MF_NHOM_PROFILE", (db, tr, pt) =>
+            RunBatchOrPoint(bySel, "\nQuét chọn các bản mã / bánh xe / chân máy cần dựng thanh nhôm: ", "\nChọn điểm đặt thanh nhôm định hình: ",
+                "MF_NHOM_PROFILE", false, null, (db, tr, pt, meta) =>
             {
                 var id = MachineFrameEngine.GenerateAluminumProfile(db, tr, new AluminumProfileParams
                 {
@@ -299,12 +335,11 @@ namespace MechanicalToolkit
                     Axis = axis,
                     Is3D = is3d
                 }, pt);
-                var (_, _, _, _) = MachineFrameEngine.GetProfileDims(series);
                 double secSize = series switch { AluminumProfileSeries.Profile2020 => 20, AluminumProfileSeries.Profile3030 => 30, AluminumProfileSeries.Profile4080 => 40, _ => 40 };
                 ContextSnapHelper.AttachMeta(db, tr, id, "FrameMember", dlg.GetString("series"), "Nhôm 6063-T5",
-                    pt, ContextSnapHelper.AxisEnumToVector(axis), len, 0, secSize);
+                    pt, ContextSnapHelper.AxisEnumToVector(axis), len, 0, secSize, meta?.PartId ?? "");
                 return $"Đã tạo thanh nhôm {series} L={len:F0}mm.";
-            });
+            }, new[] { "STEEL_GUSSET", "MECH_PLATE", "MECH_CASTER", "MECH_FOOT" }, TargetZAnchor.Top);
         }
 
         [CommandMethod("MF_KE_GOC_NHOM")]
@@ -330,7 +365,7 @@ namespace MechanicalToolkit
                 ContextSnapHelper.AttachMeta(db, tr, id, "FrameAccessory", $"Ke góc {size:F0}x{size:F0}", "Nhôm đúc",
                     pt, Vector3d.ZAxis, size, 0, size, meta?.PartId ?? "");
                 return $"Đã tạo ke góc nhôm {size:F0}x{size:F0}mm.";
-            });
+            }, new[] { "MECH_FRAME" });
         }
 
         [CommandMethod("MF_RANH_T_NUT")]
@@ -356,7 +391,7 @@ namespace MechanicalToolkit
                 ContextSnapHelper.AttachMeta(db, tr, id, "Fastener", $"T-Nut M{dia:F0}", "Thép mạ niken / Inox",
                     pt, Vector3d.ZAxis, 0, dia, 0, meta?.PartId ?? "");
                 return $"Đã tạo cụm T-Nut + Bulong M{dia:F0}.";
-            });
+            }, new[] { "MECH_FRAME", "MECH_FASTENER" });
         }
 
         [CommandMethod("MF_NAP_BIT_NHOM")]
@@ -382,7 +417,7 @@ namespace MechanicalToolkit
                 ContextSnapHelper.AttachMeta(db, tr, id, "FrameAccessory", $"Nắp bít {size:F0}x{size:F0}", "Nhựa ABS",
                     pt, Vector3d.ZAxis, 0, 0, size, meta?.PartId ?? "");
                 return $"Đã tạo nắp bít đầu nhôm {size:F0}x{size:F0}mm.";
-            });
+            }, new[] { "MECH_FRAME" });
         }
 
         [CommandMethod("MF_BAN_MA")]
@@ -392,6 +427,7 @@ namespace MechanicalToolkit
                 "MF_BAN_MA",
                 "Bản mã liên kết (MF_BAN_MA)",
                 "Nhập kích thước bản mã và mảng lỗ bu lông",
+                ParamFieldSpec.Combo("placeMode", "Cách đặt vị trí", new[] { "Chọn điểm thủ công (Snap)", "Quét chọn chân cột / thanh khung có sẵn" }, "Chọn điểm thủ công (Snap)"),
                 ParamFieldSpec.Num("w", "Chiều rộng W", 300.0),
                 ParamFieldSpec.Num("h", "Chiều cao H", 250.0),
                 ParamFieldSpec.Num("t", "Độ dày t", 16.0),
@@ -412,11 +448,17 @@ namespace MechanicalToolkit
                 Is3D = dlg.GetBool("is3d", true)
             };
 
-            RunAtPoint("\nChọn góc đặt bản mã liên kết: ", "MF_BAN_MA", (db, tr, pt) =>
+            bool bySel = dlg.GetString("placeMode").StartsWith("Quét");
+            RunBatchOrPoint(bySel, "\nQuét chọn các chân cột / thanh khung cần gắn bản mã: ", "\nChọn góc đặt bản mã liên kết: ",
+                "MF_BAN_MA", false, null, (db, tr, pt, meta) =>
             {
-                StructuralSteelEngine.GenerateGussetPlate(db, tr, p, pt);
+                // Khi gắn vào đáy cột: căn tâm XY và đặt mặt trên bản mã áp sát đáy cột (pt.Z - t)
+                var placePt = bySel
+                    ? new Point3d(pt.X - p.Width * 0.5, pt.Y - p.Height * 0.5, pt.Z - p.Thickness)
+                    : pt;
+                StructuralSteelEngine.GenerateGussetPlate(db, tr, p, placePt);
                 return $"Đã tạo bản mã {p.Width:F0}x{p.Height:F0}xt={p.Thickness:F0}mm.";
-            });
+            }, new[] { "MECH_FRAME", "MECH_FOOT", "STEEL_STRUCTURAL" }, TargetZAnchor.Bottom);
         }
 
         [CommandMethod("MF_GIA_DO")]
@@ -426,6 +468,7 @@ namespace MechanicalToolkit
                 "MF_GIA_DO",
                 "Giá đỡ / Bracket tăng cứng",
                 "Nhập kích thước giá đỡ L-Bracket",
+                ParamFieldSpec.Combo("placeMode", "Cách đặt vị trí", new[] { "Chọn điểm thủ công (Snap)", "Quét chọn chân cột / thanh khung có sẵn" }, "Chọn điểm thủ công (Snap)"),
                 ParamFieldSpec.Num("l", "Chiều dài chân đế", 120.0),
                 ParamFieldSpec.Num("h", "Chiều cao thành đứng", 120.0),
                 ParamFieldSpec.Num("w", "Bề rộng bản đỡ", 60.0));
@@ -435,11 +478,15 @@ namespace MechanicalToolkit
             double h = dlg.GetDouble("h", 120.0);
             double w = dlg.GetDouble("w", 60.0);
 
-            RunAtPoint("\nChọn điểm đặt giá đỡ (Bracket): ", "MF_GIA_DO", (db, tr, pt) =>
+            bool bySel = dlg.GetString("placeMode").StartsWith("Quét");
+            RunBatchOrPoint(bySel, "\nQuét chọn các chân cột / thanh khung cần gắn giá đỡ: ", "\nChọn điểm đặt giá đỡ (Bracket): ",
+                "MF_GIA_DO", false, null, (db, tr, pt, meta) =>
             {
-                MachineGuardEngine.GenerateSupportBracket(db, tr, l, h, w, pt);
+                var id = MachineGuardEngine.GenerateSupportBracket(db, tr, l, h, w, pt);
+                ContextSnapHelper.AttachMeta(db, tr, id, "Bracket", $"Giá đỡ {l:F0}x{w:F0}x{h:F0}", "Thép SS400",
+                    pt, Vector3d.ZAxis, l, w, 0, meta?.PartId ?? "");
                 return $"Đã tạo giá đỡ L-Bracket {l:F0}x{w:F0}x{h:F0}mm.";
-            });
+            }, new[] { "MECH_FRAME", "MECH_FOOT", "STEEL_STRUCTURAL", "STEEL_GUSSET", "MECH_PLATE" });
         }
 
         [CommandMethod("MF_CHAN_MAY")]
@@ -468,11 +515,15 @@ namespace MechanicalToolkit
             RunBatchOrPoint(bySel, "\nQuét chọn các chân cột / bản mã cần gắn chân tăng chỉnh: ", "\nChọn tâm đặt chân đế tăng chỉnh: ",
                 "MF_CHAN_MAY", false, null, (db, tr, pt, meta) =>
             {
-                var id = MachineFrameEngine.GenerateMachineFoot(db, tr, p, pt);
+                // Khi gắn dưới cột/bản mã: đặt mặt bích trên của chân tăng chỉnh áp sát đáy cột (pt.Z)
+                double footTotalH = p.PadHeight + p.StemLength + 8.0;
+                var placePt = bySel ? new Point3d(pt.X, pt.Y, pt.Z - footTotalH) : pt;
+                var id = MachineFrameEngine.GenerateMachineFoot(db, tr, p, placePt);
                 ContextSnapHelper.AttachMeta(db, tr, id, "FrameFoot", $"Chân đế D{p.PadDiameter:F0} M{p.StemDiameter:F0}", "Thép mạ Cr / Cao su",
-                    pt, Vector3d.ZAxis, p.StemLength, p.PadDiameter, 0, meta?.PartId ?? "");
+                    placePt, Vector3d.ZAxis, p.StemLength, p.PadDiameter, 0, meta?.PartId ?? "");
                 return $"Đã tạo chân máy tăng chỉnh D{p.PadDiameter:F0} M{p.StemDiameter:F0}.";
-            });
+            }, new[] { "MECH_FRAME", "STEEL_STRUCTURAL", "STEEL_GUSSET", "MECH_PLATE" }, TargetZAnchor.Bottom);
+            ZoomFitView(p.Is3D);
         }
 
         [CommandMethod("MF_BANH_XE")]
@@ -494,11 +545,15 @@ namespace MechanicalToolkit
             RunBatchOrPoint(bySel, "\nQuét chọn các chân cột / bản mã cần gắn bánh xe: ", "\nChọn điểm tiếp đất đặt bánh xe: ",
                 "MF_BANH_XE", false, null, (db, tr, pt, meta) =>
             {
-                var id = MachineGuardEngine.GenerateCasterWheel(db, tr, dia, w, pt);
+                // Khi gắn dưới cột/bản mã: mặt bích trên của bánh xe (Z = dia + 26) áp sát đáy cột (pt.Z)
+                double casterTotalH = dia + 26.0;
+                var placePt = bySel ? new Point3d(pt.X, pt.Y, pt.Z - casterTotalH) : pt;
+                var id = MachineGuardEngine.GenerateCasterWheel(db, tr, dia, w, placePt);
                 ContextSnapHelper.AttachMeta(db, tr, id, "FrameFoot", $"Bánh xe D{dia:F0}x{w:F0}", "PU / Thép",
-                    pt, Vector3d.ZAxis, dia, dia, 0, meta?.PartId ?? "");
+                    placePt, Vector3d.ZAxis, dia, dia, 0, meta?.PartId ?? "");
                 return $"Đã tạo bánh xe chịu tải D{dia:F0}x{w:F0}mm.";
-            });
+            }, new[] { "MECH_FRAME", "STEEL_STRUCTURAL", "STEEL_GUSSET", "MECH_PLATE" }, TargetZAnchor.Bottom);
+            ZoomFitView(true);
         }
 
         [CommandMethod("MF_TAM_CHE")]
@@ -584,6 +639,7 @@ namespace MechanicalToolkit
                 var ids = MachineFrameEngine.GenerateParametricCutFrame(db, tr, plan, pt);
                 return $"Đã dựng khung {plan.Profile.SpecCode} ({jointStyle}) | {ids.Count} cấu kiện | Dài tổng={(plan.Members.Sum(m => m.CutLengthMm) / 1000.0):F2}m | KL={plan.Members.Sum(m => m.UnitMassKg):F2}kg.";
             });
+            ZoomFitView(true);
         }
 
         // ============================================================
@@ -1296,6 +1352,7 @@ namespace MechanicalToolkit
                 var ids = GridConnectorEngine.GenerateGridFootBolts(db, tr, p, pt);
                 return $"Đã tạo Grid {p.Rows}x{p.Cols} chân đế & bu lông ({ids.Count} đối tượng). Dùng lệnh CONNECT_MEMBERS để nối thanh!";
             });
+            ZoomFitView(p.Is3D);
         }
 
         [CommandMethod("CONNECT_MEMBERS")]
@@ -1331,10 +1388,14 @@ namespace MechanicalToolkit
 
             if (bySelection)
             {
+                var selFilter = new SelectionFilter(new[]
+                {
+                    new TypedValue((int)DxfCode.LayerName, "MECH_FOOT,MECH_FASTENER,MECH_GRID_NODE,STEEL_GUSSET,MECH_PLATE,MECH_CASTER,MECH_FRAME")
+                });
                 var selRes = ed.GetSelection(new PromptSelectionOptions
                 {
                     MessageForAdding = "\nQuét chọn các chân đế / bu lông / điểm nút cần nối thanh: "
-                });
+                }, selFilter);
                 if (selRes.Status != PromptStatus.OK || selRes.Value == null) return;
 
                 using (doc.LockDocument())
@@ -1491,7 +1552,8 @@ namespace MechanicalToolkit
             if (doc == null) return;
             var ed = doc.Editor;
 
-            var sel = ed.GetSelection(new PromptSelectionOptions { MessageForAdding = "\nQuét chọn các khối 3D Solid cần tính khối lượng & trọng tâm: " });
+            var solidFilter = new SelectionFilter(new[] { new TypedValue((int)DxfCode.Start, "3DSOLID") });
+            var sel = ed.GetSelection(new PromptSelectionOptions { MessageForAdding = "\nQuét chọn các khối 3D Solid cần tính khối lượng & trọng tâm: " }, solidFilter);
             if (sel.Status != PromptStatus.OK || sel.Value == null) return;
 
             using (doc.LockDocument())

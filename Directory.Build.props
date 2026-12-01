@@ -6,16 +6,24 @@
     Output: <Project>\bin\x64\<Configuration>\
   -->
   <PropertyGroup>
-    <Configurations>Acad2025_Debug;Acad2025_Release;Acad2026_Debug;Acad2026_Release</Configurations>
+    <!--
+      Hỗ trợ đa phiên bản AutoCAD:
+        Acad2024_Debug / Acad2024_Release -> AutoCAD 2021-2024 (R24.x), net48
+        Acad2025_Debug / Acad2025_Release -> AutoCAD 2025 (R25.0), net8.0-windows
+        Acad2026_Debug / Acad2026_Release -> AutoCAD 2026 (R26.0), net10.0-windows
+    -->
+    <Configurations>Acad2024_Debug;Acad2024_Release;Acad2025_Debug;Acad2025_Release;Acad2026_Debug;Acad2026_Release</Configurations>
     <Configuration Condition="'$(Configuration)' == ''">Acad2025_Debug</Configuration>
 
+    <AcadVersion Condition="'$(AcadVersion)' == '' and $(Configuration.StartsWith('Acad2024'))">2024</AcadVersion>
     <AcadVersion Condition="'$(AcadVersion)' == '' and $(Configuration.StartsWith('Acad2025'))">2025</AcadVersion>
     <AcadVersion Condition="'$(AcadVersion)' == ''">2026</AcadVersion>
     <IsDebugConfig>false</IsDebugConfig>
     <IsDebugConfig Condition="$(Configuration.EndsWith('Debug'))">true</IsDebugConfig>
 
+    <TargetFramework Condition="'$(AcadVersion)' == '2024'">net48</TargetFramework>
     <TargetFramework Condition="'$(AcadVersion)' == '2025'">net8.0-windows</TargetFramework>
-    <TargetFramework Condition="'$(AcadVersion)' != '2025'">net10.0-windows</TargetFramework>
+    <TargetFramework Condition="'$(AcadVersion)' != '2024' and '$(AcadVersion)' != '2025'">net10.0-windows</TargetFramework>
     <Platforms>x64</Platforms>
     <PlatformTarget>x64</PlatformTarget>
     <LangVersion>latest</LangVersion>

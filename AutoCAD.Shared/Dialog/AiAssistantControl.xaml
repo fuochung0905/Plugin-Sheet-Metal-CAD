@@ -9,6 +9,7 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <themes:CadDarkTheme/>
+                <ResourceDictionary Source="pack://application:,,,/AutoCAD.Shared;component/Localization/Strings.vi.xaml"/>
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </UserControl.Resources>
@@ -35,11 +36,11 @@
                             <TextBlock Text="ACAD 2025" FontSize="10" FontWeight="SemiBold" Foreground="#9EA9B9"/>
                         </Border>
                         <StackPanel>
-                            <TextBlock Text="Điều khiển trung tâm"
+                            <TextBlock Text="{DynamicResource AiHubTitle}"
                                        FontWeight="SemiBold"
                                        FontSize="12"
                                        Foreground="#E6EBF2"/>
-                            <TextBlock Text="PaletteSet · Xrecord Metadata · Command Runner"
+                            <TextBlock Text="{DynamicResource AiHubSub}"
                                        Foreground="#9EA9B9"
                                        FontSize="11"
                                        TextWrapping="Wrap"
@@ -52,7 +53,7 @@
                 <Border Style="{StaticResource CadCard}" Margin="0,0,0,8">
                     <StackPanel>
                         <Border Style="{StaticResource CadCardLabelBorder}">
-                            <TextBlock Style="{StaticResource CadCardLabelText}" Text="LỆNH NHANH THEO MÔ TẢ"/>
+                            <TextBlock Style="{StaticResource CadCardLabelText}" Text="{DynamicResource AiHubPromptLabel}"/>
                         </Border>
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -63,11 +64,11 @@
                             <TextBox x:Name="TxtAiPrompt"
                                      Grid.Column="0"
                                      Height="28"
-                                     Text="Bóc tách và xếp phôi bản vẽ cắt laser"/>
+                                     Text="{DynamicResource AiHubDefaultPrompt}"/>
                             <Button Grid.Column="2"
                                     Style="{StaticResource CadPrimaryBtn}"
                                     MinWidth="58"
-                                    Content="Chạy"
+                                    Content="{DynamicResource BtnRun}"
                                     Click="BtnExecuteAiPrompt_Click"/>
                         </Grid>
                     </StackPanel>
@@ -77,9 +78,9 @@
                 <Border Style="{StaticResource CadCard}" Margin="0,0,0,8">
                     <StackPanel>
                         <Border Style="{StaticResource CadCardLabelBorder}">
-                            <TextBlock Style="{StaticResource CadCardLabelText}" Text="1. CẮT LASER &amp; KIM LOẠI TẤM"/>
+                            <TextBlock Style="{StaticResource CadCardLabelText}" Text="{DynamicResource CardLaserTitle}"/>
                         </Border>
-                        <TextBlock Text="Dọn nét · Trải phẳng DIN 6935 · Xếp phôi · Báo giá"
+                        <TextBlock Text="{DynamicResource CardLaserSub}"
                                    Foreground="#9EA9B9"
                                    FontSize="11"
                                    TextWrapping="Wrap"
@@ -90,7 +91,7 @@
                                 <ColumnDefinition Width="6"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
-                            <Button Grid.Column="0" Style="{StaticResource CadButtonBase}" Content="Mở Tab Laser" Click="BtnOpenLaser_Click"/>
+                            <Button Grid.Column="0" Style="{StaticResource CadButtonBase}" Content="{DynamicResource BtnOpenLaser}" Click="BtnOpenLaser_Click"/>
                             <Button Grid.Column="2" Style="{StaticResource CadButtonBase}" Content="LASER_CLEAN" Click="BtnCleanLaser_Click"/>
                         </Grid>
                     </StackPanel>
@@ -100,9 +101,9 @@
                 <Border Style="{StaticResource CadCard}" Margin="0,0,0,8">
                     <StackPanel>
                         <Border Style="{StaticResource CadCardLabelBorder}">
-                            <TextBlock Style="{StaticResource CadCardLabelText}" Text="2. MECHANICAL CAD TOOLKIT"/>
+                            <TextBlock Style="{StaticResource CadCardLabelText}" Text="{DynamicResource CardMechTitle}"/>
                         </Border>
-                        <TextBlock Text="Lỗ · Bu lông · Mặt bích · Trục · Thép · Ống · BOM"
+                        <TextBlock Text="{DynamicResource CardMechSub}"
                                    Foreground="#9EA9B9"
                                    FontSize="11"
                                    TextWrapping="Wrap"
@@ -113,8 +114,8 @@
                                 <ColumnDefinition Width="6"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
-                            <Button Grid.Column="0" Style="{StaticResource CadButtonBase}" Content="Mở Tab Cơ Khí" Click="BtnOpenMech_Click"/>
-                            <Button Grid.Column="2" Style="{StaticResource CadButtonBase}" Content="DWG Tree" Click="BtnOpenBrowser_Click"/>
+                            <Button Grid.Column="0" Style="{StaticResource CadButtonBase}" Content="{DynamicResource BtnOpenMech}" Click="BtnOpenMech_Click"/>
+                            <Button Grid.Column="2" Style="{StaticResource CadButtonBase}" Content="{DynamicResource BtnDwgTree}" Click="BtnOpenBrowser_Click"/>
                         </Grid>
                     </StackPanel>
                 </Border>
@@ -123,9 +124,9 @@
                 <Border Style="{StaticResource CadCard}" Margin="0,0,0,8">
                     <StackPanel>
                         <Border Style="{StaticResource CadCardLabelBorder}">
-                            <TextBlock Style="{StaticResource CadCardLabelText}" Text="3. SCAN-TO-CAD (MESH → SOLID)"/>
+                            <TextBlock Style="{StaticResource CadCardLabelText}" Text="{DynamicResource CardScanTitle}"/>
                         </Border>
-                        <TextBlock Text="STL / SubDMesh · Plane &amp; Cylinder Fit · Solid3d"
+                        <TextBlock Text="{DynamicResource CardScanSub}"
                                    Foreground="#9EA9B9"
                                    FontSize="11"
                                    TextWrapping="Wrap"
@@ -136,7 +137,7 @@
                                 <ColumnDefinition Width="6"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
-                            <Button Grid.Column="0" Style="{StaticResource CadButtonBase}" Content="Mở Tab Scan 3D" Click="BtnOpenMesh_Click"/>
+                            <Button Grid.Column="0" Style="{StaticResource CadButtonBase}" Content="{DynamicResource BtnOpenScan}" Click="BtnOpenMesh_Click"/>
                             <Button Grid.Column="2" Style="{StaticResource CadButtonBase}" Content="Fit Primitives" Click="BtnFitPrimitives_Click"/>
                         </Grid>
                     </StackPanel>
@@ -146,9 +147,9 @@
                 <Border Style="{StaticResource CadCard}">
                     <StackPanel>
                         <Border Style="{StaticResource CadCardLabelBorder}">
-                            <TextBlock Style="{StaticResource CadCardLabelText}" Text="4. BỒN BỂ ÁP LỰC &amp; SILO"/>
+                            <TextBlock Style="{StaticResource CadCardLabelText}" Text="{DynamicResource CardVesselTitle}"/>
                         </Border>
-                        <TextBlock Text="ASME VIII / TCVN 8366 · 3D Solid · 2D + Dim · BOM"
+                        <TextBlock Text="{DynamicResource CardVesselSub}"
                                    Foreground="#9EA9B9"
                                    FontSize="11"
                                    TextWrapping="Wrap"
@@ -159,7 +160,7 @@
                                 <ColumnDefinition Width="6"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
-                            <Button Grid.Column="0" Style="{StaticResource CadButtonBase}" Content="Mở Tab Bồn Bể" Click="BtnOpenVessel_Click"/>
+                            <Button Grid.Column="0" Style="{StaticResource CadButtonBase}" Content="{DynamicResource BtnOpenVessel}" Click="BtnOpenVessel_Click"/>
                             <Button Grid.Column="2" Style="{StaticResource CadButtonBase}" Content="VESSEL_GEN3D" Click="BtnGenVessel3D_Click"/>
                         </Grid>
                     </StackPanel>
@@ -182,9 +183,9 @@
                         <ColumnDefinition Width="6"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <Button Grid.Column="0" Style="{StaticResource CadPrimaryBtn}" Content="Làm mới Ribbon" Click="BtnRefreshRibbon_Click"/>
-                    <Button Grid.Column="2" Style="{StaticResource CadButtonBase}" Content="DWG Tree" Click="BtnOpenBrowser_Click"/>
-                    <Button Grid.Column="4" Style="{StaticResource CadButtonBase}" Content="Shortcut" Click="BtnCreateDesktopShortcut_Click"/>
+                    <Button Grid.Column="0" Style="{StaticResource CadPrimaryBtn}" Content="{DynamicResource BtnRefreshRibbon}" Click="BtnRefreshRibbon_Click"/>
+                    <Button Grid.Column="2" Style="{StaticResource CadButtonBase}" Content="{DynamicResource BtnDwgTree}" Click="BtnOpenBrowser_Click"/>
+                    <Button Grid.Column="4" Style="{StaticResource CadButtonBase}" Content="{DynamicResource BtnShortcut}" Click="BtnCreateDesktopShortcut_Click"/>
                 </Grid>
             </StackPanel>
         </Border>

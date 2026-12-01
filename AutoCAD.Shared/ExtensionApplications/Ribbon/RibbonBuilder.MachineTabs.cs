@@ -1,78 +1,80 @@
+using AutoCAD.Shared.Localization;
 using Autodesk.Windows;
 
 namespace AutoCAD.Shared.Utils
 {
     public static partial class RibbonBuilder
     {
-        private static void AddMachineFrameTab(RibbonControl ribbon)
+        private static RibbonTab AddMachineFrameTab(RibbonControl ribbon)
         {
             var tab = new RibbonTab
             {
-                Title = "Khung máy",
-                Id = TabMachineFrameId,
-                IsActive = true
+                Title = LocalizationService.Get("TabMachineFrame", "Khung máy"),
+                Id = TabMachineFrameId
             };
             ribbon.Tabs.Add(tab);
 
             tab.Panels.Add(BuildPanel(
-                "PANEL_MF_BRACKET", "Móng · Chân · Bản mã",
+                "PANEL_MF_BRACKET", T("Móng · Chân · Bản mã", "Base · Feet · Plates"),
                 null,
                 new[]
                 {
-                    SmallBtn("Grid chân & Bolt", "GRID_FOOT_BOLT", RibbonIconHelper.IcoFoot16(), "Tạo lưới chân đế & bu lông móng theo hàng x cột"),
-                    SmallBtn("Chân máy", "MF_CHAN_MAY", RibbonIconHelper.IcoFoot16(), "Chân máy tăng chỉnh độ cao"),
-                    SmallBtn("Bản mã", "MF_BAN_MA", RibbonIconHelper.IcoPlate16(), "Bản mã liên kết chân / khung")
+                    SmallBtn(T("Grid chân & Bolt", "Foot & Bolt Grid"), "GRID_FOOT_BOLT", RibbonIconHelper.IcoFoot16(), T("Tạo lưới chân đế & bu lông móng theo hàng x cột", "Create foot pad & anchor bolt grid")),
+                    SmallBtn(T("Chân máy", "Leveling Foot"), "MF_CHAN_MAY", RibbonIconHelper.IcoFoot16(), T("Chân máy tăng chỉnh độ cao", "Adjustable leveling foot")),
+                    SmallBtn(T("Bản mã", "Base Plate"), "MF_BAN_MA", RibbonIconHelper.IcoPlate16(), T("Bản mã liên kết chân / khung", "Gusset / base plate"))
                 },
                 new[]
                 {
-                    SmallBtn("Bánh xe", "MF_BANH_XE", RibbonIconHelper.IcoGear16(), "Bánh xe chịu tải"),
-                    SmallBtn("Giá đỡ", "MF_GIA_DO", RibbonIconHelper.IcoSteel16(), "Giá đỡ L-Bracket có gân tăng cứng"),
-                    SmallBtn("Nối thanh khung", "CONNECT_MEMBERS", RibbonIconHelper.IcoBoxSteel16(), "Quét chọn chân/bolt hoặc pick điểm Snap để tự động nối thanh dầm")
+                    SmallBtn(T("Bánh xe", "Caster Wheel"), "MF_BANH_XE", RibbonIconHelper.IcoGear16(), T("Bánh xe chịu tải", "Heavy-duty caster wheel")),
+                    SmallBtn(T("Giá đỡ", "L-Bracket"), "MF_GIA_DO", RibbonIconHelper.IcoSteel16(), T("Giá đỡ L-Bracket có gân tăng cứng", "Ribbed L-bracket support")),
+                    SmallBtn(T("Nối thanh khung", "Connect Beams"), "CONNECT_MEMBERS", RibbonIconHelper.IcoBoxSteel16(), T("Quét chọn chân/bolt hoặc pick điểm Snap để tự động nối thanh dầm", "Connect selected feet/nodes with frame members"))
                 }));
 
             tab.Panels.Add(BuildPanel(
-                "PANEL_MF_STEEL", "Thép hộp & Khung",
-                LargeBtn("Khung 3D", "FRAME_GEN", RibbonIconHelper.IcoFrame32(),
-                    "Dựng nhanh nguyên khung máy 3D kèm chân đế & mặt bàn"),
+                "PANEL_MF_STEEL", T("Thép hộp & Khung", "Steel Tube & Frame"),
+                LargeBtn(T("Khung 3D", "3D Frame"), "FRAME_GEN", RibbonIconHelper.IcoFrame32(),
+                    T("Dựng nhanh nguyên khung máy 3D kèm chân đế & mặt bàn", "Generate full 3D machine frame with feet & tabletop")),
                 new[]
                 {
-                    SmallBtn("Thép hộp", "MF_THEP_HOP", RibbonIconHelper.IcoBoxSteel16(), "Thép hộp khung máy SHS/RHS"),
-                    SmallBtn("Thép tấm", "MF_THEP_TAM", RibbonIconHelper.IcoPlate16(), "Thép tấm / Vách khung"),
-                    SmallBtn("Cắt 45°", "MF_CAT_VAT_45", RibbonIconHelper.IcoUnfold16(), "Thép hộp cắt vát 45° (Miter)")
+                    SmallBtn(T("Thép hộp", "Box Tube"), "MF_THEP_HOP", RibbonIconHelper.IcoBoxSteel16(), T("Thép hộp khung máy SHS/RHS", "SHS/RHS box steel tube")),
+                    SmallBtn(T("Thép tấm", "Steel Plate"), "MF_THEP_TAM", RibbonIconHelper.IcoPlate16(), T("Thép tấm / Vách khung", "Steel plate / frame panel")),
+                    SmallBtn(T("Cắt 45°", "Miter 45°"), "MF_CAT_VAT_45", RibbonIconHelper.IcoUnfold16(), T("Thép hộp cắt vát 45° (Miter)", "45° mitered steel tube"))
                 },
                 new[]
                 {
-                    SmallBtn("Hàn khung", "MF_HAN_KHUNG", RibbonIconHelper.IcoWeld16(), "Ký hiệu mối hàn khung"),
-                    SmallBtn("AI Tạo Khung", "AI_FRAME", RibbonIconHelper.IcoAi16(), "Nhập mô tả tiếng Việt để tự dựng khung máy 3D")
+                    SmallBtn(T("Hàn khung", "Weld Symbol"), "MF_HAN_KHUNG", RibbonIconHelper.IcoWeld16(), T("Ký hiệu mối hàn khung", "Frame weld symbol")),
+                    SmallBtn(T("AI Tạo Khung", "AI Frame"), "AI_FRAME", RibbonIconHelper.IcoAi16(), T("Nhập mô tả tiếng Việt để tự dựng khung máy 3D", "Generate 3D frame from prompt"))
                 }));
 
             tab.Panels.Add(BuildPanel(
-                "PANEL_MF_ALU", "Nhôm định hình",
+                "PANEL_MF_ALU", T("Nhôm định hình", "Aluminum Profile"),
                 null,
                 new[]
                 {
-                    SmallBtn("Nhôm T-Slot", "MF_NHOM_PROFILE", RibbonIconHelper.IcoAlu16(), "Thanh nhôm định hình T-Slot 2020 / 3030 / 4040 / 4080"),
-                    SmallBtn("Ke góc", "MF_KE_GOC_NHOM", RibbonIconHelper.IcoPlate16(), "Ke góc nhôm L-Bracket"),
-                    SmallBtn("T-Nut", "MF_RANH_T_NUT", RibbonIconHelper.IcoBolt16(), "T-Nut & Bulong rãnh nhôm")
+                    SmallBtn(T("Nhôm T-Slot", "T-Slot Alu"), "MF_NHOM_PROFILE", RibbonIconHelper.IcoAlu16(), T("Thanh nhôm định hình T-Slot 2020 / 3030 / 4040 / 4080", "T-Slot aluminum extrusion 2020–4080")),
+                    SmallBtn(T("Ke góc", "Corner Bracket"), "MF_KE_GOC_NHOM", RibbonIconHelper.IcoPlate16(), T("Ke góc nhôm L-Bracket", "Aluminum L-bracket")),
+                    SmallBtn("T-Nut", "MF_RANH_T_NUT", RibbonIconHelper.IcoBolt16(), T("T-Nut & Bulong rãnh nhôm", "T-Nut & bolt assembly"))
                 },
                 new[]
                 {
-                    SmallBtn("Nắp bít", "MF_NAP_BIT_NHOM", RibbonIconHelper.IcoBoxSteel16(), "Nắp bít đầu thanh nhôm")
+                    SmallBtn(T("Nắp bít", "End Cap"), "MF_NAP_BIT_NHOM", RibbonIconHelper.IcoBoxSteel16(), T("Nắp bít đầu thanh nhôm", "Aluminum profile end cap"))
                 }));
 
             tab.Panels.Add(BuildPanel(
-                "PANEL_MF_GUARD", "Tấm che bảo vệ",
+                "PANEL_MF_GUARD", T("Tấm che bảo vệ", "Safety Guards"),
                 null,
                 new[]
                 {
-                    SmallBtn("Tấm che", "MF_TAM_CHE", RibbonIconHelper.IcoGuard16(), "Tấm che bảo vệ khung máy"),
-                    SmallBtn("Kính che", "MF_KINH_CHE", RibbonIconHelper.IcoBoxSteel16(), "Cửa sổ kính quan sát Polycarbonate/Mica"),
-                    SmallBtn("Lưới che", "MF_LUOI_BAO_VE", RibbonIconHelper.IcoNest16(), "Lưới bảo vệ (Mesh Guard)")
+                    SmallBtn(T("Tấm che", "Guard Panel"), "MF_TAM_CHE", RibbonIconHelper.IcoGuard16(), T("Tấm che bảo vệ khung máy", "Machine safety guard panel")),
+                    SmallBtn(T("Kính che", "Safety Window"), "MF_KINH_CHE", RibbonIconHelper.IcoBoxSteel16(), T("Cửa sổ kính quan sát Polycarbonate/Mica", "Polycarbonate/Acrylic window")),
+                    SmallBtn(T("Lưới che", "Wire Mesh"), "MF_LUOI_BAO_VE", RibbonIconHelper.IcoNest16(), T("Lưới bảo vệ (Mesh Guard)", "Safety wire mesh guard"))
                 },
                 new[]
                 {
-                    SmallBtn("Bản lề/Khóa", "MF_BAN_LE_KHOA", RibbonIconHelper.IcoBolt16(), "Bản lề & khóa cửa che")
+                    SmallBtn(T("Bản lề/Khóa", "Hinge/Latch"), "MF_BAN_LE_KHOA", RibbonIconHelper.IcoBolt16(), T("Bản lề & khóa cửa che", "Door hinge & latch"))
                 }));
+
+            return tab;
         }
 
         // ========================================================
@@ -82,68 +84,68 @@ namespace AutoCAD.Shared.Utils
         {
             var tab = new RibbonTab
             {
-                Title = "Truyền động & BOM",
+                Title = LocalizationService.Get("TabTransmission", "Truyền động & BOM"),
                 Id = TabTransmissionId
             };
             ribbon.Tabs.Add(tab);
 
             tab.Panels.Add(BuildPanel(
-                "PANEL_TR_DRIVE", "Truyền động",
+                "PANEL_TR_DRIVE", T("Truyền động", "Power Drive"),
                 null,
                 new[]
                 {
-                    SmallBtn("Bánh răng", "GEAR_GEN", RibbonIconHelper.IcoGear16(), "Bánh răng trụ răng thẳng (Module, số răng Z)"),
-                    SmallBtn("Puly & Đai", "PULLEY_GEN", RibbonIconHelper.IcoFlange16(), "Cặp Puly & Dây đai"),
-                    SmallBtn("Đĩa xích", "SPROCKET_GEN", RibbonIconHelper.IcoGear16(), "Đĩa xích ANSI #35–#60")
+                    SmallBtn(T("Bánh răng", "Spur Gear"), "GEAR_GEN", RibbonIconHelper.IcoGear16(), T("Bánh răng trụ răng thẳng (Module, số răng Z)", "Spur gear (Module, Teeth Z)")),
+                    SmallBtn(T("Puly & Đai", "Pulley & Belt"), "PULLEY_GEN", RibbonIconHelper.IcoFlange16(), T("Cặp Puly & Dây đai", "Pulley & timing belt")),
+                    SmallBtn(T("Đĩa xích", "Sprocket"), "SPROCKET_GEN", RibbonIconHelper.IcoGear16(), T("Đĩa xích ANSI #35–#60", "ANSI #35-#60 sprocket"))
                 },
                 new[]
                 {
-                    SmallBtn("Khớp nối", "COUPLING_GEN", RibbonIconHelper.IcoShaft16(), "Khớp nối trục"),
-                    SmallBtn("Giảm tốc", "GEARBOX_GEN", RibbonIconHelper.IcoBolt16(), "Hộp giảm tốc")
+                    SmallBtn(T("Khớp nối", "Coupling"), "COUPLING_GEN", RibbonIconHelper.IcoShaft16(), T("Khớp nối trục", "Shaft coupling")),
+                    SmallBtn(T("Giảm tốc", "Gearbox"), "GEARBOX_GEN", RibbonIconHelper.IcoBolt16(), T("Hộp giảm tốc", "Gear reducer"))
                 }));
 
             tab.Panels.Add(BuildPanel(
-                "PANEL_TR_LINEAR", "Dẫn hướng & Ổ bi",
+                "PANEL_TR_LINEAR", T("Dẫn hướng & Ổ bi", "Linear & Bearing"),
                 null,
                 new[]
                 {
-                    SmallBtn("Ray trượt", "RAIL_GEN", RibbonIconHelper.IcoRail16(), "Ray trượt tuyến tính & con trượt HGR15–HGR30"),
-                    SmallBtn("Vít me bi", "BALLSCREW_GEN", RibbonIconHelper.IcoShaft16(), "Vít me bi SFU, đai ốc & gối đỡ BK/BF"),
-                    SmallBtn("Vòng bi", "BEARING_GEN", RibbonIconHelper.IcoFlange16(), "Gối đỡ vòng bi UCP / Vòng bi 6200")
+                    SmallBtn(T("Ray trượt", "Linear Rail"), "RAIL_GEN", RibbonIconHelper.IcoRail16(), T("Ray trượt tuyến tính & con trượt HGR15–HGR30", "Linear guide rail HGR15-HGR30")),
+                    SmallBtn(T("Vít me bi", "Ballscrew"), "BALLSCREW_GEN", RibbonIconHelper.IcoShaft16(), T("Vít me bi SFU, đai ốc & gối đỡ BK/BF", "Ballscrew SFU & BK/BF blocks")),
+                    SmallBtn(T("Vòng bi", "Bearing"), "BEARING_GEN", RibbonIconHelper.IcoFlange16(), T("Gối đỡ vòng bi UCP / Vòng bi 6200", "Pillow block UCP / 6200 bearing"))
                 }));
 
             tab.Panels.Add(BuildPanel(
-                "PANEL_TR_PNEU", "Khí nén",
+                "PANEL_TR_PNEU", T("Khí nén", "Pneumatics"),
                 null,
                 new[]
                 {
-                    SmallBtn("Xi lanh", "CYLINDER_GEN", RibbonIconHelper.IcoPneumatic16(), "Xi lanh khí nén / thủy lực theo Stroke"),
-                    SmallBtn("Van 5/2", "VALVE_GEN", RibbonIconHelper.IcoBoxSteel16(), "Van điện từ 5/2"),
-                    SmallBtn("Bộ FRL", "FRL_GEN", RibbonIconHelper.IcoPipe16(), "Bộ lọc điều áp khí nén FRL")
+                    SmallBtn(T("Xi lanh", "Cylinder"), "CYLINDER_GEN", RibbonIconHelper.IcoPneumatic16(), T("Xi lanh khí nén / thủy lực theo Stroke", "Pneumatic / hydraulic cylinder")),
+                    SmallBtn(T("Van 5/2", "5/2 Valve"), "VALVE_GEN", RibbonIconHelper.IcoBoxSteel16(), T("Van điện từ 5/2", "5/2 solenoid valve")),
+                    SmallBtn(T("Bộ FRL", "FRL Unit"), "FRL_GEN", RibbonIconHelper.IcoPipe16(), T("Bộ lọc điều áp khí nén FRL", "Air FRL unit"))
                 }));
 
             tab.Panels.Add(BuildPanel(
-                "PANEL_TR_MOTOR", "Động cơ & Điện",
+                "PANEL_TR_MOTOR", T("Động cơ & Điện", "Motors & Control"),
                 null,
                 new[]
                 {
-                    SmallBtn("Động cơ", "MOTOR_GEN", RibbonIconHelper.IcoMotor16(), "Motor AC 3 pha / Stepper NEMA 17–34 / AC Servo"),
-                    SmallBtn("Cảm biến", "SENSOR_GEN", RibbonIconHelper.IcoBolt16(), "Cảm biến tiệm cận M12/M18 & Công tắc hành trình"),
-                    SmallBtn("Tủ điều khiển", "CONTROLBOX_GEN", RibbonIconHelper.IcoPlate16(), "Module PLC & Hộp nút nhấn Start/Stop/E-Stop")
+                    SmallBtn(T("Động cơ", "Motor"), "MOTOR_GEN", RibbonIconHelper.IcoMotor16(), T("Motor AC 3 pha / Stepper NEMA 17–34 / AC Servo", "3-phase AC / Stepper / Servo motor")),
+                    SmallBtn(T("Cảm biến", "Sensor"), "SENSOR_GEN", RibbonIconHelper.IcoBolt16(), T("Cảm biến tiệm cận M12/M18 & Công tắc hành trình", "Proximity / limit sensor")),
+                    SmallBtn(T("Tủ điều khiển", "Control Box"), "CONTROLBOX_GEN", RibbonIconHelper.IcoPlate16(), T("Module PLC & Hộp nút nhấn Start/Stop/E-Stop", "PLC & Pushbutton box"))
                 }));
 
             tab.Panels.Add(BuildPanel(
-                "PANEL_TR_ASSY", "Lắp ghép & BOM",
+                "PANEL_TR_ASSY", T("Lắp ghép & BOM", "Assembly & BOM"),
                 null,
                 new[]
                 {
-                    SmallBtn("Vòng phe", "CIRCLIP_GEN", RibbonIconHelper.IcoFlange16(), "Vòng phe trục DIN 471 / phe lỗ DIN 472"),
-                    SmallBtn("Then & Chốt", "KEY_GEN", RibbonIconHelper.IcoShaft16(), "Then bằng DIN 6885 & Chốt định vị")
+                    SmallBtn(T("Vòng phe", "Circlip"), "CIRCLIP_GEN", RibbonIconHelper.IcoFlange16(), T("Vòng phe trục DIN 471 / phe lỗ DIN 472", "DIN 471/472 retaining ring")),
+                    SmallBtn(T("Then & Chốt", "Key & Pin"), "KEY_GEN", RibbonIconHelper.IcoShaft16(), T("Then bằng DIN 6885 & Chốt định vị", "DIN 6885 key & dowel pin"))
                 },
                 new[]
                 {
-                    SmallBtn("Băng tải", "CONVEYOR_ASSY", RibbonIconHelper.IcoFrame16(), "Lắp ghép hoàn chỉnh cụm Máy Băng Tải từ 6 nhóm linh kiện"),
-                    SmallBtn("Bảng BOM", "MACHINE_BOM", RibbonIconHelper.IcoBom16(), "Quét toàn bộ linh kiện trên bản vẽ, chèn bảng BOM AutoCAD & xuất CSV")
+                    SmallBtn(T("Băng tải", "Conveyor"), "CONVEYOR_ASSY", RibbonIconHelper.IcoFrame16(), T("Lắp ghép hoàn chỉnh cụm Máy Băng Tải từ 6 nhóm linh kiện", "Full conveyor assembly")),
+                    SmallBtn(T("Bảng BOM", "BOM Table"), "MACHINE_BOM", RibbonIconHelper.IcoBom16(), T("Quét toàn bộ linh kiện trên bản vẽ, chèn bảng BOM AutoCAD & xuất CSV", "Generate AutoCAD BOM table & CSV"))
                 }));
         }
 
@@ -154,39 +156,43 @@ namespace AutoCAD.Shared.Utils
         {
             var tab = new RibbonTab
             {
-                Title = "Hệ thống & 3D",
+                Title = LocalizationService.Get("TabSystem3D", "Hệ thống & 3D"),
                 Id = TabSystem3dId
             };
             ribbon.Tabs.Add(tab);
 
             tab.Panels.Add(BuildPanel(
-                "PANEL_SYS_CORE", "Hệ thống",
+                "PANEL_SYS_CORE", T("Hệ thống", "System"),
                 null,
                 new[]
                 {
-                    SmallBtn("MasterCAD", "MASTERCAD", RibbonIconHelper.IcoAi16(), "Mở bảng điều khiển MasterCAD"),
-                    SmallBtn("AI WPF", "AIWPF", RibbonIconHelper.IcoAi16(), "Mở giao diện AI WPF"),
-                    SmallBtn("Làm mới", "INITRIBBON", RibbonIconHelper.IcoPurge16(), "Làm mới lại toàn bộ Ribbon")
+                    SmallBtn("MasterCAD", "MASTERCAD", RibbonIconHelper.IcoAi16(), T("Mở bảng điều khiển MasterCAD", "Open MasterCAD Palette")),
+                    SmallBtn("AI WPF", "AIWPF", RibbonIconHelper.IcoAi16(), T("Mở giao diện AI WPF", "Open AI WPF Window")),
+                    SmallBtn(T("Làm mới", "Refresh"), "INITRIBBON", RibbonIconHelper.IcoPurge16(), T("Làm mới lại toàn bộ Ribbon", "Rebuild all Ribbon tabs"))
                 },
                 new[]
                 {
-                    SmallBtn("Shortcut", "MAKESHORTCUT", RibbonIconHelper.IcoDxf16(), "Tạo shortcut Desktop khởi chạy AutoCAD 2025")
+                    SmallBtn("Shortcut", "MAKESHORTCUT", RibbonIconHelper.IcoDxf16(), T("Tạo shortcut Desktop khởi chạy AutoCAD 2025", "Create Desktop shortcut")),
+                    SmallBtn(LocalizationService.Get("BtnLanguage", "Ngôn ngữ"), "CAD_LANG", RibbonIconHelper.IcoCheck16(),
+                        T("Đổi ngôn ngữ giao diện Tiếng Việt / English (CAD_LANG)", "Switch UI language VI / EN (CAD_LANG)"))
                 }));
 
             tab.Panels.Add(BuildPanel(
-                "PANEL_SYS_3D", "3D & Bồn bể",
+                "PANEL_SYS_3D", T("3D & Bồn bể", "3D & Vessels"),
                 null,
                 new[]
                 {
-                    SmallBtn("Mesh → Solid", "MESHTOSOLID", RibbonIconHelper.IcoMesh3d16(), "Chuyển đổi Mesh sang khối Solid 3D"),
-                    SmallBtn("Scan2CAD", "SCAN2CAD", RibbonIconHelper.IcoMesh3d16(), "Mở bảng Scan-to-CAD"),
-                    SmallBtn("Fit Primitives", "MESH_FITPRIMITIVES", RibbonIconHelper.IcoMesh3d16(), "Nhận diện mặt phẳng & mặt trụ từ Mesh")
+                    SmallBtn("Mesh → Solid", "MESHTOSOLID", RibbonIconHelper.IcoMesh3d16(), T("Chuyển đổi Mesh sang khối Solid 3D", "Convert Mesh to Solid3d")),
+                    SmallBtn("Scan2CAD", "SCAN2CAD", RibbonIconHelper.IcoMesh3d16(), T("Mở bảng Scan-to-CAD", "Open Scan-to-CAD tab")),
+                    SmallBtn("Fit Primitives", "MESH_FITPRIMITIVES", RibbonIconHelper.IcoMesh3d16(), T("Nhận diện mặt phẳng & mặt trụ từ Mesh", "Detect planes & cylinders from Mesh"))
                 },
                 new[]
                 {
-                    SmallBtn("Vessel App", "VESSEL_APP", RibbonIconHelper.IcoPipe16(), "Mở ứng dụng thiết kế Bồn bể áp lực & Silo"),
-                    SmallBtn("Vessel 3D", "VESSEL_GEN3D", RibbonIconHelper.IcoPipe16(), "Dựng nhanh bồn bể 3D Solid")
+                    SmallBtn("Vessel App", "VESSEL_APP", RibbonIconHelper.IcoPipe16(), T("Mở ứng dụng thiết kế Bồn bể áp lực & Silo", "Open Pressure Vessel & Silo tab")),
+                    SmallBtn("Vessel 3D", "VESSEL_GEN3D", RibbonIconHelper.IcoPipe16(), T("Dựng nhanh bồn bể 3D Solid", "Generate 3D Pressure Vessel"))
                 }));
         }
+
+        private static string T(string vi, string en) => LocalizationService.T(vi, en);
     }
 }

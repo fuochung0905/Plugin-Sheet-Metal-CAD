@@ -1,5 +1,6 @@
 using System.Windows.Controls;
 using System.Windows.Media;
+using AutoCAD.Shared.Localization;
 using Autodesk.Windows;
 
 namespace AutoCAD.Shared.Utils
@@ -51,10 +52,17 @@ namespace AutoCAD.Shared.Utils
             RemoveExistingTab(ribbon, TabSystem3dId);
 
             // 4 Tabs: ưu tiên phần móng & khung máy lên trước theo trình tự dựng máy
-            AddMachineFrameTab(ribbon);
+            var activeTab = AddMachineFrameTab(ribbon);
             AddMechanicalTab(ribbon);
             AddTransmissionTab(ribbon);
             AddSystem3dTab(ribbon);
+
+            // Chỉ kích hoạt duy nhất tab Khung máy (tránh lỗi 2 tab cùng IsActive = true)
+            foreach (var t in ribbon.Tabs)
+            {
+                t.IsActive = false;
+            }
+            ribbon.ActiveTab = activeTab;
         }
 
         private static void RemoveExistingTab(RibbonControl ribbon, string tabId)
@@ -108,96 +116,96 @@ namespace AutoCAD.Shared.Utils
         {
             var tab = new RibbonTab
             {
-                Title = "Cơ khí",
+                Title = LocalizationService.Get("TabMechanical", "Cơ khí"),
                 Id = TabMechanicalId
             };
             ribbon.Tabs.Add(tab);
 
             tab.Panels.Add(BuildPanel(
-                "PANEL_MECH_CORE", "Liên kết & Móng",
-                LargeBtn("Cơ khí", "MECH_APP", RibbonIconHelper.IcoMech32(),
-                    "Mở tab Cơ khí trên PaletteSet"),
+                "PANEL_MECH_CORE", T("Liên kết & Móng", "Fasteners & Base"),
+                LargeBtn(T("Cơ khí", "Mech"), "MECH_APP", RibbonIconHelper.IcoMech32(),
+                    T("Mở tab Cơ khí trên PaletteSet", "Open Mechanical tab on PaletteSet")),
                 new[]
                 {
-                    SmallBtn("Bu lông", "BOLT_GEN", RibbonIconHelper.IcoBolt16(),
-                        "Chèn cụm bu lông (Hex, Socket, Stud) + đai ốc + vòng đệm 2D/3D"),
-                    SmallBtn("Lỗ khoan", "HOLE_GEN", RibbonIconHelper.IcoHole16(),
-                        "Tạo lỗ khoan tham số (Through, Blind, Counterbore, Countersink, Tapped) 2D/3D"),
-                    SmallBtn("Bản mã", "GUSSET_PLATE", RibbonIconHelper.IcoPlate16(),
-                        "Tạo bản mã liên kết kèm mảng lỗ bu lông")
+                    SmallBtn(T("Bu lông", "Bolt"), "BOLT_GEN", RibbonIconHelper.IcoBolt16(),
+                        T("Chèn cụm bu lông (Hex, Socket, Stud) + đai ốc + vòng đệm 2D/3D", "Insert bolt assembly + nut + washer")),
+                    SmallBtn(T("Lỗ khoan", "Hole"), "HOLE_GEN", RibbonIconHelper.IcoHole16(),
+                        T("Tạo lỗ khoan tham số (Through, Blind, Counterbore, Countersink, Tapped) 2D/3D", "Create parametric hole 2D/3D")),
+                    SmallBtn(T("Bản mã", "Gusset Plate"), "GUSSET_PLATE", RibbonIconHelper.IcoPlate16(),
+                        T("Tạo bản mã liên kết kèm mảng lỗ bu lông", "Create gusset plate with bolt pattern"))
                 }));
 
             tab.Panels.Add(BuildPanel(
-                "PANEL_MECH_SHAFT_PIPE", "Thép · Bích · Trục · Ống",
+                "PANEL_MECH_SHAFT_PIPE", T("Thép · Bích · Trục · Ống", "Steel · Flange · Shaft · Pipe"),
                 null,
                 new[]
                 {
-                    SmallBtn("Thép hình", "STEEL_GEN", RibbonIconHelper.IcoSteel16(),
-                        "Tạo thép hình H/I, U/C, góc L, thép hộp 2D/3D"),
-                    SmallBtn("Mặt bích", "FLANGE_GEN", RibbonIconHelper.IcoFlange16(),
-                        "Tạo mặt bích tròn + vòng chia lỗ bu lông PCD"),
-                    SmallBtn("Trục bậc", "SHAFT_GEN", RibbonIconHelper.IcoShaft16(),
-                        "Tạo trục bậc nhiều đoạn (D x L) kèm đường tâm 2D/3D")
+                    SmallBtn(T("Thép hình", "Steel"), "STEEL_GEN", RibbonIconHelper.IcoSteel16(),
+                        T("Tạo thép hình H/I, U/C, góc L, thép hộp 2D/3D", "Create H/I/U/L/Box structural steel")),
+                    SmallBtn(T("Mặt bích", "Flange"), "FLANGE_GEN", RibbonIconHelper.IcoFlange16(),
+                        T("Tạo mặt bích tròn + vòng chia lỗ bu lông PCD", "Create circular flange + PCD bolt holes")),
+                    SmallBtn(T("Trục bậc", "Shaft"), "SHAFT_GEN", RibbonIconHelper.IcoShaft16(),
+                        T("Tạo trục bậc nhiều đoạn (D x L) kèm đường tâm 2D/3D", "Create multi-stepped shaft 2D/3D"))
                 },
                 new[]
                 {
-                    SmallBtn("Ống SCH40", "PIPE_GEN", RibbonIconHelper.IcoPipe16(),
-                        "Tạo đoạn ống công nghiệp DN25–DN200 SCH40"),
-                    SmallBtn("Co 90°", "ELBOW_GEN", RibbonIconHelper.IcoElbow16(),
-                        "Tạo co hàn 90° R=1.5D")
+                    SmallBtn(T("Ống SCH40", "Pipe SCH40"), "PIPE_GEN", RibbonIconHelper.IcoPipe16(),
+                        T("Tạo đoạn ống công nghiệp DN25–DN200 SCH40", "Create SCH40 pipe DN25-DN200")),
+                    SmallBtn(T("Co 90°", "Elbow 90°"), "ELBOW_GEN", RibbonIconHelper.IcoElbow16(),
+                        T("Tạo co hàn 90° R=1.5D", "Create 90° weld elbow R=1.5D"))
                 }));
 
             tab.Panels.Add(BuildPanel(
-                "PANEL_MECH_DRAFT", "Bản vẽ & Kiểm tra",
+                "PANEL_MECH_DRAFT", T("Bản vẽ & Kiểm tra", "Drafting & QA"),
                 null,
                 new[]
                 {
-                    SmallBtn("Bảng lỗ", "HOLE_CHART", RibbonIconHelper.IcoChart16(),
-                        "Gắn tag lỗ (H1, H2...) và xuất bảng tọa độ X, Y, Ø"),
+                    SmallBtn(T("Bảng lỗ", "Hole Chart"), "HOLE_CHART", RibbonIconHelper.IcoChart16(),
+                        T("Gắn tag lỗ (H1, H2...) và xuất bảng tọa độ X, Y, Ø", "Tag holes and create X, Y, Dia chart")),
                     SmallBtn("Balloon", "AUTO_BALLOON", RibbonIconHelper.IcoBalloon16(),
-                        "Chèn bóng số Balloon đánh số chi tiết lắp ráp"),
-                    SmallBtn("Ký hiệu hàn", "WELD_SYMBOL", RibbonIconHelper.IcoWeld16(),
-                        "Chèn ký hiệu mối hàn theo đường chuẩn")
+                        T("Chèn bóng số Balloon đánh số chi tiết lắp ráp", "Insert assembly item balloon")),
+                    SmallBtn(T("Ký hiệu hàn", "Weld Symbol"), "WELD_SYMBOL", RibbonIconHelper.IcoWeld16(),
+                        T("Chèn ký hiệu mối hàn theo đường chuẩn", "Insert weld symbol"))
                 },
                 new[]
                 {
-                    SmallBtn("Đường tâm", "AUTO_CENTERLINE", RibbonIconHelper.IcoCenter16(),
-                        "Tự động vẽ đường tâm chữ thập cho đường tròn/cung tròn"),
-                    SmallBtn("Ghi KT", "AUTO_DIM", RibbonIconHelper.IcoDim16(),
-                        "Tự động ghi kích thước cho biên dạng được chọn"),
-                    SmallBtn("Kiểm tra", "DRAWING_CHECK", RibbonIconHelper.IcoCheck16(),
-                        "Kiểm tra lỗi bản vẽ (nét trùng, biên dạng hở, đối tượng ở Layer 0)")
+                    SmallBtn(T("Đường tâm", "Centerline"), "AUTO_CENTERLINE", RibbonIconHelper.IcoCenter16(),
+                        T("Tự động vẽ đường tâm chữ thập cho đường tròn/cung tròn", "Auto centerlines for circles/arcs")),
+                    SmallBtn(T("Ghi KT", "Auto Dim"), "AUTO_DIM", RibbonIconHelper.IcoDim16(),
+                        T("Tự động ghi kích thước cho biên dạng được chọn", "Auto dimension selected geometry")),
+                    SmallBtn(T("Kiểm tra", "Check DWG"), "DRAWING_CHECK", RibbonIconHelper.IcoCheck16(),
+                        T("Kiểm tra lỗi bản vẽ (nét trùng, biên dạng hở, đối tượng ở Layer 0)", "Check duplicate/open/Layer 0"))
                 }));
 
             tab.Panels.Add(BuildPanel(
-                "PANEL_MECH_CNC", "Dọn dẹp & CNC",
+                "PANEL_MECH_CNC", T("Dọn dẹp & CNC", "Cleanup & CNC"),
                 null,
                 new[]
                 {
-                    SmallBtn("Sửa thông số", "EDIT_PART_PARAMS", RibbonIconHelper.IcoDim16(),
-                        "Chọn cấu kiện đã insert để xem, chỉnh sửa thông số & cập nhật lại hình học"),
-                    SmallBtn("Dọn rác", "BATCH_PURGE", RibbonIconHelper.IcoPurge16(),
-                        "Dọn rác sâu Block/Layer không dùng"),
-                    SmallBtn("Xuất DXF", "DXF_EXPORT", RibbonIconHelper.IcoDxf16(),
-                        "Xuất file DXF sạch cho máy cắt CNC")
+                    SmallBtn(T("Sửa thông số", "Edit Params"), "EDIT_PART_PARAMS", RibbonIconHelper.IcoDim16(),
+                        T("Chọn cấu kiện đã insert để xem, chỉnh sửa thông số & cập nhật lại hình học", "Inspect & edit inserted part parameters")),
+                    SmallBtn(T("Dọn rác", "Purge"), "BATCH_PURGE", RibbonIconHelper.IcoPurge16(),
+                        T("Dọn rác sâu Block/Layer không dùng", "Deep purge unused blocks/layers")),
+                    SmallBtn(T("Xuất DXF", "Export DXF"), "DXF_EXPORT", RibbonIconHelper.IcoDxf16(),
+                        T("Xuất file DXF sạch cho máy cắt CNC", "Export clean DXF for CNC/Laser"))
                 }));
 
             tab.Panels.Add(BuildPanel(
-                "PANEL_MECH_STD", "Tiêu chuẩn & Tính toán",
+                "PANEL_MECH_STD", T("Tiêu chuẩn & Tính toán", "Standards & Calc"),
                 null,
                 new[]
                 {
                     SmallBtn("Layer ISO", "ISO_LAYERS", RibbonIconHelper.IcoCheck16(),
-                        "Khởi tạo bộ Layer cơ khí chuẩn ISO 128 / ISO 13567"),
-                    SmallBtn("Khung tên A0-A4", "TITLE_BLOCK", RibbonIconHelper.IcoPlate16(),
-                        "Tạo khung bản vẽ A0–A4 (ISO 5457) và khung tên (ISO 7200)"),
-                    SmallBtn("Khối lượng & CG", "MASS_CALC", RibbonIconHelper.IcoChart16(),
-                        "Tính khối lượng theo vật liệu (Thép/Inox/Nhôm) & đánh dấu trọng tâm CG")
+                        T("Khởi tạo bộ Layer cơ khí chuẩn ISO 128 / ISO 13567", "Create ISO 128/13567 mechanical layers")),
+                    SmallBtn(T("Khung tên A0-A4", "Title Block"), "TITLE_BLOCK", RibbonIconHelper.IcoPlate16(),
+                        T("Tạo khung bản vẽ A0–A4 (ISO 5457) và khung tên (ISO 7200)", "Create A0-A4 border & ISO 7200 title block")),
+                    SmallBtn(T("Khối lượng & CG", "Mass & CG"), "MASS_CALC", RibbonIconHelper.IcoChart16(),
+                        T("Tính khối lượng theo vật liệu (Thép/Inox/Nhôm) & đánh dấu trọng tâm CG", "Calculate mass & center of gravity"))
                 },
                 new[]
                 {
-                    SmallBtn("Dung sai ISO 286", "TOL_FIT_CHECK", RibbonIconHelper.IcoDim16(),
-                        "Tra lắp ghép ISO 286 (H7/g6, H7/p6...) & chèn ký hiệu độ nhám Ra / GD&T")
+                    SmallBtn(T("Dung sai ISO 286", "ISO 286 Fit"), "TOL_FIT_CHECK", RibbonIconHelper.IcoDim16(),
+                        T("Tra lắp ghép ISO 286 (H7/g6, H7/p6...) & chèn ký hiệu độ nhám Ra / GD&T", "ISO 286 fit lookup & Ra/GD&T symbol"))
                 }));
         }
 

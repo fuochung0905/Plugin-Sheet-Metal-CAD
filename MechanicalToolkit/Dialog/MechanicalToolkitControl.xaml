@@ -9,6 +9,7 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <themes:CadDarkTheme/>
+                <ResourceDictionary Source="pack://application:,,,/AutoCAD.Shared;component/Localization/Strings.vi.xaml"/>
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </UserControl.Resources>
@@ -28,11 +29,11 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0">
-                    <TextBlock Text="Mechanical CAD Toolkit"
+                    <TextBlock Text="{DynamicResource MechTitle}"
                                FontWeight="SemiBold"
                                FontSize="12"
                                Foreground="#E6EBF2"/>
-                    <TextBlock Text="Chi tiết máy · Lắp xiết · Bản vẽ · BOM"
+                    <TextBlock Text="{DynamicResource MechSub}"
                                Foreground="#9EA9B9"
                                FontSize="11"
                                TextWrapping="Wrap"

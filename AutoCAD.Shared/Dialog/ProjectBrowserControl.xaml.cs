@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using Autodesk.AutoCAD.DatabaseServices;
 using AutoCAD.Shared.Events;
+using AutoCAD.Shared.Localization;
 using AutoCAD.Shared.Persistence;
 
 namespace AutoCAD.Shared.UI
@@ -28,6 +29,7 @@ namespace AutoCAD.Shared.UI
         public ProjectBrowserControl()
         {
             InitializeComponent();
+            LocalizationService.Attach(this);
             DrawingEventHub.ModelChanged += OnModelChanged;
             DrawingEventHub.ActiveDocumentChanged += OnActiveDocumentChanged;
             Loaded += (_, _) => RefreshTree();

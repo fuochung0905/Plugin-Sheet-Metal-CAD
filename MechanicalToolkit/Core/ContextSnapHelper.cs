@@ -8,6 +8,13 @@ using Cad.Contracts.Common;
 
 namespace MechanicalToolkit.Core
 {
+    internal enum TargetZAnchor
+    {
+        Center,
+        Bottom,
+        Top
+    }
+
     internal static class ContextSnapHelper
     {
         public static MechanicalPartMeta? TryPickParent(Editor ed, Database db, string promptMsg)
@@ -88,7 +95,8 @@ namespace MechanicalToolkit.Core
         public static List<(Point3d Point, MechanicalPartMeta? Meta)> ExtractTargetsFromSelection(
             Transaction tr,
             IEnumerable<ObjectId> selectedIds,
-            bool useAxisEndPointsForProfiles = false)
+            bool useAxisEndPointsForProfiles = false,
+            TargetZAnchor zAnchor = TargetZAnchor.Center)
         {
             var results = new List<(Point3d Point, MechanicalPartMeta? Meta)>();
 
@@ -122,10 +130,16 @@ namespace MechanicalToolkit.Core
                     try
                     {
                         var ext = ent.GeometricExtents;
+                        double z = zAnchor switch
+                        {
+                            TargetZAnchor.Bottom => ext.MinPoint.Z,
+                            TargetZAnchor.Top => ext.MaxPoint.Z,
+                            _ => (ext.MinPoint.Z + ext.MaxPoint.Z) * 0.5
+                        };
                         pt = new Point3d(
                             (ext.MinPoint.X + ext.MaxPoint.X) * 0.5,
                             (ext.MinPoint.Y + ext.MaxPoint.Y) * 0.5,
-                            (ext.MinPoint.Z + ext.MaxPoint.Z) * 0.5);
+                            z);
                     }
                     catch
                     {

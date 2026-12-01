@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using AutoCAD.Shared.Events;
+using AutoCAD.Shared.Localization;
 
 namespace AutoCAD.Shared.UI
 {
@@ -11,6 +12,8 @@ namespace AutoCAD.Shared.UI
         public AiAssistantControl()
         {
             InitializeComponent();
+            LocalizationService.Attach(this);
+            LocalizationService.LanguageChanged += _ => Dispatcher.BeginInvoke(new Action(UpdateStatus));
             DrawingEventHub.ActiveDocumentChanged += (_, _) => Dispatcher.BeginInvoke(new Action(UpdateStatus));
             Loaded += (_, _) => UpdateStatus();
         }
@@ -22,12 +25,14 @@ namespace AutoCAD.Shared.UI
                 var doc = CadInteractionHelper.ActiveDocument;
                 string docName = doc != null && !string.IsNullOrEmpty(doc.Name)
                     ? Path.GetFileName(doc.Name)
-                    : "Chưa mở bản vẽ";
-                TxtStatus.Text = $"Bản vẽ hiện tại: [{docName}] | PaletteSet & EventHub đang hoạt động.";
+                    : LocalizationService.T("Chưa mở bản vẽ", "No drawing open");
+                TxtStatus.Text = LocalizationService.T(
+                    $"Bản vẽ hiện tại: [{docName}] | PaletteSet & EventHub đang hoạt động.",
+                    $"Active drawing: [{docName}] | PaletteSet & EventHub active.");
             }
             catch
             {
-                TxtStatus.Text = "Chưa mở bản vẽ";
+                TxtStatus.Text = LocalizationService.T("Chưa mở bản vẽ", "No drawing open");
             }
         }
 

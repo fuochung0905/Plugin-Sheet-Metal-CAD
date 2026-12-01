@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using Autodesk.AutoCAD.DatabaseServices;
+using AutoCAD.Shared.Localization;
 using AutoCAD.Shared.UI;
 using Cad.Contracts.ScanToCad;
 using MeshToSolid.Core;
@@ -18,6 +19,7 @@ namespace MeshToSolid.UI
         public MeshToSolidControl()
         {
             InitializeComponent();
+            LocalizationService.Attach(this);
         }
 
         private void BtnSelectMesh_Click(object sender, RoutedEventArgs e)

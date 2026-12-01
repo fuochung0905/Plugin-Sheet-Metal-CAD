@@ -79,7 +79,11 @@ namespace MechanicalToolkit
             bool bySelection = dlg.GetString("placeMode").StartsWith("Quét");
             if (bySelection)
             {
-                var selRes = ed.GetSelection(new PromptSelectionOptions { MessageForAdding = "\nQuét chọn các bu lông / lỗ / điểm mốc cần tạo lỗ hàng loạt: " });
+                var holeFilter = new SelectionFilter(new[]
+                {
+                    new TypedValue((int)DxfCode.LayerName, "MECH_FASTENER,MECH_GRID_NODE,STEEL_GUSSET,MECH_PLATE,STEEL_BOLT_HOLE,MECH_FLANGE,MECH_FOOT,MECH_CASTER")
+                });
+                var selRes = ed.GetSelection(new PromptSelectionOptions { MessageForAdding = "\nQuét chọn các bu lông / lỗ / điểm mốc cần tạo lỗ hàng loạt: " }, holeFilter);
                 if (selRes.Status != PromptStatus.OK || selRes.Value == null) return;
 
                 using (doc.LockDocument())
@@ -165,7 +169,11 @@ namespace MechanicalToolkit
             bool bySelection = dlg.GetString("placeMode").StartsWith("Quét");
             if (bySelection)
             {
-                var selRes = ed.GetSelection(new PromptSelectionOptions { MessageForAdding = "\nQuét chọn các lỗ / chân đế / bản mã cần lắp bu lông hàng loạt: " });
+                var boltFilter = new SelectionFilter(new[]
+                {
+                    new TypedValue((int)DxfCode.LayerName, "MECH_HOLE,STEEL_BOLT_HOLE,MECH_FOOT,STEEL_GUSSET,MECH_PLATE,MECH_FLANGE,MECH_GRID_NODE,MECH_FRAME")
+                });
+                var selRes = ed.GetSelection(new PromptSelectionOptions { MessageForAdding = "\nQuét chọn các lỗ / chân đế / bản mã cần lắp bu lông hàng loạt: " }, boltFilter);
                 if (selRes.Status != PromptStatus.OK || selRes.Value == null) return;
 
                 using (doc.LockDocument())
@@ -532,7 +540,8 @@ namespace MechanicalToolkit
             var originPrompt = ed.GetPoint("\nChọn điểm mốc tọa độ gốc (0,0) cho Bảng Lỗ (Pick Datum Origin): ");
             if (originPrompt.Status != PromptStatus.OK) return;
 
-            var selPrompt = ed.GetSelection(new PromptSelectionOptions { MessageForAdding = "\nChọn các đường tròn lỗ cần lập bảng thống kê tọa độ: " });
+            var circleFilter = new SelectionFilter(new[] { new TypedValue((int)DxfCode.Start, "CIRCLE") });
+            var selPrompt = ed.GetSelection(new PromptSelectionOptions { MessageForAdding = "\nChọn các đường tròn lỗ cần lập bảng thống kê tọa độ: " }, circleFilter);
             if (selPrompt.Status != PromptStatus.OK || selPrompt.Value == null) return;
 
             var tablePrompt = ed.GetPoint("\nChọn vị trí đặt Bảng Tọa Độ Lỗ (Pick Table location): ");
@@ -642,7 +651,8 @@ namespace MechanicalToolkit
             if (doc == null) return;
             var ed = doc.Editor;
 
-            var selPrompt = ed.GetSelection(new PromptSelectionOptions { MessageForAdding = "\nChọn các đường tròn/cung tròn để vẽ đường tâm tự động: " });
+            var arcCircleFilter = new SelectionFilter(new[] { new TypedValue((int)DxfCode.Start, "CIRCLE,ARC") });
+            var selPrompt = ed.GetSelection(new PromptSelectionOptions { MessageForAdding = "\nChọn các đường tròn/cung tròn để vẽ đường tâm tự động: " }, arcCircleFilter);
             if (selPrompt.Status != PromptStatus.OK || selPrompt.Value == null) return;
 
             using (doc.LockDocument())

@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using AutoCAD.Shared.Localization;
 using AutoCAD.Shared.UI;
 using Cad.Contracts.SheetMetal;
 using SheetMetalLaser.Core;
@@ -18,6 +19,7 @@ namespace SheetMetalLaser.UI
         public LaserNestingControl()
         {
             InitializeComponent();
+            LocalizationService.Attach(this);
         }
 
         private void CmbSheetPreset_SelectionChanged(object sender, SelectionChangedEventArgs e)
