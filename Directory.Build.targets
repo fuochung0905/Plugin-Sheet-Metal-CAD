@@ -1,0 +1,28 @@
+<Project>
+  <!--
+    Targets dùng chung cho mọi project (tương tự newcad\Directory.Build.targets).
+    Thuộc tính & reference AutoCAD nằm ở Directory.Build.props.
+  -->
+  <Target Name="GenerateScr" AfterTargets="Build">
+    <WriteLinesToFile File="$(TargetDir)Load$(ProjectName).scr" Lines="NETLOAD &quot;$(TargetPath)&quot;" Overwrite="true" Encoding="UTF-8" />
+  </Target>
+
+  <Target Name="CreateDesktopShortcutOnBuild" AfterTargets="Build" Condition="'$(ProjectName)' == 'AutoCAD.Shared'">
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(SolutionDir)CreateDesktopShortcut.ps1&quot;" ContinueOnError="true" />
+  </Target>
+
+  <!--
+    F5: MasterCAD là Startup Project. Sau khi build, sinh LoadAllPlugins_<AcadVersion>.scr ở gốc solution,
+    chỉ NETLOAD MasterCAD.dll; MasterCAD tự nạp và khởi tạo các plugin còn lại.
+  -->
+  <ItemGroup Condition="'$(ProjectName)' == 'MasterCAD'">
+    <_AcadPlugin Include="MasterCAD" />
+  </ItemGroup>
+
+  <Target Name="GenerateLoadAllScr" AfterTargets="Build" Condition="'$(ProjectName)' == 'MasterCAD'">
+    <WriteLinesToFile File="$(SolutionDir)LoadAllPlugins_$(AcadVersion).scr"
+                      Lines="@(_AcadPlugin->'NETLOAD &quot;$(TargetDir)%(Identity).dll&quot;')"
+                      Overwrite="true" Encoding="UTF-8" />
+    <Message Importance="high" Text="LoadAllPlugins_$(AcadVersion).scr -> $(TargetDir)" />
+  </Target>
+</Project>

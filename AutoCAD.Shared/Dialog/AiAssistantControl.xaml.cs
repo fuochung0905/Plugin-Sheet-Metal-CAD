@@ -1,0 +1,92 @@
+using System;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using AutoCAD.Shared.Events;
+
+namespace AutoCAD.Shared.UI
+{
+    public partial class AiAssistantControl : UserControl
+    {
+        public AiAssistantControl()
+        {
+            InitializeComponent();
+            DrawingEventHub.ActiveDocumentChanged += (_, _) => Dispatcher.BeginInvoke(new Action(UpdateStatus));
+            Loaded += (_, _) => UpdateStatus();
+        }
+
+        private void UpdateStatus()
+        {
+            var doc = CadInteractionHelper.ActiveDocument;
+            string docName = doc != null ? Path.GetFileName(doc.Name) : "Chưa mở bản vẽ";
+            TxtStatus.Text = $"Bản vẽ hiện tại: [{docName}] | PaletteSet & EventHub đang hoạt động.";
+        }
+
+        private static void SendAutoCadCommand(string command)
+        {
+            var doc = CadInteractionHelper.ActiveDocument;
+            doc?.SendStringToExecute(command + " ", true, false, false);
+        }
+
+        private void BtnExecuteAiPrompt_Click(object sender, RoutedEventArgs e)
+        {
+            string prompt = TxtAiPrompt.Text.Trim().ToLowerInvariant();
+
+            if (prompt.Contains("dọn") || prompt.Contains("clean") || prompt.Contains("rác"))
+            {
+                SendAutoCadCommand("LASER_CLEAN");
+            }
+            else if (prompt.Contains("chấn") || prompt.Contains("unfold") || prompt.Contains("k-factor") || prompt.Contains("trải"))
+            {
+                SendAutoCadCommand("LASER_UNFOLD");
+            }
+            else if (prompt.Contains("laser") || prompt.Contains("cắt") || prompt.Contains("xếp phôi") || prompt.Contains("nesting") || prompt.Contains("tôn"))
+            {
+                PaletteSetManager.ShowTab("SheetMetal");
+            }
+            else if (prompt.Contains("lỗ") || prompt.Contains("bu lông") || prompt.Contains("bích") || prompt.Contains("trục") || prompt.Contains("thép") || prompt.Contains("ống"))
+            {
+                PaletteSetManager.ShowTab("Mechanical");
+            }
+            else if (prompt.Contains("cylinder") || prompt.Contains("primitive"))
+            {
+                SendAutoCadCommand("MESH_FITPRIMITIVES");
+            }
+            else if (prompt.Contains("mesh") || prompt.Contains("stl") || prompt.Contains("scan") || prompt.Contains("solid"))
+            {
+                PaletteSetManager.ShowTab("ScanToCad");
+            }
+            else if (prompt.Contains("bồn") || prompt.Contains("vessel") || prompt.Contains("silo") || prompt.Contains("áp lực") || prompt.Contains("asme"))
+            {
+                PaletteSetManager.ShowTab("PressureVessel");
+            }
+            else if (prompt.Contains("browser") || prompt.Contains("cây") || prompt.Contains("duyệt"))
+            {
+                PaletteSetManager.ShowTab("ProjectBrowser");
+            }
+            else if (prompt.Contains("shortcut") || prompt.Contains("lối tắt"))
+            {
+                SendAutoCadCommand("MAKESHORTCUT");
+            }
+            else
+            {
+                MessageBox.Show($"Đã nhận yêu cầu '{prompt}'. Bạn có thể chọn mở trực tiếp các tab bên dưới.", "Master CAD Suite", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+        }
+
+        private void BtnOpenLaser_Click(object sender, RoutedEventArgs e) => PaletteSetManager.ShowTab("SheetMetal");
+        private void BtnCleanLaser_Click(object sender, RoutedEventArgs e) => SendAutoCadCommand("LASER_CLEAN");
+
+        private void BtnOpenMech_Click(object sender, RoutedEventArgs e) => PaletteSetManager.ShowTab("Mechanical");
+
+        private void BtnOpenMesh_Click(object sender, RoutedEventArgs e) => PaletteSetManager.ShowTab("ScanToCad");
+        private void BtnFitPrimitives_Click(object sender, RoutedEventArgs e) => SendAutoCadCommand("MESH_FITPRIMITIVES");
+
+        private void BtnOpenVessel_Click(object sender, RoutedEventArgs e) => PaletteSetManager.ShowTab("PressureVessel");
+        private void BtnGenVessel3D_Click(object sender, RoutedEventArgs e) => SendAutoCadCommand("VESSEL_GEN3D");
+
+        private void BtnOpenBrowser_Click(object sender, RoutedEventArgs e) => PaletteSetManager.ShowTab("ProjectBrowser");
+        private void BtnRefreshRibbon_Click(object sender, RoutedEventArgs e) => SendAutoCadCommand("INITRIBBON");
+        private void BtnCreateDesktopShortcut_Click(object sender, RoutedEventArgs e) => SendAutoCadCommand("MAKESHORTCUT");
+    }
+}

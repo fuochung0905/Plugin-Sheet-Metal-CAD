@@ -1,1 +1,45 @@
 # Plugin-Sheet-Metal-CAD
+
+Bộ plugin AutoCAD 2025 (.NET 8 / C#): AI Sheet Metal, Mechanical CAD Toolkit, Scan-to-CAD, Pressure Vessel.
+Chi tiết Ribbon và danh sách lệnh: [docs/Plugins-Overview.md](docs/Plugins-Overview.md).
+
+## Cấu trúc thư mục
+
+Tổ chức theo mẫu repo `newcad`: solution ở gốc, mỗi project một thư mục cùng tên với `.csproj`, bên trong chia theo `Commands\`, `Dialog\`, `HandleEvent\`, `ExtensionApplications\`, `Utilities\`...
+
+```
+Plugin-Sheet-Metal-CAD\                 # Gốc repo = thư mục solution (giống newcad)
+├── AutoCADPlugins2025.sln / .slnx      # Solution: 7 project ngang hàng + "Solution Items"
+├── Directory.Build.props               # Thuộc tính chung: net8.0-windows, x64, reference AutoCAD 2025
+├── Directory.Build.targets             # Target chung: sinh Load<Project>.scr, tạo shortcut Desktop
+├── LoadAllPlugins_<2025|2026>.scr     # Sinh khi build MasterCAD: NETLOAD MasterCAD.dll theo cấu hình
+├── CreateDesktopShortcut.ps1 / .bat    # Tạo shortcut AutoCAD 2025 nạp sẵn plugin
+├── .gitignore
+├── MasterCAD\                          # Startup Project + điểm init duy nhất (như NewCad): ExtensionApplications\ nạp plugin, Ribbon, Palette
+├── docs\                               # Tài liệu (Plugins-Overview.md: mô tả Ribbon & lệnh)
+│
+├── Cad.Contracts\                      # DTO/contract thuần .NET (không phụ thuộc AutoCAD)
+│   └── Common\ SheetMetal\ Mechanical\ PressureVessel\ ScanToCad\
+├── Cad.Geometry\                       # Tính toán hình học thuần (unfold, nesting, RANSAC, STL...)
+│   └── SheetMetal\ PressureVessel\ ScanToCad\
+│
+├── AutoCAD.Shared\                     # Thư viện dùng chung phía AutoCAD (tương tự NewCad + MasterAppLib)
+│   ├── Commands\                       # CADMASTER, AIWPF, INITRIBBON, MAKESHORTCUT
+│   ├── ExtensionApplications\Ribbon\   # RibbonBuilder, RibbonIconHelper, RibbonCommandHandler
+│   ├── HandleEvent\                    # DrawingEventHub, ObjectChangeQueue
+│   ├── Dialog\                         # AiAssistant*, ProjectBrowserControl (WPF)
+│   ├── UIHelper\                       # PaletteSetManager, CadInteractionHelper
+│   ├── Utilities\                      # CsvExporter, LayerHelper, TableHelper
+│   ├── Extensions\ Overrules\ Persistence\
+│
+├── SheetMetalLaser\                    # Tab AI SHEET METAL   — Commands\ Core\ Dialog\
+├── MechanicalToolkit\                  # Tab MECHANICAL CAD   — Commands\ Core\ Dialog\
+├── MeshToSolid\                        # Tab DEEP-TECH 3D (Scan-to-CAD) — Commands\ Core\ Dialog\
+└── PressureVessel\                     # Tab DEEP-TECH 3D (Bồn bể)      — Commands\ Core\ Dialog\
+```
+
+## Build & chạy
+
+1. Mở `AutoCADPlugins2025.sln` (VS 2022, x64, Release).
+2. Chọn cấu hình `Acad2025_Debug|Release` hoặc `Acad2026_Debug|Release`, Startup Project = MasterCAD.
+3. Chọn profile chạy `AutoCAD 2025`/`AutoCAD 2026` khớp cấu hình rồi F5 (script nạp: `LoadAllPlugins_<năm>.scr`).

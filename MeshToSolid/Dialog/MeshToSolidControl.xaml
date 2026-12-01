@@ -1,0 +1,75 @@
+<UserControl x:Class="MeshToSolid.UI.MeshToSolidControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="#1E1E1E" Foreground="#FFFFFF"
+             FontFamily="Segoe UI" FontSize="13">
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Background="#2D2D30" CornerRadius="6" Padding="10" Margin="0,0,0,10">
+            <StackPanel>
+                <TextBlock Text="SMART MESH-TO-SOLID CONVERTER (SCAN-TO-CAD)" FontWeight="Bold" FontSize="15" Foreground="#4EC9B0"/>
+                <TextBlock Text="Fit cụm tam giác thành Mặt trụ, Mặt phẳng, Khâu B-Rep Solid3d" Foreground="#CCCCCC" FontSize="11" Margin="0,2,0,0"/>
+            </StackPanel>
+        </Border>
+
+        <Border Grid.Row="1" Background="#252526" CornerRadius="6" Padding="10" Margin="0,0,0,10">
+            <StackPanel>
+                <TextBlock Text="Cấu hình Nhận diện Hình học (Curvature &amp; Plane Fit)" FontWeight="SemiBold" Foreground="#CE9178" Margin="0,0,0,6"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="8"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="8"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="Dung sai góc (°):"/>
+                        <TextBox x:Name="TxtAngleTol" Text="12.0" Background="#333337" Foreground="#FFFFFF" Margin="0,2,0,0" Padding="4"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Khoảng cách (mm):"/>
+                        <TextBox x:Name="TxtDistTol" Text="0.5" Background="#333337" Foreground="#FFFFFF" Margin="0,2,0,0" Padding="4"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="4">
+                        <TextBlock Text="Tam giác min:"/>
+                        <TextBox x:Name="TxtMinFaces" Text="15" Background="#333337" Foreground="#FFFFFF" Margin="0,2,0,0" Padding="4"/>
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <Border Grid.Row="2" Background="#252526" CornerRadius="6" Padding="10" Margin="0,0,0,10">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="Thông tin Chuyển đổi Scan-to-CAD:" FontWeight="SemiBold" Foreground="#4EC9B0" Margin="0,0,0,6"/>
+                <TextBox x:Name="TxtLog" Background="#1E1E1E" Foreground="#9CDCFE" FontFamily="Consolas" FontSize="12"
+                         IsReadOnly="True" VerticalScrollBarVisibility="Auto" TextWrapping="Wrap"
+                         Text="Sẵn sàng! Chọn SubDMesh từ bản vẽ hoặc Import file STL 3D Scan."/>
+            </DockPanel>
+        </Border>
+
+        <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="6"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="6"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="6"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <Button Grid.Column="0" Content="1. Chọn Mesh" Height="34" Background="#0E639C" Foreground="#FFFFFF" FontWeight="SemiBold" Click="BtnSelectMesh_Click"/>
+            <Button Grid.Column="2" Content="2. Import STL" Height="34" Background="#388A34" Foreground="#FFFFFF" FontWeight="SemiBold" Click="BtnImportStl_Click"/>
+            <Button Grid.Column="4" Content="3. Nhận diện" Height="34" Background="#A15C03" Foreground="#FFFFFF" FontWeight="SemiBold" Click="BtnDetectPrimitives_Click"/>
+            <Button Grid.Column="6" Content="4. Tạo Solid" Height="34" Background="#C586C0" Foreground="#1E1E1E" FontWeight="Bold" Click="BtnBuildSolid_Click"/>
+        </Grid>
+    </Grid>
+</UserControl>

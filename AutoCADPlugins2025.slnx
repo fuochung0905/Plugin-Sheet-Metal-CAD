@@ -1,0 +1,39 @@
+<Solution>
+  <Configurations>
+    <BuildType Name="Acad2025_Debug" />
+    <BuildType Name="Acad2025_Release" />
+    <BuildType Name="Acad2026_Debug" />
+    <BuildType Name="Acad2026_Release" />
+    <Platform Name="x64" />
+  </Configurations>
+  <Folder Name="/Solution Items/">
+    <File Path=".gitignore" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Build.targets" />
+    <File Path="README.md" />
+  </Folder>
+  <Project Path="MasterCAD/MasterCAD.csproj">
+    <Platform Project="x64" />
+  </Project>
+  <Project Path="Cad.Contracts/Cad.Contracts.csproj">
+    <Platform Project="x64" />
+  </Project>
+  <Project Path="Cad.Geometry/Cad.Geometry.csproj">
+    <Platform Project="x64" />
+  </Project>
+  <Project Path="AutoCAD.Shared/AutoCAD.Shared.csproj">
+    <Platform Project="x64" />
+  </Project>
+  <Project Path="SheetMetalLaser/SheetMetalLaser.csproj">
+    <Platform Project="x64" />
+  </Project>
+  <Project Path="MeshToSolid/MeshToSolid.csproj">
+    <Platform Project="x64" />
+  </Project>
+  <Project Path="PressureVessel/PressureVessel.csproj">
+    <Platform Project="x64" />
+  </Project>
+  <Project Path="MechanicalToolkit/MechanicalToolkit.csproj">
+    <Platform Project="x64" />
+  </Project>
+</Solution>

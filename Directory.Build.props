@@ -1,0 +1,65 @@
+<Project>
+  <!--
+    Cấu hình build (giống newcad: mỗi host CAD một cặp Debug/Release):
+      Acad2025_Debug / Acad2025_Release  -> AutoCAD 2025, net8.0-windows
+      Acad2026_Debug / Acad2026_Release  -> AutoCAD 2026, net10.0-windows
+    Output: <Project>\bin\x64\<Configuration>\
+  -->
+  <PropertyGroup>
+    <Configurations>Acad2025_Debug;Acad2025_Release;Acad2026_Debug;Acad2026_Release</Configurations>
+    <Configuration Condition="'$(Configuration)' == ''">Acad2026_Debug</Configuration>
+
+    <AcadVersion Condition="'$(AcadVersion)' == '' and $(Configuration.StartsWith('Acad2025'))">2025</AcadVersion>
+    <AcadVersion Condition="'$(AcadVersion)' == ''">2026</AcadVersion>
+    <IsDebugConfig>false</IsDebugConfig>
+    <IsDebugConfig Condition="$(Configuration.EndsWith('Debug'))">true</IsDebugConfig>
+
+    <TargetFramework Condition="'$(AcadVersion)' == '2025'">net8.0-windows</TargetFramework>
+    <TargetFramework Condition="'$(AcadVersion)' != '2025'">net10.0-windows</TargetFramework>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <AutoCADPath Condition="'$(AutoCADPath)' == ''">C:\Program Files\Autodesk\AutoCAD $(AcadVersion)</AutoCADPath>
+    <SolutionDir Condition="'$(SolutionDir)' == '' or '$(SolutionDir)' == '*Undefined*'">$(MSBuildThisFileDirectory)</SolutionDir>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <NoWarn>$(NoWarn);MSB3277;CS8618;CS8600;CS8602;CS8603;CS8604</NoWarn>
+    <DefineConstants>$(DefineConstants);ACAD$(AcadVersion)</DefineConstants>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(IsDebugConfig)' == 'true'">
+    <DefineConstants>$(DefineConstants);DEBUG;TRACE</DefineConstants>
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(IsDebugConfig)' != 'true'">
+    <DefineConstants>$(DefineConstants);TRACE;RELEASE</DefineConstants>
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="AcCoreMgd">
+      <HintPath>$(AutoCADPath)\accoremgd.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="AcDbMgd">
+      <HintPath>$(AutoCADPath)\acdbmgd.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="AcMgd">
+      <HintPath>$(AutoCADPath)\acmgd.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="AdWindows">
+      <HintPath>$(AutoCADPath)\AdWindows.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="AcWindows">
+      <HintPath>$(AutoCADPath)\AcWindows.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+  </ItemGroup>
+</Project>

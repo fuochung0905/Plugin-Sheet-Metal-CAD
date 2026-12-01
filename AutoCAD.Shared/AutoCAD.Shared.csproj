@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <RootNamespace>AutoCAD.Shared</RootNamespace>
+    <AssemblyName>AutoCAD.Shared</AssemblyName>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Cad.Contracts\Cad.Contracts.csproj" />
+    <ProjectReference Include="..\Cad.Geometry\Cad.Geometry.csproj" />
+  </ItemGroup>
+</Project>

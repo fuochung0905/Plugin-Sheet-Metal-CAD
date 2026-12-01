@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <RootNamespace>MeshToSolid</RootNamespace>
+    <AssemblyName>MeshToSolid</AssemblyName>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Cad.Contracts\Cad.Contracts.csproj" />
+    <ProjectReference Include="..\Cad.Geometry\Cad.Geometry.csproj" />
+    <ProjectReference Include="..\AutoCAD.Shared\AutoCAD.Shared.csproj" />
+  </ItemGroup>
+</Project>

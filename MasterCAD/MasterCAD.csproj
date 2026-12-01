@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    MasterCAD: project khởi động (Startup Project) của solution, giống NewCad trong newcad.
+    - Tham chiếu toàn bộ plugin nên F5 sẽ build đủ mọi project.
+    - Gom tất cả DLL plugin vào MasterCAD\bin\x64\<Configuration>\.
+    - Sau khi build sinh LoadAllPlugins_<AcadVersion>.scr để AutoCAD NETLOAD (xem Directory.Build.targets).
+  -->
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <RootNamespace>MasterCAD</RootNamespace>
+    <AssemblyName>MasterCAD</AssemblyName>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Cad.Contracts\Cad.Contracts.csproj" />
+    <ProjectReference Include="..\Cad.Geometry\Cad.Geometry.csproj" />
+    <ProjectReference Include="..\AutoCAD.Shared\AutoCAD.Shared.csproj" />
+    <ProjectReference Include="..\SheetMetalLaser\SheetMetalLaser.csproj" />
+    <ProjectReference Include="..\MeshToSolid\MeshToSolid.csproj" />
+    <ProjectReference Include="..\PressureVessel\PressureVessel.csproj" />
+    <ProjectReference Include="..\MechanicalToolkit\MechanicalToolkit.csproj" />
+  </ItemGroup>
+</Project>

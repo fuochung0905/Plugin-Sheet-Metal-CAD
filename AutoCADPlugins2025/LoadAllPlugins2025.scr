@@ -1,5 +1,0 @@
-NETLOAD "D:\Admin\Projects\AutoCAD\AutoCADPlugins2025\Shared\bin\x64\Release\AutoCAD.Shared.dll"
-NETLOAD "D:\Admin\Projects\AutoCAD\AutoCADPlugins2025\Plugin1_SheetMetalLaser\bin\x64\Release\SheetMetalLaser.dll"
-NETLOAD "D:\Admin\Projects\AutoCAD\AutoCADPlugins2025\Plugin2_MeshToSolid\bin\x64\Release\MeshToSolid.dll"
-NETLOAD "D:\Admin\Projects\AutoCAD\AutoCADPlugins2025\Plugin3_PressureVessel\bin\x64\Release\PressureVessel.dll"
-NETLOAD "D:\Admin\Projects\AutoCAD\AutoCADPlugins2025\Plugin4_MechanicalToolkit\bin\x64\Release\MechanicalToolkit.dll"
