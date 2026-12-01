@@ -1,0 +1,89 @@
+
+Nếu đặt mình vào vị trí một kỹ sư cơ khí chế tạo máy / thiết kế thiết bị đang ngồi trực tiếp trên CAD để làm hàng thật (từ lên ý tưởng, dựng 3D/2D, tính toán, ra bản vẽ gia công đến xuất vật tư/báo giá), thứ mình cần nhất không phải là những lệnh "vẽ cho đẹp", mà là những tool giải quyết các khâu lặp đi lặp lại, dễ sai sót và ngốn nhiều thời gian nhất.
+
+Dưới đây là những tool mình thực sự muốn có khi dùng CAD:
+
+1. Nhóm tool dựng nhanh kết cấu & chi tiết chuẩn (đỡ vẽ lại từ đầu)
+Dựng khung máy & nhôm định hình thông minh: Nhập bao kích thước (L × W × H), chọn thép hộp hoặc nhôm định hình (2020/3030/4040/4080), tự tính đúng chiều dài cắt thực tế (lùi đầu/cắt vát 45° + khe hở) chứ không phải ngồi trừ tay từng thanh.
+
+Phụ kiện bám theo đối tượng có sẵn: Quét chọn thanh khung, cột, bản mã hoặc trục là tự sinh ke góc, T-nut, nắp bít, chân tăng chỉnh, bánh xe, ổ bi, then bằng, vòng phe đúng cỡ — không phải đo lại tọa độ hay tra bảng thủ công từng lần.
+
+Lỗ & bu lông đồng bộ: Chọn lỗ/mặt bích/bản mã là tự bắt bu lông + đai ốc + vòng đệm đúng kích thước và chiều dài kẹp.
+
+2. Nhóm tool kiểm tra lỗi & tính toán kỹ thuật trước khi xuất xưởng
+Kiểm tra va chạm / sai lệch lắp ghép & dọn bản vẽ: Quét tìm nét trùng, đoạn hở, đối tượng sai layer, hoặc cảnh báo khi sửa chi tiết cha làm ảnh hưởng chi tiết con.
+
+Tính khối lượng & trọng tâm (CG): Biết ngay cả cụm máy nặng bao nhiêu kg và trọng tâm nằm ở đâu để chọn motor, chân đế, bánh xe hoặc móc cẩu cho an toàn.
+
+Tra/kiểm tra dung sai & độ nhám: Nhắc nhanh kiểu lắp ghép (H7/g6, H7/p6...) và độ nhám bề mặt cho các bề mặt lắp ráp, mặt trượt, mặt làm kín.
+
+3. Nhóm tool bản vẽ 2D & ghi chú tự động (khâu kỹ sư hay bị "ngợp")
+Đường tâm, ghi kích thước, bảng tọa độ lỗ & đánh số balloon: Tự lên khung tên, đường tâm, kích thước cơ bản và đánh số bóng bay khớp với bảng kê vật tư để đỡ mất nửa ngày chỉ đi dóng line và gõ số.
+
+Ký hiệu hàn & ghi chú gia công: Đặt ký hiệu hàn (góc, đối đầu, kích thước chân hàn) nhanh và chuẩn hóa layer theo tiêu chuẩn để gửi xưởng đọc không bị hiểu nhầm.
+
+4. Nhóm tool bóc tách sản xuất, tôn/laser & bồn bể
+BOM chuẩn xưởng (có chiều dài cắt & khối lượng): Tự gom nhóm quy cách, cộng số lượng, tính tổng chiều dài cắt/khối lượng và xuất ra cả bảng trên bản vẽ lẫn file .csv cho mua hàng/xưởng cắt.
+
+Tôn tấm & cắt Laser: Dọn nét sạch, trải phẳng đúng K-factor (nhôm/thép/inox), xếp phôi lên khổ tôn chuẩn, tính chi phí cắt/đâm thủng/gia công và xuất DXF sạch cho máy cắt.
+
+Bồn bể / đường ống / scan 3D: Với các hạng mục đặc thù, có tool dựng nhanh thân/chỏm/nozzle, nối ống theo DN/SCH40 hoặc chuyển lưới quét 3D (STL/Mesh) sang khối chuẩn để làm tiếp.
+
+5. Nhóm tool quản lý & chỉnh sửa nhanh trong model lớn
+Sửa tham số trực tiếp & xem cây cấu kiện: Click vào một chi tiết là xem/sửa được thông số ngay mà không phải xóa đi dựng lại cả cụm, đồng thời nhìn được cây quan hệ các cụm/chi tiết trên bản vẽ lớn.
+
+Chạy theo chuỗi hoặc gõ lệnh nhanh: Khi làm quen thì có thể chạy liền mạch một cụm (ví dụ khung → phụ kiện → bu lông → BOM hoặc trục → ổ bi/then/phe → BOM) để rút ngắn thao tác.
+
+Nói ngắn gọn, một kỹ sư cơ khí cần tool CAD giúp giảm thao tác vặt, tránh sai số tính toán/quy đổi, giữ liên kết khi sửa đổi và xuất ra đúng thứ xưởng/mua hàng cần (bản vẽ rõ ràng, DXF sạch, BOM chính xác, khối lượng/trọng tâm tin cậy).
+# MASTER CAD SUITE — DANH SÁCH VIỆC CẦN LÀM (IMPLEMENTATION ROADMAP)
+
+## 1. Kiến trúc lõi, Metadata & Quản lý cây liên kết (Model lớn)
+- [ ] Chuẩn hóa 1 cấu trúc metadata dùng chung lưu trong `ExtensionDictionary` / `Xrecord` cho toàn hệ thống:
+  - Định danh & phân cấp: `PartId`, `ParentId`, `AssemblyId`, `RootAssemblyId`.
+  - Phân loại & nguồn tạo: `Module`, `Role`, `CommandName`.
+  - Quy cách & vật liệu: `SpecCode`, `Standard` (`DIN`, `ISO`, `ASME`, `TCVN`), `Material`, `DensityKgM3`, `CutLengthMm`, `DiameterMm`, `StationMm`, `Qty`.
+  - Không gian & trạng thái: `AnchorOrigin`, `AxisDir`, `IsDirty`.
+- [ ] Viết bộ đọc/ghi `Xrecord` chung và bộ quét cây (`ScanDrawing`, `GetDirectChildren`, `MarkDescendantsDirty`).
+- [ ] Xây dựng bộ nhận diện ngữ cảnh đối tượng được chọn trước đó (lưới chân đế, thanh thép hộp, thanh nhôm định hình, trục bậc, mặt bích/ống, lỗ, mesh) để tự gợi ý thông số và gán `ParentId`.
+- [ ] Xây dựng bảng tra tiêu chuẩn cơ khí:
+  - Thép hộp (`SHS`, `RHS`), nhôm định hình (`2020`, `3030`, `4040`, `4080`), vật liệu & khối lượng riêng (`SS400`, `SUS304`, `AL6063-T5`, `AL5052`, `C45`, `POM`...).
+  - Bu lông/đai ốc/vòng đệm (`ISO`, `DIN 912/933/934/125`), then bằng (`DIN 6885`), vòng phe (`DIN 471/472`), ổ bi/gối đỡ, ống (`DN`, `SCH40`).
+
+## 2. Giao diện Ribbon & Palette (WebView2 / UI Layer)
+- [ ] Chuẩn hóa Ribbon AutoCAD phẳng, tên nút ngắn gọn, giữ toàn bộ `CommandMethod` hiện có và hỗ trợ nạp/làm mới qua `INITRIBBON`.
+- [ ] Hoàn thiện giao diện Palette tối chuẩn AutoCAD:
+  - Nút bấm trầm, rõ nét, **không dùng dấu `...` cắt chữ** trên bất kỳ button nào.
+  - Ghim thanh nút hành động chính ở đáy Palette.
+  - Chỉ dùng màu nhấn chính cho hành động trọng tâm.
+- [ ] Kết nối 2 chiều giữa Palette và C# để chạy command, sửa tham số (`EDIT_PART_PARAMS`) và cập nhật `DWG Model Tree`.
+
+## 3. Chuỗi 1: Móng, Khung máy & Phụ kiện liên kết (`Frame`)
+- [ ] Làm `FRAME_GEN` và `AI_FRAME` cho thép hộp và nhôm định hình:
+  - Tính chính xác `CutLengthMm` theo `Butt/Trim` (cắt thẳng lùi đầu + khe hở) hoặc `Miter 45°`.
+  - Gán `FrameId` / `AssemblyId` / `RootAssemblyId` cho từng thanh.
+- [ ] Làm luồng từ lưới móng: `GRID_FOOT_BOLT` → `CONNECT_MEMBERS` (nối giằng đáy theo Bao lồi / Lưới / Chu vi) → `MF_THEP_HOP` / `MF_NHOM_PROFILE`.
+- [ ] Làm luồng dựng từng lớp từ dưới lên: `MF_BANH_XE` / `MF_CHAN_MAY` ↔ `MF_BAN_MA` → `MF_THEP_HOP` / `MF_NHOM_PROFILE` → `MF_GIA_DO` + `MF_HAN_KHUNG`.
+- [ ] Làm phụ kiện bám khung & nhôm định hình: `MF_KE_GOC_NHOM`, `MF_NAP_BIT_NHOM`, `MF_RANH_T_NUT`, `MF_TAM_CHE`, `MF_KINH_CHE`, `MF_LUOI_BAO_VE`, `MF_BAN_LE_KHOA`.
+- [ ] Làm lệnh chạy chuỗi tự động khung + phụ kiện + bu lông + BOM (`RUN_FRAME_ASSY`).
+
+## 4. Chuỗi 2: Chi tiết máy, Đường ống & Truyền động (`MechPart` & `Motion`)
+- [ ] Làm `HOLE_GEN` / `FLANGE_GEN` / `GUSSET_PLATE` / `MF_BAN_MA` → `BOLT_GEN` (tự nhận đường kính lỗ/bích, tính chiều dài kẹp, chèn bu lông + đai ốc + vòng đệm).
+- [ ] Làm chuỗi đường ống công nghiệp: `FLANGE_GEN` ↔ `PIPE_GEN` ↔ `ELBOW_GEN` (khớp chuẩn `DN`, `SCH40` và hướng tuyến).
+- [ ] Làm chuỗi truyền động quay (`SHAFT_GEN` → `BEARING_GEN`, `KEY_GEN`, `CIRCLIP_GEN`, `GEAR_GEN`, `PULLEY_GEN`, `SPROCKET_GEN`, `COUPLING_GEN` ↔ `GEARBOX_GEN` ↔ `MOTOR_GEN`) và chạy chuỗi tự động (`RUN_SHAFT_DRIVE_ASSY`).
+- [ ] Làm truyền động tịnh tiến (`RAIL_GEN` + `BALLSCREW_GEN` + `MOTOR_GEN`), khí nén/điện (`FRL_GEN` → `VALVE_GEN` → `CYLINDER_GEN` + `SENSOR_GEN` + `CONTROLBOX_GEN`) và `CONVEYOR_ASSY`.
+- [ ] Làm `EDIT_PART_PARAMS` để chọn cấu kiện có metadata, xem/sửa tham số trên Palette và đánh dấu/đồng bộ các cấu kiện con (`IsDirty`).
+
+## 5. Chuỗi 3: Hồ sơ bản vẽ, Kiểm tra & Xuất sản xuất (`DraftingBom`)
+- [ ] Làm chuẩn hóa & ghi chú bản vẽ: `ISO_LAYERS`, `TITLE_BLOCK` (`A0–A4`), `AUTO_CENTERLINE`, `AUTO_DIM`, `HOLE_CHART`, `AUTO_BALLOON`, `WELD_SYMBOL`, `TOL_FIT_CHECK` (`ISO 286` / độ nhám).
+- [ ] Làm kiểm tra & dọn dẹp: `MASS_CALC` (khối lượng & trọng tâm `CG`), `DRAWING_CHECK` (nét trùng/hở/sai layer), `BATCH_PURGE`.
+- [ ] Làm `MACHINE_BOM` (gom nhóm quy cách/chiều dài cắt/cụm, chèn `Table` lên bản vẽ và xuất file `.csv`) và `DXF_EXPORT` (xuất `.dxf` sạch cho CNC/Laser).
+
+## 6. Các hệ riêng liên kết với hệ chính
+- [ ] Tôn & Cắt Laser: `LASER_APP` → `LASER_CLEAN` → `LASER_UNFOLD` (`K-factor` / `DIN 6935`) → `LASER_NEST` → `LASER_QUOTE` / `DXF_EXPORT`.
+- [ ] Scan 3D → Solid: `SCAN2CAD` → `IMPORT_STL` / `SELECT_MESH` → `MESH_FITPRIMITIVES` → `MESHTOSOLID`.
+- [ ] Bồn bể Áp lực & Silo: `VESSEL_APP` → `VESSEL_GEN3D` (`ASME VIII` / `TCVN 8366`) → `VESSEL_2D` → `MACHINE_BOM`.
+
+## 7. Kiểm thử, Tối ưu Model lớn & Vận hành
+- [ ] Kiểm thử từng command ở đủ 3 tình huống: có chọn cấu kiện cha, không chọn cấu kiện cha, và bấm `UNDO`.
+- [ ] Kiểm thử xóa hoặc sửa cấu kiện cha trên cây `RootAssemblyId → AssemblyId → ParentId` để đảm bảo không lỗi `Transaction` hay đứt gãy dữ liệu.
+- [ ] Tối ưu tốc độ quét `Xrecord` và mức độ chi tiết `Solid3d` trên bản vẽ lớn có nhiều cụm máy.
