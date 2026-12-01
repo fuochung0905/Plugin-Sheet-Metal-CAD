@@ -1,0 +1,92 @@
+using System;
+using System.Windows;
+using System.Windows.Threading;
+
+namespace AutoCAD.Shared.UI
+{
+    /// <summary>
+    /// Hộp thoại loading tối màu hiển thị phần trăm (%) khi nạp bộ plugin Master CAD Suite.
+    /// </summary>
+    public partial class LoadingSplashWindow : Window
+    {
+        public LoadingSplashWindow()
+        {
+            InitializeComponent();
+        }
+
+        /// <summary>
+        /// Cập nhật tiến độ phần trăm (0..100), tiêu đề trạng thái và chi tiết bước hiện tại,
+        /// đồng thời ép WPF render lại ngay trên UI thread trong quá trình AutoCAD nạp plugin.
+        /// </summary>
+        public void UpdateProgress(int percent, string status, string? detail = null)
+        {
+            int clamped = Math.Clamp(percent, 0, 100);
+
+            if (!Dispatcher.CheckAccess())
+            {
+                Dispatcher.Invoke(() => ApplyProgress(clamped, status, detail));
+                return;
+            }
+
+            ApplyProgress(clamped, status, detail);
+            PumpUi();
+        }
+
+        private void ApplyProgress(int percent, string status, string? detail)
+        {
+            ProgressBar.Value = percent;
+            TxtPercent.Text = $"{percent}%";
+            TxtStatus.Text = status;
+            if (!string.IsNullOrWhiteSpace(detail))
+            {
+                TxtDetail.Text = detail;
+            }
+        }
+
+        /// <summary>
+        /// Cho phép WPF xử lý hàng đợi Render/Loaded trong khi khối khởi tạo đồng bộ đang chạy.
+        /// </summary>
+        public void PumpUi()
+        {
+            try
+            {
+                DispatcherFrame frame = new();
+                Dispatcher.CurrentDispatcher.BeginInvoke(
+                    DispatcherPriority.Background,
+                    new DispatcherOperationCallback(_ =>
+                    {
+                        frame.Continue = false;
+                        return null;
+                    }),
+                    null);
+                Dispatcher.PushFrame(frame);
+            }
+            catch
+            {
+                // Bỏ qua nếu Dispatcher đang tắt.
+            }
+        }
+
+        /// <summary>Đóng splash an toàn (không ném ngoại lệ nếu cửa sổ đã đóng).</summary>
+        public void CloseSafely()
+        {
+            try
+            {
+                if (!Dispatcher.CheckAccess())
+                {
+                    Dispatcher.BeginInvoke(new Action(CloseSafely));
+                    return;
+                }
+
+                if (IsVisible)
+                {
+                    Close();
+                }
+            }
+            catch
+            {
+                // AutoCAD đang đóng hoặc cửa sổ đã dispose.
+            }
+        }
+    }
+}

@@ -49,18 +49,38 @@ namespace MechanicalToolkit.Core
                     flangeSolid.BooleanOperation(BooleanOperationType.BoolSubtract, holeCyl);
                 }
 
+                if (p.HasRaisedFace && p.RaisedFaceDiameter > p.InnerDiameter && p.RaisedFaceDiameter < p.OuterDiameter)
+                {
+                    var rf = new Solid3d();
+                    rf.CreateFrustum(p.RaisedFaceHeight, p.RaisedFaceDiameter * 0.5, p.RaisedFaceDiameter * 0.5, p.RaisedFaceDiameter * 0.5);
+                    if (p.InnerDiameter > 0)
+                    {
+                        var rfHole = new Solid3d();
+                        rfHole.CreateFrustum(p.RaisedFaceHeight + 4.0, p.InnerDiameter * 0.5, p.InnerDiameter * 0.5, p.InnerDiameter * 0.5);
+                        rf.BooleanOperation(BooleanOperationType.BoolSubtract, rfHole);
+                    }
+                    rf.TransformBy(Matrix3d.Displacement(new Vector3d(0, 0, (p.Thickness + p.RaisedFaceHeight) * 0.5)));
+                    flangeSolid.BooleanOperation(BooleanOperationType.BoolUnite, rf);
+                }
+
                 flangeSolid.TransformBy(Matrix3d.Displacement(center.GetAsVector()));
                 flangeSolid.Layer = "MECH_FLANGE";
                 var flangeId = db.AppendToModelSpace(tr, flangeSolid);
-                XRecordMetadataHelper.AttachMetadata(db, tr, flangeId, CadModuleKind.Mechanical, "Flange3D", $"Mặt bích OD{p.OuterDiameter:F0}/PCD{p.PCD:F0} ({p.HoleCount} lỗ)", "MECH_FLANGE", p);
+                string faceTag = p.HasRaisedFace ? "RF" : "FF";
+                XRecordMetadataHelper.AttachMetadata(db, tr, flangeId, CadModuleKind.Mechanical, "Flange3D", $"Mặt bích {faceTag} OD{p.OuterDiameter:F0}/PCD{p.PCD:F0} ({p.HoleCount} lỗ)", "MECH_FLANGE", p);
                 createdIds.Add(flangeId);
             }
             else
             {
                 var outer = new Circle(center, Vector3d.ZAxis, p.OuterDiameter * 0.5) { Layer = "MECH_FLANGE" };
                 var outerId = db.AppendToModelSpace(tr, outer);
-                XRecordMetadataHelper.AttachMetadata(db, tr, outerId, CadModuleKind.Mechanical, "Flange2D", $"Mặt bích 2D OD{p.OuterDiameter:F0}/PCD{p.PCD:F0}", "MECH_FLANGE", p);
+                XRecordMetadataHelper.AttachMetadata(db, tr, outerId, CadModuleKind.Mechanical, "Flange2D", $"Mặt bích 2D {(p.HasRaisedFace ? "RF" : "FF")} OD{p.OuterDiameter:F0}/PCD{p.PCD:F0}", "MECH_FLANGE", p);
                 createdIds.Add(outerId);
+
+                if (p.HasRaisedFace && p.RaisedFaceDiameter > p.InnerDiameter && p.RaisedFaceDiameter < p.OuterDiameter)
+                {
+                    createdIds.Add(db.AppendToModelSpace(tr, new Circle(center, Vector3d.ZAxis, p.RaisedFaceDiameter * 0.5) { Layer = "MECH_FLANGE" }));
+                }
 
                 if (p.InnerDiameter > 0)
                 {

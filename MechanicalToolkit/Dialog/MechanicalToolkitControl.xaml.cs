@@ -234,5 +234,14 @@ namespace MechanicalToolkit.UI
                 TxtLog.Text = $"Lỗi: {ex.Message}";
             }
         }
+
+        private void BtnRunComponentCmd_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button btn && btn.Tag is string cmd && !string.IsNullOrWhiteSpace(cmd))
+            {
+                CadInteractionHelper.FocusEditor();
+                CadInteractionHelper.ActiveDocument?.SendStringToExecute(cmd + " ", true, false, false);
+            }
+        }
     }
 }

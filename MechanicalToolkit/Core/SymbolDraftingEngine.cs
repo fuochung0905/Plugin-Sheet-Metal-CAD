@@ -102,33 +102,67 @@ namespace MechanicalToolkit.Core
             Transaction tr,
             Point3d arrowPt,
             Point3d refLineStart,
-            double legSize = 6.0)
+            double legSize = 6.0,
+            string weldType = "Fillet",
+            double weldLength = 0.0)
         {
             LayerHelper.EnsureLayer(db, tr, "MECH_WELD_SYMBOL", 7);
 
             db.AppendToModelSpace(tr, new Line(arrowPt, refLineStart) { Layer = "MECH_WELD_SYMBOL" });
 
-            var refLineEnd = new Point3d(refLineStart.X + 35.0, refLineStart.Y, refLineStart.Z);
+            var refLineEnd = new Point3d(refLineStart.X + 40.0, refLineStart.Y, refLineStart.Z);
             db.AppendToModelSpace(tr, new Line(refLineStart, refLineEnd) { Layer = "MECH_WELD_SYMBOL" });
+            db.AppendToModelSpace(tr, new Line(refLineEnd, new Point3d(refLineEnd.X + 5.0, refLineEnd.Y + 5.0, refLineEnd.Z)) { Layer = "MECH_WELD_SYMBOL" });
+            db.AppendToModelSpace(tr, new Line(refLineEnd, new Point3d(refLineEnd.X + 5.0, refLineEnd.Y - 5.0, refLineEnd.Z)) { Layer = "MECH_WELD_SYMBOL" });
 
-            double symX = refLineStart.X + 15.0;
+            double symX = refLineStart.X + 18.0;
             double symY = refLineStart.Y;
-            var triangle = new Polyline();
-            triangle.AddVertexAt(0, new Point2d(symX, symY), 0, 0, 0);
-            triangle.AddVertexAt(1, new Point2d(symX, symY + 6.0), 0, 0, 0);
-            triangle.AddVertexAt(2, new Point2d(symX + 6.0, symY), 0, 0, 0);
-            triangle.Closed = true;
-            triangle.Layer = "MECH_WELD_SYMBOL";
-            db.AppendToModelSpace(tr, triangle);
+            if (weldType == "VGroove")
+            {
+                var v = new Polyline();
+                v.AddVertexAt(0, new Point2d(symX - 4.0, symY + 6.0), 0, 0, 0);
+                v.AddVertexAt(1, new Point2d(symX, symY), 0, 0, 0);
+                v.AddVertexAt(2, new Point2d(symX + 4.0, symY + 6.0), 0, 0, 0);
+                v.Layer = "MECH_WELD_SYMBOL";
+                db.AppendToModelSpace(tr, v);
+            }
+            else if (weldType == "SquareButt")
+            {
+                db.AppendToModelSpace(tr, new Line(new Point3d(symX - 1.8, symY, refLineStart.Z), new Point3d(symX - 1.8, symY + 6.0, refLineStart.Z)) { Layer = "MECH_WELD_SYMBOL" });
+                db.AppendToModelSpace(tr, new Line(new Point3d(symX + 1.8, symY, refLineStart.Z), new Point3d(symX + 1.8, symY + 6.0, refLineStart.Z)) { Layer = "MECH_WELD_SYMBOL" });
+            }
+            else
+            {
+                var triangle = new Polyline();
+                triangle.AddVertexAt(0, new Point2d(symX, symY), 0, 0, 0);
+                triangle.AddVertexAt(1, new Point2d(symX, symY + 6.0), 0, 0, 0);
+                triangle.AddVertexAt(2, new Point2d(symX + 6.0, symY), 0, 0, 0);
+                triangle.Closed = true;
+                triangle.Layer = "MECH_WELD_SYMBOL";
+                db.AppendToModelSpace(tr, triangle);
+            }
 
             var text = new DBText
             {
                 TextString = $"w={legSize:F0}",
-                Position = new Point3d(symX - 10.0, symY + 1.0, refLineStart.Z),
+                Position = new Point3d(symX - 11.0, symY + 1.0, refLineStart.Z),
                 Height = 3.5,
                 Layer = "MECH_WELD_SYMBOL"
             };
-            return db.AppendToModelSpace(tr, text);
+            var id = db.AppendToModelSpace(tr, text);
+
+            if (weldLength > 0)
+            {
+                db.AppendToModelSpace(tr, new DBText
+                {
+                    TextString = $"L={weldLength:F0}",
+                    Position = new Point3d(symX + 8.0, symY + 1.0, refLineStart.Z),
+                    Height = 3.5,
+                    Layer = "MECH_WELD_SYMBOL"
+                });
+            }
+
+            return id;
         }
     }
 }

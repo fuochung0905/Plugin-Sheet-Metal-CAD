@@ -8,6 +8,7 @@ using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Geometry;
+using Cad.Contracts.SheetMetal;
 using SheetMetalLaser.Core;
 
 namespace SheetMetalLaser.UI

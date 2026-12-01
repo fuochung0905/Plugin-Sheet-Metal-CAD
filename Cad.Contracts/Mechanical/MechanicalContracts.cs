@@ -50,6 +50,9 @@ namespace Cad.Contracts.Mechanical
         public double HoleDiameter { get; set; } = 14.0;
         public double StartAngleDeg { get; set; } = 0.0;
         public double Thickness { get; set; } = 20.0;
+        public bool HasRaisedFace { get; set; } = true;
+        public double RaisedFaceDiameter { get; set; } = 138.0;
+        public double RaisedFaceHeight { get; set; } = 2.0;
         public bool Is3D { get; set; } = true;
     }
 

@@ -6,14 +6,15 @@ using Microsoft.Win32;
 using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.EditorInput;
+using Cad.Contracts.ScanToCad;
 using MeshToSolid.Core;
 
 namespace MeshToSolid.UI
 {
     public partial class MeshToSolidWindow : Window
     {
-        private TriangleMesh? _currentMesh;
-        private PrimitiveExtractionResult? _detectedPrimitives;
+        private TriangleMeshData? _currentMesh;
+        private PrimitiveExtractionData? _detectedPrimitives;
 
         public MeshToSolidWindow()
         {
@@ -42,7 +43,7 @@ namespace MeshToSolid.UI
                     var ent = tr.GetObject(prompt.ObjectId, OpenMode.ForRead) as Entity;
                     if (ent is SubDMesh subDMesh)
                     {
-                        _currentMesh = TriangleMesh.FromSubDMesh(subDMesh);
+                        _currentMesh = MeshAdapter.FromSubDMesh(subDMesh);
                     }
                     else
                     {
@@ -81,7 +82,7 @@ namespace MeshToSolid.UI
             {
                 try
                 {
-                    _currentMesh = TriangleMesh.FromStlFile(ofd.FileName);
+                    _currentMesh = MeshAdapter.FromStlFile(ofd.FileName);
                     TxtLog.Text = $"=== ĐÃ IMPORT FILE STL THÀNH CÔNG ===\n" +
                                   $"- Đường dẫn: {ofd.FileName}\n" +
                                   $"- Tổng số mặt tam giác: {_currentMesh.Faces.Count:N0}\n" +

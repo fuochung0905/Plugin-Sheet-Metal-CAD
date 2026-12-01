@@ -12,7 +12,21 @@ namespace AutoCAD.Shared.UI
     /// </summary>
     public static class CadInteractionHelper
     {
-        public static Document? ActiveDocument => Application.DocumentManager.MdiActiveDocument;
+        public static Document? ActiveDocument
+        {
+            get
+            {
+                try
+                {
+                    var doc = Application.DocumentManager?.MdiActiveDocument;
+                    return doc != null && !doc.IsDisposed ? doc : null;
+                }
+                catch
+                {
+                    return null;
+                }
+            }
+        }
 
         public static void FocusEditor()
         {
@@ -90,6 +104,19 @@ namespace AutoCAD.Shared.UI
             }
 
             return result;
+        }
+
+        /// <summary>
+        /// Read-only transaction using OpenCloseTransaction without LockDocument/Commit
+        /// so UI refreshes (like ProjectBrowser after UNDO) NEVER clear AutoCAD's REDO stack.
+        /// </summary>
+        public static TResult? ReadInTransaction<TResult>(Func<Database, Transaction, TResult> work)
+        {
+            var doc = ActiveDocument;
+            if (doc == null) return default;
+
+            using var tr = doc.Database.TransactionManager.StartOpenCloseTransaction();
+            return work(doc.Database, tr);
         }
 
         public static void RunInTransaction(

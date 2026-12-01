@@ -1,29 +1,32 @@
 using System;
 using Autodesk.AutoCAD.ApplicationServices;
+using Autodesk.AutoCAD.DatabaseServices;
+using Autodesk.AutoCAD.EditorInput;
 
 namespace AutoCAD.Shared.Events
 {
-    /// <summary>
-    /// Central AutoCAD document/command event hub that flushes ObjectChangeQueue at CommandEnded
-    /// and notifies dockable UI (e.g., ProjectBrowser) without keeping fragile in-memory model state.
-    /// </summary>
     public static class DrawingEventHub
     {
         private static readonly ObjectChangeQueue Queue = new();
         private static Document? _activeDoc;
+        private static string? _activeDocName;
         private static bool _isInitialized;
 
         public static event EventHandler<FlushSummary>? ModelChanged;
         public static event EventHandler? ActiveDocumentChanged;
+        public static event EventHandler<ObjectId>? ImpliedEntitySelected;
 
         public static void Initialize()
         {
             if (_isInitialized) return;
-            _isInitialized = true;
+            var docMgr = Application.DocumentManager;
+            if (docMgr == null) return;
 
-            Application.DocumentManager.DocumentActivated += OnDocumentActivated;
-            Application.DocumentManager.DocumentDestroyed += OnDocumentDestroyed;
-            AttachDocument(Application.DocumentManager.MdiActiveDocument);
+            _isInitialized = true;
+            docMgr.DocumentActivated += OnDocumentActivated;
+            docMgr.DocumentToBeDestroyed += OnDocumentToBeDestroyed;
+            docMgr.DocumentDestroyed += OnDocumentDestroyed;
+            AttachDocument(docMgr.MdiActiveDocument);
         }
 
         public static void Shutdown()
@@ -31,8 +34,21 @@ namespace AutoCAD.Shared.Events
             if (!_isInitialized) return;
             _isInitialized = false;
 
-            Application.DocumentManager.DocumentActivated -= OnDocumentActivated;
-            Application.DocumentManager.DocumentDestroyed -= OnDocumentDestroyed;
+            try
+            {
+                var docMgr = Application.DocumentManager;
+                if (docMgr != null)
+                {
+                    docMgr.DocumentActivated -= OnDocumentActivated;
+                    docMgr.DocumentToBeDestroyed -= OnDocumentToBeDestroyed;
+                    docMgr.DocumentDestroyed -= OnDocumentDestroyed;
+                }
+            }
+            catch
+            {
+                // AutoCAD đang đóng, DocumentManager có thể đã giải phóng
+            }
+
             DetachDocument();
         }
 
@@ -47,43 +63,85 @@ namespace AutoCAD.Shared.Events
 
         private static void OnDocumentActivated(object sender, DocumentCollectionEventArgs e)
         {
-            AttachDocument(e.Document);
+            AttachDocument(e?.Document);
             ActiveDocumentChanged?.Invoke(null, EventArgs.Empty);
+        }
+
+        private static void OnDocumentToBeDestroyed(object sender, DocumentCollectionEventArgs e)
+        {
+            if (_activeDoc != null && ReferenceEquals(_activeDoc, e?.Document))
+            {
+                DetachDocument();
+                ActiveDocumentChanged?.Invoke(null, EventArgs.Empty);
+            }
         }
 
         private static void OnDocumentDestroyed(object sender, DocumentDestroyedEventArgs e)
         {
-            if (_activeDoc != null && string.Equals(_activeDoc.Name, e.FileName, StringComparison.OrdinalIgnoreCase))
+            // Ở bước DocumentDestroyed, native AcApDocument có thể đã bị hủy nên tuyệt đối không đọc _activeDoc.Name.
+            if (_activeDoc == null) return;
+
+            bool isDisposed = false;
+            try { isDisposed = _activeDoc.IsDisposed; } catch { isDisposed = true; }
+
+            if (isDisposed ||
+                string.IsNullOrEmpty(_activeDocName) ||
+                string.Equals(_activeDocName, e?.FileName, StringComparison.OrdinalIgnoreCase))
             {
                 DetachDocument();
+                ActiveDocumentChanged?.Invoke(null, EventArgs.Empty);
             }
         }
 
         private static void AttachDocument(Document? doc)
         {
-            if (_activeDoc == doc) return;
+            if (ReferenceEquals(_activeDoc, doc)) return;
             DetachDocument();
 
-            _activeDoc = doc;
-            if (_activeDoc == null) return;
+            if (doc == null) return;
+            try
+            {
+                if (doc.IsDisposed) return;
 
-            _activeDoc.CommandWillStart += OnCommandWillStart;
-            _activeDoc.CommandEnded += OnCommandEnded;
-            _activeDoc.CommandCancelled += OnCommandAborted;
-            _activeDoc.CommandFailed += OnCommandAborted;
-            Queue.Attach(_activeDoc.Database);
+                _activeDoc = doc;
+                _activeDocName = doc.Name;
+                _activeDoc.CommandWillStart += OnCommandWillStart;
+                _activeDoc.CommandEnded += OnCommandEnded;
+                _activeDoc.CommandCancelled += OnCommandAborted;
+                _activeDoc.CommandFailed += OnCommandAborted;
+                _activeDoc.ImpliedSelectionChanged += OnImpliedSelectionChanged;
+                Queue.Attach(_activeDoc.Database);
+            }
+            catch
+            {
+                DetachDocument();
+            }
         }
 
         private static void DetachDocument()
         {
             Queue.Detach();
-            if (_activeDoc == null) return;
-
-            _activeDoc.CommandWillStart -= OnCommandWillStart;
-            _activeDoc.CommandEnded -= OnCommandEnded;
-            _activeDoc.CommandCancelled -= OnCommandAborted;
-            _activeDoc.CommandFailed -= OnCommandAborted;
+            var doc = _activeDoc;
             _activeDoc = null;
+            _activeDocName = null;
+
+            if (doc == null) return;
+
+            try
+            {
+                if (!doc.IsDisposed)
+                {
+                    doc.CommandWillStart -= OnCommandWillStart;
+                    doc.CommandEnded -= OnCommandEnded;
+                    doc.CommandCancelled -= OnCommandAborted;
+                    doc.CommandFailed -= OnCommandAborted;
+                    doc.ImpliedSelectionChanged -= OnImpliedSelectionChanged;
+                }
+            }
+            catch
+            {
+                // Bỏ qua khi native Document đã bị hủy trong lúc đóng bản vẽ / thoát AutoCAD
+            }
         }
 
         private static void OnCommandWillStart(object sender, CommandEventArgs e)
@@ -120,6 +178,27 @@ namespace AutoCAD.Shared.Events
             if (string.IsNullOrEmpty(cmd)) return false;
             string upper = cmd.TrimStart('_', '.').ToUpperInvariant();
             return upper is "U" or "UNDO" or "REDO" or "MREDO";
+        }
+
+        private static void OnImpliedSelectionChanged(object? sender, EventArgs e)
+        {
+            if (_activeDoc == null || _activeDoc.IsDisposed) return;
+            try
+            {
+                var res = _activeDoc.Editor.SelectImplied();
+                if (res.Status == PromptStatus.OK && res.Value != null && res.Value.Count > 0)
+                {
+                    var id = res.Value[res.Value.Count - 1].ObjectId;
+                    if (!id.IsNull && !id.IsErased)
+                    {
+                        ImpliedEntitySelected?.Invoke(null, id);
+                    }
+                }
+            }
+            catch
+            {
+                // Ignore if editor is busy or document is closing
+            }
         }
     }
 }

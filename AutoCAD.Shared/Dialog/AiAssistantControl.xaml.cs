@@ -17,9 +17,18 @@ namespace AutoCAD.Shared.UI
 
         private void UpdateStatus()
         {
-            var doc = CadInteractionHelper.ActiveDocument;
-            string docName = doc != null ? Path.GetFileName(doc.Name) : "Chưa mở bản vẽ";
-            TxtStatus.Text = $"Bản vẽ hiện tại: [{docName}] | PaletteSet & EventHub đang hoạt động.";
+            try
+            {
+                var doc = CadInteractionHelper.ActiveDocument;
+                string docName = doc != null && !string.IsNullOrEmpty(doc.Name)
+                    ? Path.GetFileName(doc.Name)
+                    : "Chưa mở bản vẽ";
+                TxtStatus.Text = $"Bản vẽ hiện tại: [{docName}] | PaletteSet & EventHub đang hoạt động.";
+            }
+            catch
+            {
+                TxtStatus.Text = "Chưa mở bản vẽ";
+            }
         }
 
         private static void SendAutoCadCommand(string command)

@@ -127,6 +127,33 @@ namespace MechanicalToolkit.Core
                     db.AppendToModelSpace(tr, diamDim);
                     count++;
                 }
+                else if (ent is Line line && line.Length > 0.5)
+                {
+                    var p1 = line.StartPoint;
+                    var p2 = line.EndPoint;
+                    var dir = (p2 - p1).GetNormal();
+                    var perp = new Vector3d(-dir.Y, dir.X, 0);
+                    var mid = new Point3d((p1.X + p2.X) * 0.5, (p1.Y + p2.Y) * 0.5, (p1.Z + p2.Z) * 0.5);
+                    var aligned = new AlignedDimension(
+                        p1, p2,
+                        mid + perp * offsetDistance,
+                        $"{line.Length:F1}",
+                        db.Dimstyle) { Layer = "MECH_DIMENSION" };
+                    db.AppendToModelSpace(tr, aligned);
+                    count++;
+                }
+                else if (ent is Arc arc && arc.Radius > 0.5)
+                {
+                    double midA = (arc.StartAngle + arc.EndAngle) * 0.5;
+                    var chordPt = new Point3d(
+                        arc.Center.X + arc.Radius * Math.Cos(midA),
+                        arc.Center.Y + arc.Radius * Math.Sin(midA),
+                        arc.Center.Z);
+                    var radDim = new RadialDimension(
+                        arc.Center, chordPt, 12.0, $"R{arc.Radius:F1}", db.Dimstyle) { Layer = "MECH_DIMENSION" };
+                    db.AppendToModelSpace(tr, radDim);
+                    count++;
+                }
             }
 
             return count;

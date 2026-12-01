@@ -7,6 +7,7 @@ using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Geometry;
+using Cad.Contracts.Mechanical;
 using MechanicalToolkit.Core;
 
 namespace MechanicalToolkit.UI

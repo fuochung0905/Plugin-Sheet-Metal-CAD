@@ -23,12 +23,17 @@ namespace MasterCAD.ExtensionApplications
             "PressureVessel",
         };
 
-        internal static void LoadPluginAssemblies(Editor? ed)
+        internal static void LoadPluginAssemblies(Editor? ed, Action<int, string, string>? onProgress = null)
         {
             string dir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!;
+            int total = PluginAssemblies.Length;
 
-            foreach (var name in PluginAssemblies)
+            for (int i = 0; i < total; i++)
             {
+                string name = PluginAssemblies[i];
+                int percent = 10 + (int)Math.Round((i + 1) * 45.0 / total);
+                onProgress?.Invoke(percent, $"Đang nạp module {name}...", $"Loading {name}.dll ({i + 1}/{total})");
+
                 string path = Path.Combine(dir, name + ".dll");
                 try
                 {
@@ -51,13 +56,14 @@ namespace MasterCAD.ExtensionApplications
 
         internal static void RegisterPaletteTabs()
         {
-            PaletteSetManager.RegisterTab("ProjectBrowser", "Project Browser", () => new ProjectBrowserControl());
-            PaletteSetManager.RegisterTab("AiAssistant", "AI Assistant", () => new AiAssistantControl());
+            PaletteSetManager.RegisterTab("AiAssistant", "AI Hub", () => new AiAssistantControl());
 
             SheetMetalLaser.SheetMetalModule.RegisterUi();
             MechanicalToolkit.MechanicalModule.RegisterUi();
             MeshToSolid.ScanToCadModule.RegisterUi();
             PressureVessel.PressureVesselModule.RegisterUi();
+
+            PaletteSetManager.RegisterTab("ProjectBrowser", "DWG Tree", () => new ProjectBrowserControl());
         }
     }
 }

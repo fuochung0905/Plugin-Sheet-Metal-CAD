@@ -13,7 +13,7 @@ namespace SheetMetalLaser
     {
         public static void RegisterUi()
         {
-            PaletteSetManager.RegisterTab("SheetMetal", "Sheet Metal & Laser", () => new LaserNestingControl());
+            PaletteSetManager.RegisterTab("SheetMetal", "Laser", () => new LaserNestingControl());
         }
     }
 

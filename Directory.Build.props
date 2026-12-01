@@ -7,7 +7,7 @@
   -->
   <PropertyGroup>
     <Configurations>Acad2025_Debug;Acad2025_Release;Acad2026_Debug;Acad2026_Release</Configurations>
-    <Configuration Condition="'$(Configuration)' == ''">Acad2026_Debug</Configuration>
+    <Configuration Condition="'$(Configuration)' == ''">Acad2025_Debug</Configuration>
 
     <AcadVersion Condition="'$(AcadVersion)' == '' and $(Configuration.StartsWith('Acad2025'))">2025</AcadVersion>
     <AcadVersion Condition="'$(AcadVersion)' == ''">2026</AcadVersion>

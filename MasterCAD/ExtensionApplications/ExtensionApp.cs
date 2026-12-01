@@ -1,7 +1,9 @@
 ﻿using System;
+using System.Windows.Threading;
 using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.Runtime;
 using AutoCAD.Shared.Events;
+using AutoCAD.Shared.UI;
 using AutoCAD.Shared.Utils;
 
 [assembly: ExtensionApplication(typeof(MasterCAD.ExtensionApplications.ExtensionApp))]
@@ -21,17 +23,58 @@ namespace MasterCAD.ExtensionApplications
             ed?.WriteMessage("\n=======================================================");
             ed?.WriteMessage("\n[MASTER CAD] Đang khởi động hệ sinh thái plugin...");
 
-            // 1. Nạp các assembly plugin để AutoCAD đăng ký [CommandMethod] của chúng.
-            LoadApp.LoadPluginAssemblies(ed);
+            LoadingSplashWindow? splash = null;
+            bool scheduledClose = false;
+            try
+            {
+                splash = new LoadingSplashWindow();
+                splash.Show();
+                splash.UpdateProgress(5, "Đang khởi động Master CAD Suite...", "Kiểm tra cấu hình Trusted Paths & môi trường AutoCAD");
 
-            // 2. Hạ tầng dùng chung: event hub theo dõi thay đổi bản vẽ.
-            Run(ed, "Event hub", DrawingEventHub.Initialize);
+                try { DesktopShortcutHelper.EnsureTrustedPaths(); } catch { /* Không chặn khởi động nếu Registry bị hạn chế */ }
 
-            // 3. Đăng ký các tab giao diện vào PaletteSet chung.
-            Run(ed, "Palette", LoadApp.RegisterPaletteTabs);
+                // 1. Nạp các assembly plugin để AutoCAD đăng ký [CommandMethod] của chúng.
+                LoadApp.LoadPluginAssemblies(ed, (pct, status, detail) =>
+                    splash.UpdateProgress(pct, status, detail));
 
-            // 4. Ribbon (tự chờ nếu Ribbon chưa sẵn sàng).
-            Run(ed, "Ribbon", RibbonBuilder.InitializeRibbon);
+                // 2. Hạ tầng dùng chung: event hub theo dõi thay đổi bản vẽ.
+                splash.UpdateProgress(65, "Đang khởi tạo Event Hub...", "Đăng ký sự kiện Document & Selection");
+                Run(ed, "Event hub", DrawingEventHub.Initialize);
+
+                // 3. Đăng ký các tab giao diện vào PaletteSet chung và mở mặc định bên trái.
+                splash.UpdateProgress(78, "Đang khởi tạo giao diện PaletteSet...", "AI Hub, Laser, Cơ khí, Scan 3D, Bồn bể, DWG Tree");
+                Run(ed, "Palette", () =>
+                {
+                    LoadApp.RegisterPaletteTabs();
+                    PaletteSetManager.ShowOnStartup("AiAssistant");
+                });
+
+                // 4. Ribbon (tự chờ nếu Ribbon chưa sẵn sàng).
+                splash.UpdateProgress(92, "Đang tạo thanh Ribbon Master CAD...", "Cơ khí • Khung máy • Truyền động & BOM • Hệ thống & 3D");
+                Run(ed, "Ribbon", RibbonBuilder.InitializeRibbon);
+
+                splash.UpdateProgress(100, "Sẵn sàng làm việc!", "Đã nạp hoàn tất Master CAD Suite 2025");
+
+                // Đóng splash mượt sau 350ms để người dùng thấy rõ trạng thái 100%.
+                var closeTimer = new DispatcherTimer(DispatcherPriority.Background, splash.Dispatcher)
+                {
+                    Interval = TimeSpan.FromMilliseconds(350)
+                };
+                closeTimer.Tick += (_, _) =>
+                {
+                    closeTimer.Stop();
+                    splash.CloseSafely();
+                };
+                closeTimer.Start();
+                scheduledClose = true;
+            }
+            finally
+            {
+                if (!scheduledClose)
+                {
+                    splash?.CloseSafely();
+                }
+            }
 
             ed?.WriteMessage("\nLệnh: CADMASTER (Trợ lý AI), MASTERCAD (bảng điều khiển), INITRIBBON (làm mới Ribbon)");
             ed?.WriteMessage("\n=======================================================\n");

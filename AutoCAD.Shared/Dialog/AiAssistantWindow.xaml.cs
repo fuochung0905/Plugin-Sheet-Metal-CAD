@@ -88,26 +88,8 @@ namespace AutoCAD.Shared.UI
         {
             try
             {
-                string desktop = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
-                string shortcutPath = Path.Combine(desktop, "AutoCAD 2025 - Master CAD Suite.lnk");
-                string acadPath = @"C:\Program Files\Autodesk\AutoCAD 2026\acad.exe";
-                string solutionDir = @"D:\CAD\Plugin-Sheet-Metal-CAD";
-                string scriptPath = Path.Combine(solutionDir, "LoadAllPlugins_2026.scr");
-
-                Type? shellType = Type.GetTypeFromProgID("WScript.Shell");
-                if (shellType != null)
-                {
-                    dynamic shell = Activator.CreateInstance(shellType)!;
-                    dynamic shortcut = shell.CreateShortcut(shortcutPath);
-                    shortcut.TargetPath = acadPath;
-                    shortcut.Arguments = $"/b \"{scriptPath}\"";
-                    shortcut.WorkingDirectory = solutionDir;
-                    shortcut.IconLocation = $"{acadPath}, 0";
-                    shortcut.Description = "Khởi chạy AutoCAD 2025 với bộ 3 Plugin & Ribbon Bar";
-                    shortcut.Save();
-
-                    MessageBox.Show($"Đã tạo thành công lối tắt ngoài Desktop:\n{shortcutPath}\n\nKhi nhấp đúp vào biểu tượng này, AutoCAD 2025 sẽ khởi động và tự động nạp toàn bộ Plugin cùng thanh Ribbon!", "Tạo Lối Tắt Thành Công", MessageBoxButton.OK, MessageBoxImage.Information);
-                }
+                string shortcutPath = DesktopShortcutHelper.CreateDesktopShortcut();
+                MessageBox.Show($"Đã tạo thành công lối tắt ngoài Desktop:\n{shortcutPath}\n\nKhi nhấp đúp vào biểu tượng này, AutoCAD 2025 sẽ khởi động và tự động nạp toàn bộ Plugin cùng thanh Ribbon!", "Tạo Lối Tắt Thành Công", MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex)
             {

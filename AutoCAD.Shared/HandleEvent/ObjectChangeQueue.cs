@@ -26,25 +26,47 @@ namespace AutoCAD.Shared.Events
 
         public void Attach(Database? db)
         {
-            if (_attachedDb == db) return;
+            if (ReferenceEquals(_attachedDb, db)) return;
             Detach();
 
-            _attachedDb = db;
-            if (_attachedDb == null) return;
+            if (db == null) return;
+            try
+            {
+                if (db.IsDisposed) return;
 
-            _attachedDb.ObjectAppended += OnObjectAppended;
-            _attachedDb.ObjectModified += OnObjectModified;
-            _attachedDb.ObjectErased += OnObjectErased;
+                _attachedDb = db;
+                _attachedDb.ObjectAppended += OnObjectAppended;
+                _attachedDb.ObjectModified += OnObjectModified;
+                _attachedDb.ObjectErased += OnObjectErased;
+            }
+            catch
+            {
+                Detach();
+            }
         }
 
         public void Detach()
         {
-            if (_attachedDb == null) return;
-
-            _attachedDb.ObjectAppended -= OnObjectAppended;
-            _attachedDb.ObjectModified -= OnObjectModified;
-            _attachedDb.ObjectErased -= OnObjectErased;
+            var db = _attachedDb;
             _attachedDb = null;
+
+            if (db != null)
+            {
+                try
+                {
+                    if (!db.IsDisposed)
+                    {
+                        db.ObjectAppended -= OnObjectAppended;
+                        db.ObjectModified -= OnObjectModified;
+                        db.ObjectErased -= OnObjectErased;
+                    }
+                }
+                catch
+                {
+                    // Database đã bị giải phóng khi đóng bản vẽ / thoát AutoCAD
+                }
+            }
+
             Clear();
         }
 

@@ -13,7 +13,7 @@ namespace PressureVessel
     {
         public static void RegisterUi()
         {
-            PaletteSetManager.RegisterTab("PressureVessel", "Pressure Vessel", () => new VesselDesignerControl());
+            PaletteSetManager.RegisterTab("PressureVessel", "Bồn bể", () => new VesselDesignerControl());
         }
     }
 

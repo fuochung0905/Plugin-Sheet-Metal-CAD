@@ -1,136 +1,192 @@
 <UserControl x:Class="AutoCAD.Shared.UI.AiAssistantControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             Background="#181818" Foreground="#FFFFFF"
-             FontFamily="Segoe UI" FontSize="13">
+             xmlns:themes="clr-namespace:AutoCAD.Shared.Themes"
+             Background="#1B2028"
+             Foreground="#E6EBF2"
+             FontFamily="Segoe UI" FontSize="12">
     <UserControl.Resources>
-        <Style x:Key="CardStyle" TargetType="Border">
-            <Setter Property="Background" Value="#252526"/>
-            <Setter Property="CornerRadius" Value="8"/>
-            <Setter Property="Padding" Value="12"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="BorderBrush" Value="#383838"/>
-        </Style>
-
-        <Style x:Key="ModernBtn" TargetType="Button">
-            <Setter Property="Height" Value="32"/>
-            <Setter Property="Foreground" Value="#FFFFFF"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Cursor" Value="Hand"/>
-        </Style>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <themes:CadDarkTheme/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
     </UserControl.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <Grid Margin="14">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-            </Grid.RowDefinitions>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
 
-            <Border Grid.Row="0" Background="#222228" CornerRadius="8" Padding="12" Margin="0,0,0,12" BorderBrush="#3F3F46" BorderThickness="1">
-                <StackPanel>
-                    <TextBlock Text="AUTOCAD MASTER CAD SUITE (DOCKABLE)" FontWeight="Bold" FontSize="16" Foreground="#4EC9B0"/>
-                    <TextBlock Text="Kiến trúc phân tầng thuần C# (.NET 8) • PaletteSet • Xrecord Persistence" Foreground="#A0A0A0" FontSize="11" Margin="0,2,0,0"/>
-                </StackPanel>
-            </Border>
-
-            <Border Grid.Row="1" Background="#1F1F24" CornerRadius="8" Padding="10" Margin="0,0,0,12" BorderBrush="#68217A" BorderThickness="1.5">
-                <StackPanel>
-                    <TextBlock Text="Điều hướng lệnh nhanh (Prompt):" FontWeight="SemiBold" Foreground="#DCDCAA" Margin="0,0,0,6"/>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="8"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBox x:Name="TxtAiPrompt" Grid.Column="0" Height="34" Background="#2B2B36" Foreground="#FFFFFF"
-                                 VerticalContentAlignment="Center" Padding="10,0" FontSize="13" BorderBrush="#555566"
-                                 Text="Bóc tách và xếp phôi bản vẽ cắt laser"/>
-                        <Button Grid.Column="2" Style="{StaticResource ModernBtn}" Background="#8A2BE2" Padding="14,0" Click="BtnExecuteAiPrompt_Click" Content="Thực thi"/>
-                    </Grid>
-                </StackPanel>
-            </Border>
-
-            <StackPanel Grid.Row="2" Margin="0,0,0,12">
-                <Border Style="{StaticResource CardStyle}" Margin="0,0,0,8">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
+        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="9">
+                <!-- Section Header -->
+                <Border Style="{StaticResource CadHeaderCard}" Margin="0,0,0,8">
+                    <DockPanel LastChildFill="True">
+                        <Border DockPanel.Dock="Right"
+                                Background="#1D232C"
+                                BorderBrush="#343C4C"
+                                BorderThickness="1"
+                                CornerRadius="2"
+                                Padding="6,2"
+                                VerticalAlignment="Center"
+                                Margin="8,0,0,0">
+                            <TextBlock Text="ACAD 2025" FontSize="10" FontWeight="SemiBold" Foreground="#9EA9B9"/>
+                        </Border>
                         <StackPanel>
-                            <TextBlock Text="1. CẮT LASER &amp; TÔN TẤM" FontWeight="Bold" Foreground="#4EC9B0"/>
-                            <TextBlock Text="Dọn nét • Trải phẳng DIN 6935 • Nesting • Báo giá" Foreground="#CCCCCC" FontSize="11"/>
+                            <TextBlock Text="Điều khiển trung tâm"
+                                       FontWeight="SemiBold"
+                                       FontSize="12"
+                                       Foreground="#E6EBF2"/>
+                            <TextBlock Text="PaletteSet · Xrecord Metadata · Command Runner"
+                                       Foreground="#9EA9B9"
+                                       FontSize="11"
+                                       TextWrapping="Wrap"
+                                       Margin="0,2,0,0"/>
                         </StackPanel>
-                        <StackPanel Grid.Column="1" Orientation="Horizontal">
-                            <Button Style="{StaticResource ModernBtn}" Background="#0E639C" Padding="12,0" Content="Mở Tab" Click="BtnOpenLaser_Click" Margin="0,0,6,0"/>
-                            <Button Style="{StaticResource ModernBtn}" Background="#254B62" Padding="12,0" Content="LASER_CLEAN" Click="BtnCleanLaser_Click"/>
-                        </StackPanel>
-                    </Grid>
+                    </DockPanel>
                 </Border>
 
-                <Border Style="{StaticResource CardStyle}" Margin="0,0,0,8">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <StackPanel>
-                            <TextBlock Text="2. MECHANICAL CAD TOOLKIT" FontWeight="Bold" Foreground="#4EC9B0"/>
-                            <TextBlock Text="Lỗ • Bu lông • Mặt bích • Trục • Thép hình • Ống" Foreground="#CCCCCC" FontSize="11"/>
-                        </StackPanel>
-                        <Button Grid.Column="1" Style="{StaticResource ModernBtn}" Background="#5A3286" Padding="12,0" Content="Mở Tab" Click="BtnOpenMech_Click"/>
-                    </Grid>
+                <!-- Quick Prompt -->
+                <Border Style="{StaticResource CadCard}" Margin="0,0,0,8">
+                    <StackPanel>
+                        <Border Style="{StaticResource CadCardLabelBorder}">
+                            <TextBlock Style="{StaticResource CadCardLabelText}" Text="LỆNH NHANH THEO MÔ TẢ"/>
+                        </Border>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="6"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="TxtAiPrompt"
+                                     Grid.Column="0"
+                                     Height="28"
+                                     Text="Bóc tách và xếp phôi bản vẽ cắt laser"/>
+                            <Button Grid.Column="2"
+                                    Style="{StaticResource CadPrimaryBtn}"
+                                    MinWidth="58"
+                                    Content="Chạy"
+                                    Click="BtnExecuteAiPrompt_Click"/>
+                        </Grid>
+                    </StackPanel>
                 </Border>
 
-                <Border Style="{StaticResource CardStyle}" Margin="0,0,0,8">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <StackPanel>
-                            <TextBlock Text="3. SCAN-TO-CAD (MESH TO SOLID)" FontWeight="Bold" Foreground="#4EC9B0"/>
-                            <TextBlock Text="STL / SubDMesh • Plane &amp; Cylinder Fit • Solid3d" Foreground="#CCCCCC" FontSize="11"/>
-                        </StackPanel>
-                        <StackPanel Grid.Column="1" Orientation="Horizontal">
-                            <Button Style="{StaticResource ModernBtn}" Background="#388A34" Padding="12,0" Content="Mở Tab" Click="BtnOpenMesh_Click" Margin="0,0,6,0"/>
-                            <Button Style="{StaticResource ModernBtn}" Background="#205020" Padding="12,0" Content="Fit Primitives" Click="BtnFitPrimitives_Click"/>
-                        </StackPanel>
-                    </Grid>
+                <!-- 1. Cắt Laser & Kim loại tấm -->
+                <Border Style="{StaticResource CadCard}" Margin="0,0,0,8">
+                    <StackPanel>
+                        <Border Style="{StaticResource CadCardLabelBorder}">
+                            <TextBlock Style="{StaticResource CadCardLabelText}" Text="1. CẮT LASER &amp; KIM LOẠI TẤM"/>
+                        </Border>
+                        <TextBlock Text="Dọn nét · Trải phẳng DIN 6935 · Xếp phôi · Báo giá"
+                                   Foreground="#9EA9B9"
+                                   FontSize="11"
+                                   TextWrapping="Wrap"
+                                   Margin="0,0,0,7"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="6"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Button Grid.Column="0" Style="{StaticResource CadButtonBase}" Content="Mở Tab Laser" Click="BtnOpenLaser_Click"/>
+                            <Button Grid.Column="2" Style="{StaticResource CadButtonBase}" Content="LASER_CLEAN" Click="BtnCleanLaser_Click"/>
+                        </Grid>
+                    </StackPanel>
                 </Border>
 
-                <Border Style="{StaticResource CardStyle}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <StackPanel>
-                            <TextBlock Text="4. BỒN BỂ ÁP LỰC &amp; SILO" FontWeight="Bold" Foreground="#4EC9B0"/>
-                            <TextBlock Text="ASME VIII / TCVN 8366 • 3D Solid • 2D + Dim • BOM" Foreground="#CCCCCC" FontSize="11"/>
-                        </StackPanel>
-                        <StackPanel Grid.Column="1" Orientation="Horizontal">
-                            <Button Style="{StaticResource ModernBtn}" Background="#A15C03" Padding="12,0" Content="Mở Tab" Click="BtnOpenVessel_Click" Margin="0,0,6,0"/>
-                            <Button Style="{StaticResource ModernBtn}" Background="#5E3602" Padding="12,0" Content="VESSEL_GEN3D" Click="BtnGenVessel3D_Click"/>
-                        </StackPanel>
-                    </Grid>
+                <!-- 2. Mechanical CAD Toolkit -->
+                <Border Style="{StaticResource CadCard}" Margin="0,0,0,8">
+                    <StackPanel>
+                        <Border Style="{StaticResource CadCardLabelBorder}">
+                            <TextBlock Style="{StaticResource CadCardLabelText}" Text="2. MECHANICAL CAD TOOLKIT"/>
+                        </Border>
+                        <TextBlock Text="Lỗ · Bu lông · Mặt bích · Trục · Thép · Ống · BOM"
+                                   Foreground="#9EA9B9"
+                                   FontSize="11"
+                                   TextWrapping="Wrap"
+                                   Margin="0,0,0,7"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="6"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Button Grid.Column="0" Style="{StaticResource CadButtonBase}" Content="Mở Tab Cơ Khí" Click="BtnOpenMech_Click"/>
+                            <Button Grid.Column="2" Style="{StaticResource CadButtonBase}" Content="DWG Tree" Click="BtnOpenBrowser_Click"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- 3. Scan-to-CAD -->
+                <Border Style="{StaticResource CadCard}" Margin="0,0,0,8">
+                    <StackPanel>
+                        <Border Style="{StaticResource CadCardLabelBorder}">
+                            <TextBlock Style="{StaticResource CadCardLabelText}" Text="3. SCAN-TO-CAD (MESH → SOLID)"/>
+                        </Border>
+                        <TextBlock Text="STL / SubDMesh · Plane &amp; Cylinder Fit · Solid3d"
+                                   Foreground="#9EA9B9"
+                                   FontSize="11"
+                                   TextWrapping="Wrap"
+                                   Margin="0,0,0,7"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="6"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Button Grid.Column="0" Style="{StaticResource CadButtonBase}" Content="Mở Tab Scan 3D" Click="BtnOpenMesh_Click"/>
+                            <Button Grid.Column="2" Style="{StaticResource CadButtonBase}" Content="Fit Primitives" Click="BtnFitPrimitives_Click"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- 4. Bồn bể Áp lực & Silo -->
+                <Border Style="{StaticResource CadCard}">
+                    <StackPanel>
+                        <Border Style="{StaticResource CadCardLabelBorder}">
+                            <TextBlock Style="{StaticResource CadCardLabelText}" Text="4. BỒN BỂ ÁP LỰC &amp; SILO"/>
+                        </Border>
+                        <TextBlock Text="ASME VIII / TCVN 8366 · 3D Solid · 2D + Dim · BOM"
+                                   Foreground="#9EA9B9"
+                                   FontSize="11"
+                                   TextWrapping="Wrap"
+                                   Margin="0,0,0,7"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="6"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Button Grid.Column="0" Style="{StaticResource CadButtonBase}" Content="Mở Tab Bồn Bể" Click="BtnOpenVessel_Click"/>
+                            <Button Grid.Column="2" Style="{StaticResource CadButtonBase}" Content="VESSEL_GEN3D" Click="BtnGenVessel3D_Click"/>
+                        </Grid>
+                    </StackPanel>
                 </Border>
             </StackPanel>
+        </ScrollViewer>
 
-            <Border Grid.Row="3" Background="#222228" CornerRadius="8" Padding="10" BorderBrush="#33333F" BorderThickness="1">
-                <StackPanel>
-                    <TextBlock x:Name="TxtStatus" Text="Sẵn sàng!" Foreground="#9CDCFE" FontSize="11" Margin="0,0,0,8"/>
-                    <WrapPanel>
-                        <Button Style="{StaticResource ModernBtn}" Background="#2D2D30" Foreground="#00D7FF" Padding="10,0" Content="Project Browser" Click="BtnOpenBrowser_Click" Margin="0,0,6,6"/>
-                        <Button Style="{StaticResource ModernBtn}" Background="#2D2D30" Foreground="#00D7FF" Padding="10,0" Content="Làm mới Ribbon" Click="BtnRefreshRibbon_Click" Margin="0,0,6,6"/>
-                        <Button Style="{StaticResource ModernBtn}" Background="#2E7D32" Padding="10,0" Content="Tạo Shortcut Desktop" Click="BtnCreateDesktopShortcut_Click" Margin="0,0,0,6"/>
-                    </WrapPanel>
-                </StackPanel>
-            </Border>
-        </Grid>
-    </ScrollViewer>
+        <!-- Pinned Footer -->
+        <Border Grid.Row="1" Style="{StaticResource CadFooterBar}">
+            <StackPanel>
+                <TextBlock x:Name="TxtStatus"
+                           Style="{StaticResource CadCmdLine}"
+                           Text="Ready · Master CAD Suite 2025"
+                           Margin="0,0,0,6"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="6"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="6"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Button Grid.Column="0" Style="{StaticResource CadPrimaryBtn}" Content="Làm mới Ribbon" Click="BtnRefreshRibbon_Click"/>
+                    <Button Grid.Column="2" Style="{StaticResource CadButtonBase}" Content="DWG Tree" Click="BtnOpenBrowser_Click"/>
+                    <Button Grid.Column="4" Style="{StaticResource CadButtonBase}" Content="Shortcut" Click="BtnCreateDesktopShortcut_Click"/>
+                </Grid>
+            </StackPanel>
+        </Border>
+    </Grid>
 </UserControl>

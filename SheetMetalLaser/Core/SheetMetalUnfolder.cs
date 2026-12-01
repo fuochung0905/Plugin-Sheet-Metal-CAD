@@ -23,7 +23,12 @@ namespace SheetMetalLaser.Core
 
     public static class SheetMetalUnfolder
     {
-        public static UnfoldResult CalculateAndGenerateBlank(Database db, Transaction tr, BendParameter param, Point3d insertPoint)
+        public static UnfoldResult CalculateAndGenerateBlank(
+            Database db,
+            Transaction tr,
+            BendParameter param,
+            Point3d insertPoint,
+            bool bendUp = true)
         {
             var metrics = SheetMetalUnfoldCalculator.Calculate(param);
 
@@ -67,12 +72,13 @@ namespace SheetMetalLaser.Core
             };
             result.BendLineId = db.AppendToModelSpace(tr, bendLine);
 
+            string dirLabel = bendUp ? "BEND UP" : "BEND DOWN";
             var note = new MText
             {
-                Contents = $"BEND UP {param.BendAngleDeg:F0}° R={param.BendRadius:F1} (K={param.KFactor:F2})\\PBA={metrics.BendAllowance:F2}mm | Flat L={metrics.DevelopedLength:F2}mm",
+                Contents = $"{dirLabel} {param.BendAngleDeg:F0}° R={param.BendRadius:F1} (K={param.KFactor:F2})\\PBA={metrics.BendAllowance:F2}mm | Flat L={metrics.DevelopedLength:F2}mm",
                 Location = new Point3d(x0 + metrics.BendLineOffset + 5, y0 + (param.Width * 0.5), 0),
                 TextHeight = 3.5,
-                Color = Color.FromColorIndex(ColorMethod.ByAci, 2)
+                Color = Color.FromColorIndex(ColorMethod.ByAci, bendUp ? (short)2 : (short)6)
             };
             db.AppendToModelSpace(tr, note);
 

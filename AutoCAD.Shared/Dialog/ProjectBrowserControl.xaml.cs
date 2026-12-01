@@ -56,7 +56,7 @@ namespace AutoCAD.Shared.UI
 
             try
             {
-                var records = CadInteractionHelper.RunInTransaction((db, tr) =>
+                var records = CadInteractionHelper.ReadInTransaction((db, tr) =>
                     XRecordMetadataHelper.ScanModelSpaceMetadata(db, tr));
 
                 _allRows = (records ?? new List<TrackedEntityRecord>())

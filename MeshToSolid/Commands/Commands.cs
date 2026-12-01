@@ -14,7 +14,7 @@ namespace MeshToSolid
     {
         public static void RegisterUi()
         {
-            PaletteSetManager.RegisterTab("ScanToCad", "Scan-to-CAD (Mesh)", () => new MeshToSolidControl());
+            PaletteSetManager.RegisterTab("ScanToCad", "Scan 3D", () => new MeshToSolidControl());
         }
     }
 

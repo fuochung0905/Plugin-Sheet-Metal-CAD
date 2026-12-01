@@ -25,8 +25,7 @@ namespace AutoCAD.Shared.Utils
                     var doc = Application.DocumentManager.MdiActiveDocument;
                     if (doc != null)
                     {
-                        // Send command to AutoCAD execution engine
-                        doc.SendStringToExecute(cmd + " ", true, false, false);
+                        doc.SendStringToExecute("\x03\x03" + cmd + " ", true, false, false);
                     }
                 }
             }
