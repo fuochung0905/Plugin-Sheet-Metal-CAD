@@ -164,6 +164,17 @@ namespace AutoCAD.Shared.Events
             var summary = Queue.Drain(e.GlobalCommandName);
             if (summary.HasChanges)
             {
+                try
+                {
+                    var marked = PartDirtyTracker.Process(_activeDoc, summary);
+                    if (marked > 0)
+                        _activeDoc?.Editor.WriteMessage($"\n[MasterCAD] {marked} cấu kiện con cần cập nhật (IsDirty) do cấu kiện cha thay đổi. Dùng EDIT_PART_PARAMS để xem.");
+                }
+                catch
+                {
+                   
+                }
+
                 ModelChanged?.Invoke(null, summary);
             }
         }

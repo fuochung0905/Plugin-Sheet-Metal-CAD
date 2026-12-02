@@ -11,6 +11,9 @@ namespace AutoCAD.Shared.Events
         public int ModifiedCount { get; init; }
         public int ErasedCount { get; init; }
         public bool HasChanges => AppendedCount > 0 || ModifiedCount > 0 || ErasedCount > 0;
+        public IReadOnlyCollection<long> AppendedHandles { get; init; } = Array.Empty<long>();
+        public IReadOnlyCollection<long> ModifiedHandles { get; init; } = Array.Empty<long>();
+        public IReadOnlyCollection<long> ErasedHandles { get; init; } = Array.Empty<long>();
     }
 
     /// <summary>
@@ -79,12 +82,19 @@ namespace AutoCAD.Shared.Events
 
         public FlushSummary Drain(string commandName)
         {
+            var modifiedOnly = new HashSet<long>(_modifiedHandles);
+            modifiedOnly.ExceptWith(_appendedHandles);
+            modifiedOnly.ExceptWith(_erasedHandles);
+
             var summary = new FlushSummary
             {
                 CommandName = commandName,
                 AppendedCount = _appendedHandles.Count,
                 ModifiedCount = _modifiedHandles.Count,
-                ErasedCount = _erasedHandles.Count
+                ErasedCount = _erasedHandles.Count,
+                AppendedHandles = new List<long>(_appendedHandles),
+                ModifiedHandles = new List<long>(modifiedOnly),
+                ErasedHandles = new List<long>(_erasedHandles)
             };
             Clear();
             return summary;

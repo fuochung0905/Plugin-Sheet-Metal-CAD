@@ -11,13 +11,17 @@ namespace AutoCAD.Shared.Utils
     /// <summary>Tạo shortcut Desktop khởi chạy đúng phiên bản AutoCAD và script LoadAllPlugins.</summary>
     public static class DesktopShortcutHelper
     {
+#if ACAD2024
+        private const string AcadVersion = "2024";
+#elif ACAD2025
+        private const string AcadVersion = "2025";
+#else
+        private const string AcadVersion = "2026";
+#endif
+
         public static string CreateDesktopShortcut()
         {
-#if ACAD2025
-            const string acadVersion = "2025";
-#else
-            const string acadVersion = "2026";
-#endif
+            const string acadVersion = AcadVersion;
             string desktop = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
             string shortcutPath = Path.Combine(desktop, $"AutoCAD {acadVersion} - Master CAD Suite.lnk");
             string acadPath = ResolveAcadExePath(acadVersion);
@@ -48,15 +52,16 @@ namespace AutoCAD.Shared.Utils
         /// </summary>
         public static void EnsureTrustedPaths(string? solutionDir = null)
         {
-            solutionDir ??= ResolveSolutionDir("LoadAllPlugins_2025.scr");
+            solutionDir ??= ResolveSolutionDir($"LoadAllPlugins_{AcadVersion}.scr");
             string[] desired =
             {
                 Path.Combine(solutionDir, "..."),
-                Path.Combine(solutionDir, @"MasterCAD\bin\x64\Acad2025_Debug"),
+                Path.Combine(solutionDir, $@"MasterCAD\bin\x64\Acad{AcadVersion}_Debug"),
                 Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) ?? string.Empty
             };
 
-            string[] acadRoots = { @"Software\Autodesk\AutoCAD\R25.0", @"Software\Autodesk\AutoCAD\R26.0" };
+            // R25.0 = AutoCAD 2025, R25.1 = AutoCAD 2026, R26.0 = AutoCAD 2027
+            string[] acadRoots = { @"Software\Autodesk\AutoCAD\R25.0", @"Software\Autodesk\AutoCAD\R25.1", @"Software\Autodesk\AutoCAD\R26.0" };
             foreach (string rootPath in acadRoots)
             {
                 using RegistryKey? root = Registry.CurrentUser.OpenSubKey(rootPath, writable: false);
@@ -124,7 +129,8 @@ namespace AutoCAD.Shared.Utils
                 dir = Directory.GetParent(dir)?.FullName;
             }
 
-            return @"D:\Admin\Projects\AutoCAD\Plugin-Sheet-Metal-CAD";
+            // Không tìm thấy solution (chạy từ bundle): dùng thư mục chứa DLL.
+            return Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) ?? AppContext.BaseDirectory;
         }
     }
 }

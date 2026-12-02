@@ -1,6 +1,6 @@
 # Plugin-Sheet-Metal-CAD
 
-Bộ plugin AutoCAD 2025 (.NET 8 / C#): AI Sheet Metal, Mechanical CAD Toolkit, Scan-to-CAD, Pressure Vessel.
+Bộ plugin AutoCAD 2025/2026 (.NET 8 / C#): AI Sheet Metal, Mechanical CAD Toolkit, Scan-to-CAD, Pressure Vessel.
 Chi tiết Ribbon và danh sách lệnh: [docs/Plugins-Overview.md](docs/Plugins-Overview.md).
 
 ## Cấu trúc thư mục
@@ -10,10 +10,10 @@ Tổ chức theo mẫu repo `newcad`: solution ở gốc, mỗi project một th
 ```
 Plugin-Sheet-Metal-CAD\                 # Gốc repo = thư mục solution (giống newcad)
 ├── AutoCADPlugins2025.sln / .slnx      # Solution: 7 project ngang hàng + "Solution Items"
-├── Directory.Build.props               # Thuộc tính chung: net8.0-windows, x64, reference AutoCAD 2025
+├── Directory.Build.props               # Thuộc tính chung: net8.0-windows, x64, reference AutoCAD theo cấu hình
 ├── Directory.Build.targets             # Target chung: sinh Load<Project>.scr, tạo shortcut Desktop
 ├── LoadAllPlugins_<2025|2026>.scr     # Sinh khi build MasterCAD: NETLOAD MasterCAD.dll theo cấu hình
-├── CreateDesktopShortcut.ps1 / .bat    # Tạo shortcut AutoCAD 2025 nạp sẵn plugin
+├── CreateDesktopShortcut.ps1 / .bat    # Tạo shortcut AutoCAD <năm> nạp sẵn plugin (-AcadVersion)
 ├── .gitignore
 ├── MasterCAD\                          # Startup Project + điểm init duy nhất (như NewCad): ExtensionApplications\ nạp plugin, Ribbon, Palette
 ├── docs\                               # Tài liệu (Plugins-Overview.md: mô tả Ribbon & lệnh)
@@ -43,3 +43,6 @@ Plugin-Sheet-Metal-CAD\                 # Gốc repo = thư mục solution (gi�
 1. Mở `AutoCADPlugins2025.sln` (VS 2022, x64, Release).
 2. Chọn cấu hình `Acad2025_Debug|Release` hoặc `Acad2026_Debug|Release`, Startup Project = MasterCAD.
 3. Chọn profile chạy `AutoCAD 2025`/`AutoCAD 2026` khớp cấu hình rồi F5 (script nạp: `LoadAllPlugins_<năm>.scr`).
+
+> Lưu ý phiên bản: AutoCAD 2025 = R25.0 (`net8.0-windows`); AutoCAD 2026 = R25.1, bản đã cập nhật
+> build trên .NET 10 (`net10.0-windows`, cần .NET 10 SDK). Registry/bundle của 2026 dùng R25.1.

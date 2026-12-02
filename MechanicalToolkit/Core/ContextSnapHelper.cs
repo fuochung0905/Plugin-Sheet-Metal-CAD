@@ -25,7 +25,13 @@ namespace MechanicalToolkit.Core
             return found ? meta : null;
         }
 
-        public static void AttachMeta(
+        /// <summary>
+        /// Ghi metadata cho một entity vừa sinh.
+        /// - <paramref name="parentMeta"/>: cấu kiện cha (kế thừa ParentId/AssemblyId/RootAssemblyId).
+        /// - <paramref name="parentId"/>: chỉ PartId cha (lệnh cũ) — AssemblyId sẽ được suy ra khi quét cây.
+        /// - <paramref name="assemblyId"/>: mã cụm do lệnh tự sinh (vd FrameId) khi cấu kiện mở cụm mới.
+        /// </summary>
+        public static MechanicalPartMeta? AttachMeta(
             Database db,
             Transaction tr,
             ObjectId id,
@@ -37,28 +43,36 @@ namespace MechanicalToolkit.Core
             double lengthMm = 0.0,
             double diameterMm = 0.0,
             double sectionSizeMm = 0.0,
-            string parentId = "")
+            string parentId = "",
+            MechanicalPartMeta? parentMeta = null,
+            string? assemblyId = null,
+            string? role = null,
+            string? standard = null,
+            double cutLengthMm = 0.0,
+            double stationMm = 0.0,
+            int qty = 1)
         {
-            if (id.IsNull || id.IsErased) return;
+            if (id.IsNull || id.IsErased) return null;
             var dir = axisDir.Length > 1e-6 ? axisDir.GetNormal() : Vector3d.XAxis;
 
-            MechanicalMetadataService.WritePartMeta(db, tr, id, new MechanicalPartMeta
-            {
-                PartId = Guid.NewGuid().ToString("N"),
-                Category = category,
-                Spec = spec,
-                Material = material,
-                ParentId = parentId,
-                LengthMm = lengthMm,
-                DiameterMm = diameterMm,
-                SectionSizeMm = sectionSizeMm,
-                AxisOriginX = axisOrigin.X,
-                AxisOriginY = axisOrigin.Y,
-                AxisOriginZ = axisOrigin.Z,
-                AxisDirX = dir.X,
-                AxisDirY = dir.Y,
-                AxisDirZ = dir.Z
-            });
+            var meta = MechanicalMetadataService.CreateMeta(category, spec, material, parentMeta, assemblyId, role: role, standard: standard);
+            if (parentMeta == null && !string.IsNullOrEmpty(parentId)) meta.ParentId = parentId;
+
+            meta.LengthMm = lengthMm;
+            meta.DiameterMm = diameterMm;
+            meta.SectionSizeMm = sectionSizeMm;
+            meta.CutLengthMm = cutLengthMm;
+            meta.StationMm = stationMm;
+            meta.Qty = qty <= 0 ? 1 : qty;
+            meta.AxisOriginX = axisOrigin.X;
+            meta.AxisOriginY = axisOrigin.Y;
+            meta.AxisOriginZ = axisOrigin.Z;
+            meta.AxisDirX = dir.X;
+            meta.AxisDirY = dir.Y;
+            meta.AxisDirZ = dir.Z;
+
+            MechanicalMetadataService.WritePartMeta(db, tr, id, meta);
+            return meta;
         }
 
         public static void AttachMetaToList(
@@ -73,11 +87,16 @@ namespace MechanicalToolkit.Core
             double lengthMm = 0.0,
             double diameterMm = 0.0,
             double sectionSizeMm = 0.0,
-            string parentId = "")
+            string parentId = "",
+            MechanicalPartMeta? parentMeta = null,
+            string? assemblyId = null,
+            string? role = null,
+            string? standard = null)
         {
             foreach (var id in ids)
             {
-                AttachMeta(db, tr, id, category, spec, material, axisOrigin, axisDir, lengthMm, diameterMm, sectionSizeMm, parentId);
+                AttachMeta(db, tr, id, category, spec, material, axisOrigin, axisDir, lengthMm, diameterMm, sectionSizeMm,
+                    parentId, parentMeta, assemblyId, role, standard);
             }
         }
 

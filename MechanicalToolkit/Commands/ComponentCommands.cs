@@ -220,7 +220,7 @@ namespace MechanicalToolkit
                     Is3D = is3d
                 }, pt);
                 ContextSnapHelper.AttachMeta(db, tr, id, "FrameMember", spec, "Thép CT3 / SS400",
-                    pt, Vector3d.ZAxis, len, 0, Math.Max(w, h), meta?.PartId ?? "");
+                    pt, Vector3d.ZAxis, len, 0, Math.Max(w, h), "", parentMeta: meta);
                 return $"Đã tạo thép hộp {spec} L={len:F0}mm.";
             }, new[] { "STEEL_GUSSET", "MECH_PLATE", "MECH_CASTER", "MECH_FOOT" }, TargetZAnchor.Top);
         }
@@ -337,7 +337,7 @@ namespace MechanicalToolkit
                 }, pt);
                 double secSize = series switch { AluminumProfileSeries.Profile2020 => 20, AluminumProfileSeries.Profile3030 => 30, AluminumProfileSeries.Profile4080 => 40, _ => 40 };
                 ContextSnapHelper.AttachMeta(db, tr, id, "FrameMember", dlg.GetString("series"), "Nhôm 6063-T5",
-                    pt, ContextSnapHelper.AxisEnumToVector(axis), len, 0, secSize, meta?.PartId ?? "");
+                    pt, ContextSnapHelper.AxisEnumToVector(axis), len, 0, secSize, "", parentMeta: meta);
                 return $"Đã tạo thanh nhôm {series} L={len:F0}mm.";
             }, new[] { "STEEL_GUSSET", "MECH_PLATE", "MECH_CASTER", "MECH_FOOT" }, TargetZAnchor.Top);
         }
@@ -363,7 +363,7 @@ namespace MechanicalToolkit
             {
                 var id = MachineGuardEngine.GenerateAluCornerBracket(db, tr, size, pt);
                 ContextSnapHelper.AttachMeta(db, tr, id, "FrameAccessory", $"Ke góc {size:F0}x{size:F0}", "Nhôm đúc",
-                    pt, Vector3d.ZAxis, size, 0, size, meta?.PartId ?? "");
+                    pt, Vector3d.ZAxis, size, 0, size, "", parentMeta: meta);
                 return $"Đã tạo ke góc nhôm {size:F0}x{size:F0}mm.";
             }, new[] { "MECH_FRAME" });
         }
@@ -389,7 +389,7 @@ namespace MechanicalToolkit
             {
                 var id = MachineGuardEngine.GenerateTNutBolt(db, tr, dia, pt);
                 ContextSnapHelper.AttachMeta(db, tr, id, "Fastener", $"T-Nut M{dia:F0}", "Thép mạ niken / Inox",
-                    pt, Vector3d.ZAxis, 0, dia, 0, meta?.PartId ?? "");
+                    pt, Vector3d.ZAxis, 0, dia, 0, "", parentMeta: meta);
                 return $"Đã tạo cụm T-Nut + Bulong M{dia:F0}.";
             }, new[] { "MECH_FRAME", "MECH_FASTENER" });
         }
@@ -415,7 +415,7 @@ namespace MechanicalToolkit
             {
                 var id = MachineGuardEngine.GenerateAluEndCap(db, tr, size, pt);
                 ContextSnapHelper.AttachMeta(db, tr, id, "FrameAccessory", $"Nắp bít {size:F0}x{size:F0}", "Nhựa ABS",
-                    pt, Vector3d.ZAxis, 0, 0, size, meta?.PartId ?? "");
+                    pt, Vector3d.ZAxis, 0, 0, size, "", parentMeta: meta);
                 return $"Đã tạo nắp bít đầu nhôm {size:F0}x{size:F0}mm.";
             }, new[] { "MECH_FRAME" });
         }
@@ -484,7 +484,7 @@ namespace MechanicalToolkit
             {
                 var id = MachineGuardEngine.GenerateSupportBracket(db, tr, l, h, w, pt);
                 ContextSnapHelper.AttachMeta(db, tr, id, "Bracket", $"Giá đỡ {l:F0}x{w:F0}x{h:F0}", "Thép SS400",
-                    pt, Vector3d.ZAxis, l, w, 0, meta?.PartId ?? "");
+                    pt, Vector3d.ZAxis, l, w, 0, "", parentMeta: meta);
                 return $"Đã tạo giá đỡ L-Bracket {l:F0}x{w:F0}x{h:F0}mm.";
             }, new[] { "MECH_FRAME", "MECH_FOOT", "STEEL_STRUCTURAL", "STEEL_GUSSET", "MECH_PLATE" });
         }
@@ -520,7 +520,7 @@ namespace MechanicalToolkit
                 var placePt = bySel ? new Point3d(pt.X, pt.Y, pt.Z - footTotalH) : pt;
                 var id = MachineFrameEngine.GenerateMachineFoot(db, tr, p, placePt);
                 ContextSnapHelper.AttachMeta(db, tr, id, "FrameFoot", $"Chân đế D{p.PadDiameter:F0} M{p.StemDiameter:F0}", "Thép mạ Cr / Cao su",
-                    placePt, Vector3d.ZAxis, p.StemLength, p.PadDiameter, 0, meta?.PartId ?? "");
+                    placePt, Vector3d.ZAxis, p.StemLength, p.PadDiameter, 0, "", parentMeta: meta);
                 return $"Đã tạo chân máy tăng chỉnh D{p.PadDiameter:F0} M{p.StemDiameter:F0}.";
             }, new[] { "MECH_FRAME", "STEEL_STRUCTURAL", "STEEL_GUSSET", "MECH_PLATE" }, TargetZAnchor.Bottom);
             ZoomFitView(p.Is3D);
@@ -550,7 +550,7 @@ namespace MechanicalToolkit
                 var placePt = bySel ? new Point3d(pt.X, pt.Y, pt.Z - casterTotalH) : pt;
                 var id = MachineGuardEngine.GenerateCasterWheel(db, tr, dia, w, placePt);
                 ContextSnapHelper.AttachMeta(db, tr, id, "FrameFoot", $"Bánh xe D{dia:F0}x{w:F0}", "PU / Thép",
-                    placePt, Vector3d.ZAxis, dia, dia, 0, meta?.PartId ?? "");
+                    placePt, Vector3d.ZAxis, dia, dia, 0, "", parentMeta: meta);
                 return $"Đã tạo bánh xe chịu tải D{dia:F0}x{w:F0}mm.";
             }, new[] { "MECH_FRAME", "STEEL_STRUCTURAL", "STEEL_GUSSET", "MECH_PLATE" }, TargetZAnchor.Bottom);
             ZoomFitView(true);
@@ -680,7 +680,7 @@ namespace MechanicalToolkit
             {
                 var id = TransmissionEngine.GenerateSpurGear(db, tr, p, pt);
                 ContextSnapHelper.AttachMeta(db, tr, id, "Gear", $"m{p.Module:F1} Z{p.TeethCount} d{p.BoreDiameter:F0}", "Thép 45# tôi cao tần",
-                    pt, Vector3d.ZAxis, p.Thickness, p.BoreDiameter, 0, meta?.PartId ?? "");
+                    pt, Vector3d.ZAxis, p.Thickness, p.BoreDiameter, 0, "", parentMeta: meta);
                 return $"Đã tạo bánh răng trụ m={p.Module:F1} Z={p.TeethCount} (d={p.BoreDiameter:F0}mm).";
             });
         }
@@ -722,7 +722,7 @@ namespace MechanicalToolkit
             {
                 var ids = TransmissionEngine.GeneratePulleyAndBelt(db, tr, p, pt);
                 ContextSnapHelper.AttachMetaToList(db, tr, ids, "Pulley", $"D{p.Diameter1:F0}/D{p.Diameter2:F0} d{p.BoreDiameter:F0}", "Nhôm / Gang đúc",
-                    pt, Vector3d.ZAxis, p.Width, p.BoreDiameter, 0, meta?.PartId ?? "");
+                    pt, Vector3d.ZAxis, p.Width, p.BoreDiameter, 0, "", parentMeta: meta);
                 return $"Đã tạo Puly D{p.Diameter1:F0}/D{p.Diameter2:F0}.";
             });
         }
@@ -767,7 +767,7 @@ namespace MechanicalToolkit
             {
                 var id = TransmissionEngine.GenerateSprocket(db, tr, p, pt);
                 ContextSnapHelper.AttachMeta(db, tr, id, "Sprocket", $"P{p.Pitch:F1} Z{p.TeethCount} d{p.BoreDiameter:F0}", "Thép C45",
-                    pt, Vector3d.ZAxis, p.Thickness, p.BoreDiameter, 0, meta?.PartId ?? "");
+                    pt, Vector3d.ZAxis, p.Thickness, p.BoreDiameter, 0, "", parentMeta: meta);
                 return $"Đã tạo đĩa xích P={p.Pitch:F2}mm Z={p.TeethCount}.";
             });
         }
@@ -803,7 +803,7 @@ namespace MechanicalToolkit
             {
                 var id = TransmissionEngine.GenerateCoupling(db, tr, p, pt);
                 ContextSnapHelper.AttachMeta(db, tr, id, "Coupling", $"D{p.OuterDiameter:F0}x{p.Length:F0} d{p.BoreDiameter:F0}", "Hợp kim nhôm / Gang",
-                    pt, Vector3d.XAxis, p.Length, p.BoreDiameter, 0, meta?.PartId ?? "");
+                    pt, Vector3d.XAxis, p.Length, p.BoreDiameter, 0, "", parentMeta: meta);
                 return $"Đã tạo khớp nối D{p.OuterDiameter:F0}x{p.Length:F0} d={p.BoreDiameter:F0}.";
             });
         }
@@ -980,7 +980,7 @@ namespace MechanicalToolkit
             {
                 var id = LinearMotionEngine.GenerateBearing(db, tr, p, pt);
                 ContextSnapHelper.AttachMeta(db, tr, id, "Bearing", p.Designation, "Thép ổ lăn SUJ2 / Gang",
-                    pt, Vector3d.YAxis, p.Width, p.BoreDiameter, 0, meta?.PartId ?? "");
+                    pt, Vector3d.YAxis, p.Width, p.BoreDiameter, 0, "", parentMeta: meta);
                 return $"Đã tạo {p.Designation} d={p.BoreDiameter:F0}mm.";
             });
         }
@@ -1212,7 +1212,7 @@ namespace MechanicalToolkit
             {
                 var id = FastenerExtraEngine.GenerateCirclip(db, tr, p, pt);
                 ContextSnapHelper.AttachMeta(db, tr, id, "Fastener", $"Phe {(p.IsInternal ? "DIN472" : "DIN471")} D{p.NominalDiameter:F0}", "Thép đàn hồi 65Mn",
-                    pt, Vector3d.XAxis, p.Thickness, p.NominalDiameter, 0, meta?.PartId ?? "");
+                    pt, Vector3d.XAxis, p.Thickness, p.NominalDiameter, 0, "", parentMeta: meta);
                 return $"Đã tạo vòng phe D{p.NominalDiameter:F0}.";
             });
         }
@@ -1262,7 +1262,7 @@ namespace MechanicalToolkit
                     ? $"Chốt D{p.WidthOrDiameter:F0}x{p.Length:F0}"
                     : $"Then {p.WidthOrDiameter:F0}x{p.Height:F0}x{p.Length:F0}";
                 ContextSnapHelper.AttachMeta(db, tr, id, "Fastener", specStr, "Thép C45",
-                    pt, Vector3d.XAxis, p.Length, p.WidthOrDiameter, 0, meta?.PartId ?? "");
+                    pt, Vector3d.XAxis, p.Length, p.WidthOrDiameter, 0, "", parentMeta: meta);
                 return $"Đã tạo {specStr}.";
             });
         }

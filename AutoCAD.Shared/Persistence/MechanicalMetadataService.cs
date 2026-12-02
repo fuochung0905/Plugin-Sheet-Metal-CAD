@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Text.Json;
+using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Geometry;
 using Cad.Contracts.Common;
+using Cad.Geometry.Mechanical;
 
 namespace AutoCAD.Shared.Persistence
 {
@@ -14,10 +16,6 @@ namespace AutoCAD.Shared.Persistence
         public MechanicalPartMeta Meta { get; init; } = new();
     }
 
-    /// <summary>
-    /// Shared Xrecord metadata service for Context-Aware Mechanical Workflow:
-    /// stores PartId, Category, Spec, Material, ParentId, AxisOrigin & AxisDir in ExtensionDictionary.
-    /// </summary>
     public static class MechanicalMetadataService
     {
         public const string MechMetaKey = "MASTER_CAD_MECH_META";
@@ -29,16 +27,18 @@ namespace AutoCAD.Shared.Persistence
 
         public static void WritePartMeta(Database db, Transaction tr, ObjectId entityId, MechanicalPartMeta meta)
         {
-            if (entityId.IsNull || entityId.IsErased) return;
-            if (tr.GetObject(entityId, OpenMode.ForWrite) is not Entity ent) return;
+            if (entityId.IsNull || entityId.IsErased || meta == null) return;
+            if (tr.GetObject(entityId, OpenMode.ForRead) is not Entity ent) return;
 
-            if (string.IsNullOrWhiteSpace(meta.PartId))
-                meta.PartId = Guid.NewGuid().ToString("N");
+            NormalizeBeforeWrite(meta);
 
             if (ent.ExtensionDictionary.IsNull)
+            {
+                ent.UpgradeOpen();
                 ent.CreateExtensionDictionary();
+            }
 
-            var extDict = (DBDictionary)tr.GetObject(ent.ExtensionDictionary, OpenMode.ForWrite);
+            var extDict = (DBDictionary)tr.GetObject(ent.ExtensionDictionary, OpenMode.ForRead);
             string json = JsonSerializer.Serialize(meta, JsonOptions);
 
             if (extDict.Contains(MechMetaKey))
@@ -48,12 +48,80 @@ namespace AutoCAD.Shared.Persistence
             }
             else
             {
+                extDict.UpgradeOpen();
                 var xrec = new Xrecord
                 {
                     Data = new ResultBuffer(new TypedValue((int)DxfCode.Text, json))
                 };
                 extDict.SetAt(MechMetaKey, xrec);
                 tr.AddNewlyCreatedDBObject(xrec, true);
+            }
+        }
+
+        /// <summary>Đọc - sửa - ghi metadata trong một bước. Trả về false nếu entity chưa có metadata.</summary>
+        public static bool UpdatePartMeta(Database db, Transaction tr, ObjectId entityId, Action<MechanicalPartMeta> mutate)
+        {
+            if (!TryReadPartMeta(tr, entityId, out var meta) || meta == null) return false;
+            mutate(meta);
+            WritePartMeta(db, tr, entityId, meta);
+            return true;
+        }
+        public static MechanicalPartMeta CreateMeta(
+            string category,
+            string spec,
+            string material,
+            MechanicalPartMeta? parent = null,
+            string? ownAssemblyId = null,
+            string? module = null,
+            string? role = null,
+            string? standard = null)
+        {
+            var meta = new MechanicalPartMeta
+            {
+                Category = category ?? string.Empty,
+                Spec = spec ?? string.Empty,
+                Material = string.IsNullOrWhiteSpace(material) ? "Tiêu chuẩn" : material,
+                Module = module ?? string.Empty,
+                Role = role ?? string.Empty,
+                Standard = standard ?? string.Empty
+            };
+            PartHierarchy.Inherit(meta, parent, ownAssemblyId);
+            return meta;
+        }
+
+        private static void NormalizeBeforeWrite(MechanicalPartMeta meta)
+        {
+            if (string.IsNullOrWhiteSpace(meta.PartId))
+                meta.PartId = Guid.NewGuid().ToString("N");
+            if (string.IsNullOrEmpty(meta.Module))
+                meta.Module = MechModule.FromCategory(meta.Category);
+            if (string.IsNullOrEmpty(meta.Role))
+                meta.Role = PartRole.FromCategory(meta.Category);
+            if (string.IsNullOrEmpty(meta.CommandName))
+                meta.CommandName = TryGetActiveCommandName();
+            if (meta.DensityKgM3 <= 0)
+            {
+                var mat = MechanicalStandardsCatalog.FindMaterial(meta.Material);
+                if (mat != null) meta.DensityKgM3 = mat.DensityKgM3;
+            }
+            if (meta.Qty <= 0) meta.Qty = 1;
+            if (string.IsNullOrEmpty(meta.RootAssemblyId) && !string.IsNullOrEmpty(meta.AssemblyId))
+                meta.RootAssemblyId = meta.AssemblyId;
+            meta.SchemaVersion = Math.Max(meta.SchemaVersion, 2);
+            meta.ModifiedUtc = DateTime.UtcNow;
+        }
+
+        private static string TryGetActiveCommandName()
+        {
+            try
+            {
+                string cmds = Application.DocumentManager.MdiActiveDocument?.CommandInProgress ?? string.Empty;
+                int idx = cmds.IndexOfAny(new[] { '\'', ' ' });
+                return (idx > 0 ? cmds.Substring(0, idx) : cmds).Trim();
+            }
+            catch
+            {
+                return string.Empty;
             }
         }
 
@@ -83,14 +151,37 @@ namespace AutoCAD.Shared.Persistence
                     }
                 }
             }
-
-            // Fallback: infer basic MechanicalPartMeta from legacy CadEntityMetadata
             if (XRecordMetadataHelper.TryReadMetadata(tr, entityId, out var legacy) && legacy != null)
             {
                 meta = InferFromLegacy(legacy, ent);
                 return true;
             }
 
+            return false;
+        }
+
+        public static bool TryReadPartMetaIncludingErased(Transaction tr, ObjectId entityId, out MechanicalPartMeta? meta)
+        {
+            meta = null;
+            if (entityId.IsNull) return false;
+            if (!entityId.IsErased) return TryReadPartMeta(tr, entityId, out meta);
+            try
+            {
+                if (tr.GetObject(entityId, OpenMode.ForRead, true) is not Entity ent || ent.ExtensionDictionary.IsNull) return false;
+                if (tr.GetObject(ent.ExtensionDictionary, OpenMode.ForRead, true) is not DBDictionary extDict) return false;
+                if (!extDict.Contains(MechMetaKey)) return false;
+                if (tr.GetObject(extDict.GetAt(MechMetaKey), OpenMode.ForRead, true) is not Xrecord xrec || xrec.Data == null) return false;
+                foreach (TypedValue tv in xrec.Data)
+                {
+                    if (tv.TypeCode == (int)DxfCode.Text && tv.Value is string json && !string.IsNullOrWhiteSpace(json))
+                    {
+                        meta = JsonSerializer.Deserialize<MechanicalPartMeta>(json, JsonOptions);
+                        return meta != null;
+                    }
+                }
+            }
+            catch
+            }
             return false;
         }
 

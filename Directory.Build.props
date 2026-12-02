@@ -2,7 +2,7 @@
   <!--
     Cấu hình build (giống newcad: mỗi host CAD một cặp Debug/Release):
       Acad2025_Debug / Acad2025_Release  -> AutoCAD 2025, net8.0-windows
-      Acad2026_Debug / Acad2026_Release  -> AutoCAD 2026, net10.0-windows
+      Acad2026_Debug / Acad2026_Release  -> AutoCAD 2026 (R25.1), net10.0-windows
     Output: <Project>\bin\x64\<Configuration>\
   -->
   <PropertyGroup>
@@ -10,10 +10,11 @@
       Hỗ trợ đa phiên bản AutoCAD:
         Acad2024_Debug / Acad2024_Release -> AutoCAD 2021-2024 (R24.x), net48
         Acad2025_Debug / Acad2025_Release -> AutoCAD 2025 (R25.0), net8.0-windows
-        Acad2026_Debug / Acad2026_Release -> AutoCAD 2026 (R26.0), net10.0-windows
+        Acad2026_Debug / Acad2026_Release -> AutoCAD 2026 (R25.1), net10.0-windows
+        (Bản AutoCAD 2026 đã cập nhật: acmgd/acdbmgd 25.1 build trên .NET 10 -> plugin phải target net10.0-windows)
     -->
     <Configurations>Acad2024_Debug;Acad2024_Release;Acad2025_Debug;Acad2025_Release;Acad2026_Debug;Acad2026_Release</Configurations>
-    <Configuration Condition="'$(Configuration)' == ''">Acad2025_Debug</Configuration>
+    <Configuration Condition="'$(Configuration)' == ''">Acad2026_Debug</Configuration>
 
     <AcadVersion Condition="'$(AcadVersion)' == '' and $(Configuration.StartsWith('Acad2024'))">2024</AcadVersion>
     <AcadVersion Condition="'$(AcadVersion)' == '' and $(Configuration.StartsWith('Acad2025'))">2025</AcadVersion>
@@ -24,6 +25,7 @@
     <TargetFramework Condition="'$(AcadVersion)' == '2024'">net48</TargetFramework>
     <TargetFramework Condition="'$(AcadVersion)' == '2025'">net8.0-windows</TargetFramework>
     <TargetFramework Condition="'$(AcadVersion)' != '2024' and '$(AcadVersion)' != '2025'">net10.0-windows</TargetFramework>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
     <Platforms>x64</Platforms>
     <PlatformTarget>x64</PlatformTarget>
     <LangVersion>latest</LangVersion>

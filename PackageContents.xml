@@ -30,9 +30,9 @@
                     LoadOnAutoCADStartup="True" />
   </Components>
 
-  <!-- AutoCAD 2026 (R26.0, .NET 10) -->
+  <!-- AutoCAD 2026 (R25.1, .NET 10 - bản cập nhật) -->
   <Components Description="AutoCAD 2026 (.NET 10)">
-    <RuntimeRequirements OS="Win64" Platform="AutoCAD*" SeriesMin="R26.0" SeriesMax="R26.0" />
+    <RuntimeRequirements OS="Win64" Platform="AutoCAD*" SeriesMin="R25.1" SeriesMax="R25.1" />
     <ComponentEntry AppName="MasterCAD"
                     Version="1.0.0"
                     ModuleName="./Contents/2026/MasterCAD.dll"

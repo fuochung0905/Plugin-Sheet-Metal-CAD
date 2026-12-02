@@ -94,7 +94,7 @@ namespace MechanicalToolkit
                     {
                         var id = HoleGenerator.GenerateHole(doc.Database, tr, p, pt);
                         ContextSnapHelper.AttachMeta(doc.Database, tr, id, "Hole", $"{p.Type} d={p.Diameter:F0}", "Gia công lỗ",
-                            pt, Autodesk.AutoCAD.Geometry.Vector3d.ZAxis, p.Depth, p.Diameter, 0, targetMeta?.PartId ?? parentMeta?.PartId ?? "");
+                            pt, Autodesk.AutoCAD.Geometry.Vector3d.ZAxis, p.Depth, p.Diameter, 0, "", parentMeta: targetMeta ?? parentMeta);
                     }
                     tr.Commit();
                     ed.WriteMessage($"\n[HOLE_GEN] Đã tạo {targets.Count} lỗ {p.Type} d={p.Diameter}mm.");
@@ -110,7 +110,7 @@ namespace MechanicalToolkit
                 {
                     var id = HoleGenerator.GenerateHole(doc.Database, tr, p, ptPrompt.Value);
                     ContextSnapHelper.AttachMeta(doc.Database, tr, id, "Hole", $"{p.Type} d={p.Diameter:F0}", "Gia công lỗ",
-                        ptPrompt.Value, Autodesk.AutoCAD.Geometry.Vector3d.ZAxis, p.Depth, p.Diameter, 0, parentMeta?.PartId ?? "");
+                        ptPrompt.Value, Autodesk.AutoCAD.Geometry.Vector3d.ZAxis, p.Depth, p.Diameter, 0, "", parentMeta: parentMeta);
                     tr.Commit();
                     ed.WriteMessage($"\n[HOLE_GEN] Đã tạo lỗ {p.Type} d={p.Diameter}mm.");
                 }
@@ -184,7 +184,7 @@ namespace MechanicalToolkit
                     {
                         var id = FastenerGenerator.GenerateBoltAssembly(doc.Database, tr, p, pt);
                         ContextSnapHelper.AttachMeta(doc.Database, tr, id, "Fastener", $"{sz}x{p.Length:F0}", "Thép 8.8 / Inox 304",
-                            pt, Autodesk.AutoCAD.Geometry.Vector3d.ZAxis, p.Length, p.NominalDiameter, 0, targetMeta?.PartId ?? parentMeta?.PartId ?? "");
+                            pt, Autodesk.AutoCAD.Geometry.Vector3d.ZAxis, p.Length, p.NominalDiameter, 0, "", parentMeta: targetMeta ?? parentMeta);
                     }
                     tr.Commit();
                     ed.WriteMessage($"\n[BOLT_GEN] Đã chèn {targets.Count} cụm bu lông {sz}x{p.Length:F0}mm.");
@@ -200,7 +200,7 @@ namespace MechanicalToolkit
                 {
                     var id = FastenerGenerator.GenerateBoltAssembly(doc.Database, tr, p, ptPrompt.Value);
                     ContextSnapHelper.AttachMeta(doc.Database, tr, id, "Fastener", $"{sz}x{p.Length:F0}", "Thép 8.8 / Inox 304",
-                        ptPrompt.Value, Autodesk.AutoCAD.Geometry.Vector3d.ZAxis, p.Length, p.NominalDiameter, 0, parentMeta?.PartId ?? "");
+                        ptPrompt.Value, Autodesk.AutoCAD.Geometry.Vector3d.ZAxis, p.Length, p.NominalDiameter, 0, "", parentMeta: parentMeta);
                     tr.Commit();
                     ed.WriteMessage($"\n[BOLT_GEN] Đã chèn bu lông {sz}x{p.Length:F0}mm.");
                 }
@@ -260,7 +260,7 @@ namespace MechanicalToolkit
                 var ids = FlangePatternEngine.GenerateFlangeWithHoles(doc.Database, tr, p, insertPt);
                 var axisDir = parentMeta != null ? MechanicalMetadataService.GetAxisDir(parentMeta) : Autodesk.AutoCAD.Geometry.Vector3d.ZAxis;
                 ContextSnapHelper.AttachMetaToList(doc.Database, tr, ids, "Flange", $"OD{p.OuterDiameter:F0}/ID{p.InnerDiameter:F0} PCD{p.PCD:F0}", "Thép SS400 / A105",
-                    insertPt, axisDir, p.Thickness, p.InnerDiameter, 0, parentMeta?.PartId ?? "");
+                    insertPt, axisDir, p.Thickness, p.InnerDiameter, 0, "", parentMeta: parentMeta);
                 tr.Commit();
                 ed.WriteMessage($"\n[FLANGE_GEN] Đã tạo mặt bích PCD={p.PCD}mm với {p.HoleCount} lỗ.");
             }
@@ -421,7 +421,7 @@ namespace MechanicalToolkit
             {
                 var id = StructuralSteelEngine.GenerateGussetPlate(doc.Database, tr, p, ptPrompt.Value);
                 ContextSnapHelper.AttachMeta(doc.Database, tr, id, "Plate", $"Bản mã {p.Width:F0}x{p.Height:F0}xt{p.Thickness:F0}", "Thép SS400",
-                    ptPrompt.Value, Autodesk.AutoCAD.Geometry.Vector3d.ZAxis, p.Thickness, 0, p.Width, parentMeta?.PartId ?? "");
+                    ptPrompt.Value, Autodesk.AutoCAD.Geometry.Vector3d.ZAxis, p.Thickness, 0, p.Width, "", parentMeta: parentMeta);
                 tr.Commit();
                 ed.WriteMessage($"\n[GUSSET_PLATE] Đã tạo bản mã liên kết {p.Width}x{p.Height}xt={p.Thickness}mm.");
             }
@@ -473,7 +473,7 @@ namespace MechanicalToolkit
                 var id = PipingEngine.GeneratePipeSegment(doc.Database, tr, dn, len, startPt, is3d);
                 double od = PipingEngine.StandardPipes.TryGetValue(dn, out var spec) ? spec.OD : 114.3;
                 ContextSnapHelper.AttachMeta(doc.Database, tr, id, "Pipe", $"{dn} SCH40", "Thép A106B / Inox",
-                    startPt, Autodesk.AutoCAD.Geometry.Vector3d.XAxis, len, od, 0, parentMeta?.PartId ?? "");
+                    startPt, Autodesk.AutoCAD.Geometry.Vector3d.XAxis, len, od, 0, "", parentMeta: parentMeta);
                 tr.Commit();
                 ed.WriteMessage($"\n[PIPE_GEN] Đã tạo đoạn ống {dn} SCH40 chiều dài {len:F0}mm.");
             }
@@ -523,7 +523,7 @@ namespace MechanicalToolkit
                 var id = PipingEngine.GenerateElbow90(doc.Database, tr, dn, cornerPt, is3d);
                 double od = PipingEngine.StandardPipes.TryGetValue(dn, out var spec) ? spec.OD : 114.3;
                 ContextSnapHelper.AttachMeta(doc.Database, tr, id, "PipeFitting", $"Co 90° {dn} R=1.5D", "Thép A234 WPB",
-                    cornerPt, Autodesk.AutoCAD.Geometry.Vector3d.YAxis, od * 1.5, od, 0, parentMeta?.PartId ?? "");
+                    cornerPt, Autodesk.AutoCAD.Geometry.Vector3d.YAxis, od * 1.5, od, 0, "", parentMeta: parentMeta);
                 tr.Commit();
                 ed.WriteMessage($"\n[ELBOW_GEN] Đã tạo cút/co hàn 90 độ {dn} R=1.5D.");
             }

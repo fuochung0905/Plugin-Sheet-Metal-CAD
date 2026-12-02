@@ -29,7 +29,7 @@ namespace MasterCAD.ExtensionApplications
             {
                 splash = new LoadingSplashWindow();
                 splash.Show();
-                splash.UpdateProgress(5, "Đang khởi động Master CAD Suite...", "Kiểm tra cấu hình Trusted Paths & môi trường AutoCAD");
+                splash.UpdateProgress(5, "Đang khởi động Master CAD...", "Kiểm tra cấu hình Trusted Paths & môi trường AutoCAD");
 
                 try { DesktopShortcutHelper.EnsureTrustedPaths(); } catch { /* Không chặn khởi động nếu Registry bị hạn chế */ }
 

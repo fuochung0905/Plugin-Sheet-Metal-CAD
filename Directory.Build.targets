@@ -8,7 +8,7 @@
   </Target>
 
   <Target Name="CreateDesktopShortcutOnBuild" AfterTargets="Build" Condition="'$(ProjectName)' == 'AutoCAD.Shared'">
-    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(SolutionDir)CreateDesktopShortcut.ps1&quot;" ContinueOnError="true" />
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(SolutionDir)CreateDesktopShortcut.ps1&quot; -AcadVersion $(AcadVersion) -Configuration $(Configuration)" ContinueOnError="true" />
   </Target>
 
   <!--
