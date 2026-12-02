@@ -129,6 +129,8 @@
                         <StackPanel Grid.Column="0">
                             <TextBlock Text="Đâm thủng (đ/lỗ):"/>
                             <TextBox x:Name="TxtPricePierce" Text="500" Background="#333337" Foreground="#FFFFFF" Margin="0,2,0,0" Padding="4"/>
+                            <TextBlock Text="Chấn gấp (đ/nhát):" Margin="0,6,0,0"/>
+                            <TextBox x:Name="TxtPriceBend" Text="5000" Background="#333337" Foreground="#FFFFFF" Margin="0,2,0,0" Padding="4"/>
                         </StackPanel>
                         <StackPanel Grid.Column="2">
                             <TextBlock Text="Sơn tĩnh điện (đ/m²):"/>

@@ -46,3 +46,23 @@ Plugin-Sheet-Metal-CAD\                 # Gốc repo = thư mục solution (gi�
 
 > Lưu ý phiên bản: AutoCAD 2025 = R25.0 (`net8.0-windows`); AutoCAD 2026 = R25.1, bản đã cập nhật
 > build trên .NET 10 (`net10.0-windows`, cần .NET 10 SDK). Registry/bundle của 2026 dùng R25.1.
+
+## 4 luồng sản xuất chính
+
+| Luồng | Lệnh | Kết quả |
+|---|---|---|
+| 1. Khung → cắt → mua | `FRAME_GEN` → `CUT_OPTIMIZE` → `MACHINE_BOM` | Khung nhôm/SHS/RHS (Butt hoặc Miter 45° khung trên, giằng giữa); xếp đoạn cắt vào cây 6 m (mạch cưa, bỏ đầu, phôi dư tồn kho); BOM + phiếu cắt + tổng hợp mua → bảng bản vẽ & Excel `.xlsx` |
+| 2. Lỗ → bu lông | `HOLE_GEN` → `BOLT_GEN` | Khoan lỗ thật vào khối 3D (lỗ thông ISO 273 / taro / lỗ bậc DIN 974) theo trục Z của UCS, đo chiều dày kẹp; bu lông tự ra cỡ M & chiều dài, DIN 933/912 + DIN 934 + DIN 125, mỗi chi tiết một dòng BOM |
+| 3. Tôn chấn → báo giá | `LASER_UNFOLD` → `LASER_APP` | Trải phẳng nhiều đường chấn từ polyline biên dạng (kích thước ngoài/trong/tâm, góc nhọn hoặc bo cung, K theo DIN 6935 hoặc nhập tay); báo giá gồm vật tư, mét cắt, đâm thủng, **nhát chấn**, sơn |
+| 4. Khối lượng & trọng tâm | `MASS_CALC` | Khối lượng riêng theo vật liệu từng chi tiết, bảng theo vật liệu, CG chung, tải mỗi chân/bánh xe |
+
+Lệnh quản lý cây cấu kiện: `PART_TREE` (in cây + danh sách cần cập nhật), `PART_SETPARENT`, `PART_CLEARDIRTY`, `PART_FIXIDS` (sau COPY).
+Cấu kiện cha bị sửa/xóa → cấu kiện con tự được đánh dấu `IsDirty`.
+
+### Giới hạn đã biết
+- `GEAR_GEN` / `SPROCKET_GEN`: biên dạng răng minh họa — không xuất DXF đi cắt.
+- `MESHTOSOLID`: khối gần đúng (hộp bao + trụ nhận diện); lưới kín dùng `CONVTOSOLID` của AutoCAD.
+- `VESSEL_GEN3D`: chiều dày tính sơ bộ ASME VIII-1, chưa gồm gia cường nozzle / áp suất ngoài.
+- `LASER_NEST`: xếp theo hình bao chữ nhật — dùng ước số tấm, không thay phần mềm nesting của máy cắt.
+- Khối lượng nhôm định hình/m là trung bình catalogue — đối chiếu nhà cung cấp.
+

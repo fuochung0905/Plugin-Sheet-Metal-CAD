@@ -140,6 +140,8 @@
                             <StackPanel Grid.Column="0">
                                 <TextBlock Text="Đâm thủng (đ/lỗ)" Style="{StaticResource CadFieldLabel}"/>
                                 <TextBox x:Name="TxtPricePierce" Text="500"/>
+                                <TextBlock Text="Chấn (đ/nhát)" Style="{StaticResource CadFieldLabel}"/>
+                                <TextBox x:Name="TxtPriceBend" Text="5000"/>
                             </StackPanel>
                             <StackPanel Grid.Column="2">
                                 <TextBlock Text="Sơn / Gia công (đ/m²)" Style="{StaticResource CadFieldLabel}"/>

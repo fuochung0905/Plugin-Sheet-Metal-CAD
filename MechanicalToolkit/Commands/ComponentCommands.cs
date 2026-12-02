@@ -606,20 +606,18 @@ namespace MechanicalToolkit
         {
             var dlg = ComponentParamsDialog.Prompt(
                 "FRAME_GEN",
-                "Dựng Khung Máy Tham Số Cắt Góc (FRAME_GEN)",
-                "Chọn quy cách Nhôm/Thép hộp và kiểu cắt góc (Miter 45° hoặc Butt/Trim lùi đầu + gap)",
-                ParamFieldSpec.Num("l", "Chiều dài L", 2000.0),
-                ParamFieldSpec.Num("w", "Chiều rộng W", 800.0),
-                ParamFieldSpec.Num("h", "Chiều cao H", 850.0),
-                ParamFieldSpec.Combo("profile", "Loại thanh khung", new[]
-                {
-                    "Nhôm 2020", "Nhôm 3030", "Nhôm 4040", "Nhôm 4080",
-                    "Thép hộp SHS 40x40x2.5", "Thép hộp SHS 50x50x3", "Thép hộp RHS 80x40x3", "Thép hộp RHS 100x50x4"
-                }, "Nhôm 4040"),
-                ParamFieldSpec.Combo("joint", "Kiểu cắt góc", new[] { "Butt/Trim (lùi đầu + gap)", "Miter 45°" }, "Butt/Trim (lùi đầu + gap)"),
-                ParamFieldSpec.Num("gap", "Khe hở lắp ghép (Gap)", 0.5),
-                ParamFieldSpec.Check("feet", "Gắn 4 chân đế tăng chỉnh", true),
-                ParamFieldSpec.Check("top", "Thêm tấm mặt bàn máy", false));
+                "Dựng Khung Máy & Phương Án Cắt (FRAME_GEN)",
+                "Butt/Trim: cột chạy suốt, thanh ngang lọt giữa cột. Miter 45°: khung vành trên vát 45° đặt lên đầu cột (dài theo mũi nhọn), giằng đáy cắt thẳng.",
+                ParamFieldSpec.Num("l", "Chiều dài bao L", 2000.0),
+                ParamFieldSpec.Num("w", "Chiều rộng bao W", 800.0),
+                ParamFieldSpec.Num("h", "Chiều cao bao H", 850.0),
+                ParamFieldSpec.Combo("profile", "Quy cách thanh", FrameCutPlanCalculator.ProfileNames.ToArray(), "Nhôm 4040"),
+                ParamFieldSpec.Combo("joint", "Kiểu cắt góc", new[] { "Butt/Trim (lùi đầu + gap)", "Miter 45° (khung trên)" }, "Butt/Trim (lùi đầu + gap)"),
+                ParamFieldSpec.Num("gap", "Khe hở lắp ghép mỗi đầu", 0.5),
+                ParamFieldSpec.Num("span", "Nhịp tối đa (thêm giằng giữa), 0 = không", 1000.0),
+                ParamFieldSpec.Num("bottom", "Cao độ giằng đáy, 0 = tự động", 0.0),
+                ParamFieldSpec.Check("feet", "Gắn 4 chân tăng chỉnh", true),
+                ParamFieldSpec.Check("top", "Thêm tấm mặt bàn", false));
             if (dlg == null) return;
 
             double L = dlg.GetDouble("l", 2000.0);
@@ -630,14 +628,24 @@ namespace MechanicalToolkit
                 ? FrameJointStyle.Miter45
                 : FrameJointStyle.ButtTrim;
             double gap = dlg.GetDouble("gap", 0.5);
+            double span = dlg.GetDouble("span", 1000.0);
+            double bottom = dlg.GetDouble("bottom", 0.0);
             bool feet = dlg.GetBool("feet", true);
             bool top = dlg.GetBool("top", false);
 
             RunAtPoint("\nChọn góc gốc đặt khung máy 3D: ", "FRAME_GEN", (db, tr, pt) =>
             {
-                var plan = FrameCutPlanCalculator.CalculatePlan(L, W, H, profileKey, jointStyle, gap, feet, top, pt.X, pt.Y, pt.Z);
+                var plan = FrameCutPlanCalculator.CalculatePlan(L, W, H, profileKey, jointStyle, gap, feet, top, pt.X, pt.Y, pt.Z, span, bottom);
                 var ids = MachineFrameEngine.GenerateParametricCutFrame(db, tr, plan, pt);
-                return $"Đã dựng khung {plan.Profile.SpecCode} ({jointStyle}) | {ids.Count} cấu kiện | Dài tổng={(plan.Members.Sum(m => m.CutLengthMm) / 1000.0):F2}m | KL={plan.Members.Sum(m => m.UnitMassKg):F2}kg.";
+
+                var ed = Application.DocumentManager.MdiActiveDocument.Editor;
+                foreach (var w in plan.Warnings) ed.WriteMessage($"\n  ! {w}");
+                ed.WriteMessage("\n  Phiếu cắt sơ bộ:");
+                foreach (var g in plan.Members.GroupBy(m => (m.CutLengthMm, m.EndCuts)).OrderByDescending(g => g.Key.CutLengthMm))
+                    ed.WriteMessage($"\n   {g.Count(),2} × L={g.Key.CutLengthMm:0.#} mm  cắt {g.Key.EndCuts}  ({string.Join(", ", g.Select(m => m.Role).Distinct())})");
+                ed.WriteMessage("\n  → Chạy CUT_OPTIMIZE để xếp vào cây 6m, MACHINE_BOM để lập BOM + Excel.");
+
+                return $"Đã dựng khung {plan.Profile.SpecCode} ({jointStyle}) | {ids.Count} cấu kiện | tổng dài {plan.TotalCutLengthM:0.00} m | KL thanh ≈ {plan.TotalMassKg:0.##} kg.";
             });
             ZoomFitView(true);
         }
@@ -1302,16 +1310,7 @@ namespace MechanicalToolkit
             });
         }
 
-        [CommandMethod("MACHINE_BOM")]
-        public void MachineBom() => RunAtPoint("\nChọn vị trí đặt Bảng BOM Linh kiện Máy trong CAD: ", "MACHINE_BOM", (db, tr, pt) =>
-        {
-            string desktop = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
-            string csvPath = Path.Combine(desktop, $"Machine_BOM_{DateTime.Now:yyyyMMdd_HHmmss}.csv");
-            MachineAssemblyEngine.InsertBomTableAndCsv(db, tr, pt, csvPath, out var rows);
-            int totalQty = 0;
-            foreach (var r in rows) totalQty += r.Quantity;
-            return $"Đã lập BOM gồm {rows.Count} chủng loại ({totalQty} linh kiện) -> AutoCAD Table & CSV: {csvPath}";
-        });
+        // MACHINE_BOM đã chuyển sang ProductionCommands (BOM chuẩn xưởng + tối ưu cắt + Excel).
 
         // ============================================================
         // 8. GRID CHÂN ĐẾ + BOLT & NỐI THANH KHUNG TỰ ĐỘNG
@@ -1528,43 +1527,7 @@ namespace MechanicalToolkit
             });
         }
 
-        [CommandMethod("MASS_CALC")]
-        public void MassCalcCommand()
-        {
-            var dlg = ComponentParamsDialog.Prompt(
-                "MASS_CALC",
-                "Tính Khối Lượng & Trọng Tâm (MASS_CALC)",
-                "Chọn vật liệu tiêu chuẩn để tính khối lượng & đánh dấu trọng tâm CG",
-                ParamFieldSpec.Combo("mat", "Vật liệu", new[]
-                {
-                    "Thép SS400 / C45 (7.85 g/cm³)",
-                    "Inox 304 / 316 (7.93 g/cm³)",
-                    "Nhôm 6063-T5 / A5052 (2.70 g/cm³)",
-                    "Đồng thau / Đỏ (8.90 g/cm³)",
-                    "Nhựa POM / Mica (1.20 g/cm³)"
-                }, "Thép SS400 / C45 (7.85 g/cm³)"));
-            if (dlg == null) return;
-
-            string mat = dlg.GetString("mat");
-            double density = EngineeringStandardsEngine.MaterialDensities.TryGetValue(mat, out double d) ? d : 7.85;
-
-            var doc = Application.DocumentManager.MdiActiveDocument;
-            if (doc == null) return;
-            var ed = doc.Editor;
-
-            var solidFilter = new SelectionFilter(new[] { new TypedValue((int)DxfCode.Start, "3DSOLID") });
-            var sel = ed.GetSelection(new PromptSelectionOptions { MessageForAdding = "\nQuét chọn các khối 3D Solid cần tính khối lượng & trọng tâm: " }, solidFilter);
-            if (sel.Status != PromptStatus.OK || sel.Value == null) return;
-
-            using (doc.LockDocument())
-            using (var tr = doc.Database.TransactionManager.StartTransaction())
-            {
-                var res = EngineeringStandardsEngine.CalculateMassAndCg(doc.Database, tr, sel.Value.GetObjectIds(), density);
-                tr.Commit();
-                ed.WriteMessage($"\n[MASS_CALC] {res.SolidCount} khối 3D | V={res.TotalVolumeCm3:N2} cm³ | Khối lượng={res.TotalMassKg:N3} kg | CG=({res.CombinedCg.X:F1}, {res.CombinedCg.Y:F1}, {res.CombinedCg.Z:F1})");
-            }
-            DrawingEventHub.NotifyManualChange("MASS_CALC");
-        }
+        // MASS_CALC đã chuyển sang ProductionCommands (khối lượng riêng theo vật liệu từng chi tiết).
 
         [CommandMethod("TOL_FIT_CHECK")]
         public void TolFitCheckCommand()

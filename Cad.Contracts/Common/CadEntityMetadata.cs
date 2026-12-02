@@ -72,6 +72,10 @@ namespace Cad.Contracts.Common
         /// <summary>Vị trí dọc trục cha (mm) — dùng cho ổ bi/then/phe trên trục, nozzle trên thân bồn...</summary>
         public double StationMm { get; set; }
         public double UnitMassKg { get; set; }
+        /// <summary>Kiểu cắt hai đầu cho phiếu cắt: "0°/0°", "45°/45°", "45°/0°"... (rỗng = cắt thẳng).</summary>
+        public string EndCuts { get; set; } = string.Empty;
+        /// <summary>Số nhát chấn (chi tiết tôn chấn).</summary>
+        public int BendCount { get; set; }
         /// <summary>Số lượng mà entity này đại diện (mặc định 1).</summary>
         public int Qty { get; set; } = 1;
 
@@ -127,6 +131,8 @@ namespace Cad.Contracts.Common
                     return Motion;
                 case "Pipe": case "PipeFitting": case "Elbow":
                     return Piping;
+                case "SheetPart":
+                    return SheetMetal;
                 case "Valve": case "Cylinder": case "Frl": case "Sensor": case "ControlBox":
                     return Pneumatic;
                 case "Fastener": case "Hole": case "Flange": case "Gusset":
@@ -166,6 +172,7 @@ namespace Cad.Contracts.Common
                 case "Valve": case "Cylinder": case "Frl": case "Sensor": case "ControlBox": case "PipeFitting":
                     return Purchased;
                 case "Plate": case "Bracket": case "Flange": case "Gusset": case "Gear": case "Pulley": case "Sprocket":
+                case "SheetPart":
                     return Fabricated;
                 default:
                     return string.Empty;

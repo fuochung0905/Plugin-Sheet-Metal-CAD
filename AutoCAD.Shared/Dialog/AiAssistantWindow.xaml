@@ -61,7 +61,7 @@
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
-                <TextBlock Grid.Row="0" Text="🤖 Trợ lý AI Prompt (Nhập yêu cầu bằng tiếng Việt tự nhiên):" FontWeight="SemiBold" Foreground="#DCDCAA" Margin="0,0,0,6"/>
+                <TextBlock Grid.Row="0" Text="🔎 Tìm lệnh theo từ khóa (vd: tối ưu cắt thanh, bảng vật tư, trải phẳng, bu lông):" FontWeight="SemiBold" Foreground="#DCDCAA" Margin="0,0,0,6"/>
                 <Grid Grid.Row="1">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>

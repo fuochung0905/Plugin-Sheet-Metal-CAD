@@ -237,38 +237,11 @@ namespace MechanicalToolkit.Core
         {
             var ids = new List<ObjectId>();
             string frameTag = $"FRAME_{plan.FrameId[..6]}";
+            // Mã cụm khung: mọi thanh/chân/tấm cùng AssemblyId để BOM, tối ưu cắt, cây cấu kiện gom đúng
+            string assemblyId = $"FRM-{plan.FrameId[..12]}";
+            var legMetas = new List<(FrameMemberPlan Plan, MechanicalPartMeta Meta)>();
 
-            // 1. Optional 4 leveling feet at corner legs
-            if (plan.IncludeFeet)
-            {
-                var legs = plan.Members.FindAll(m => m.Axis == ExtrudeAxis.Z);
-                foreach (var leg in legs)
-                {
-                    var footId = GenerateMachineFoot(db, tr, new MachineFootParams
-                    {
-                        PadDiameter = leg.SectionWidthMm * 1.8,
-                        PadHeight = 18.0,
-                        StemLength = Math.Max(20.0, plan.FootHeightMm - 26.0),
-                        PlateSize = leg.SectionWidthMm * 1.4
-                    }, new Point3d(leg.OriginX, leg.OriginY, origin.Z), frameTag);
-
-                    MechanicalMetadataService.WritePartMeta(db, tr, footId, new MechanicalPartMeta
-                    {
-                        Category = "FrameFoot",
-                        Spec = $"Chân đế D{leg.SectionWidthMm * 1.8:F0}",
-                        Material = "Thép mạ Cr / Cao su",
-                        ParentId = plan.FrameId,
-                        LengthMm = plan.FootHeightMm,
-                        UnitMassKg = 0.45,
-                        AxisOriginX = leg.OriginX,
-                        AxisOriginY = leg.OriginY,
-                        AxisOriginZ = origin.Z
-                    });
-                    ids.Add(footId);
-                }
-            }
-
-            // 2. Generate all cut members from plan
+            // 1. Các thanh theo phương án cắt
             foreach (var m in plan.Members)
             {
                 var startPt = new Point3d(m.OriginX, m.OriginY, m.OriginZ);
@@ -296,10 +269,8 @@ namespace MechanicalToolkit.Core
                             new Point3d(startPt.X, startPt.Y, startPt.Z + m.CutLengthMm * 0.5))
                     };
 
-                    if (m.JointStyle == FrameJointStyle.Miter45 && (m.Axis == ExtrudeAxis.X || m.Axis == ExtrudeAxis.Y))
-                    {
-                        ApplyMiter45Cuts(box, startPt, m.CutLengthMm, m.Axis);
-                    }
+                    if (m.MiterStart.HasValue) ApplyMiterCut(box, m.MiterStart.Value, startPt.Z);
+                    if (m.MiterEnd.HasValue) ApplyMiterCut(box, m.MiterEnd.Value, startPt.Z);
 
                     id = CadSolidPrimitives.SavePart(
                         db, tr, box, FrameLayer, 3,
@@ -308,7 +279,6 @@ namespace MechanicalToolkit.Core
                         m, frameTag);
                 }
 
-                // Persist structured Xrecord metadata (FrameId, SpecCode, Material, CutLengthMm, UnitMassKg)
                 var dirVec = m.Axis switch
                 {
                     ExtrudeAxis.Y => Vector3d.YAxis,
@@ -316,77 +286,113 @@ namespace MechanicalToolkit.Core
                     _ => Vector3d.XAxis
                 };
 
-                MechanicalMetadataService.WritePartMeta(db, tr, id, new MechanicalPartMeta
-                {
-                    Category = "FrameMember",
-                    Spec = m.SpecCode,
-                    Material = m.Material,
-                    ParentId = m.FrameId,
-                    LengthMm = m.CutLengthMm,
-                    SectionSizeMm = Math.Max(m.SectionWidthMm, m.SectionHeightMm),
-                    UnitMassKg = m.UnitMassKg,
-                    AxisOriginX = startPt.X,
-                    AxisOriginY = startPt.Y,
-                    AxisOriginZ = startPt.Z,
-                    AxisDirX = dirVec.X,
-                    AxisDirY = dirVec.Y,
-                    AxisDirZ = dirVec.Z
-                });
+                var meta = MechanicalMetadataService.CreateMeta("FrameMember", m.SpecCode, m.Material,
+                    ownAssemblyId: assemblyId, module: MechModule.Frame, role: PartRole.Member,
+                    standard: m.IsAluminum ? "Nhôm định hình hệ EU" : "EN 10219");
+                meta.LengthMm = m.CutLengthMm;
+                meta.CutLengthMm = m.CutLengthMm;
+                meta.EndCuts = m.EndCuts;
+                meta.SectionSizeMm = Math.Max(m.SectionWidthMm, m.SectionHeightMm);
+                meta.UnitMassKg = m.UnitMassKg;
+                meta.AxisOriginX = startPt.X;
+                meta.AxisOriginY = startPt.Y;
+                meta.AxisOriginZ = startPt.Z;
+                meta.AxisDirX = dirVec.X;
+                meta.AxisDirY = dirVec.Y;
+                meta.AxisDirZ = dirVec.Z;
+                MechanicalMetadataService.WritePartMeta(db, tr, id, meta);
+                if (m.Axis == ExtrudeAxis.Z) legMetas.Add((m, meta));
 
                 ids.Add(id);
             }
 
-            // 3. Optional Top Plate
+            // 2. Chân tăng chỉnh dưới mỗi cột (cấu kiện con của cột)
+            if (plan.IncludeFeet)
+            {
+                foreach (var (leg, legMeta) in legMetas)
+                {
+                    double pad = Math.Round(Math.Min(leg.SectionWidthMm, leg.SectionHeightMm) * 1.8);
+                    var footId = GenerateMachineFoot(db, tr, new MachineFootParams
+                    {
+                        PadDiameter = pad,
+                        PadHeight = 18.0,
+                        StemLength = Math.Max(20.0, plan.FootHeightMm - 26.0),
+                        PlateSize = Math.Max(leg.SectionWidthMm, leg.SectionHeightMm) * 1.4
+                    }, new Point3d(leg.OriginX, leg.OriginY, origin.Z), frameTag);
+
+                    var footMeta = MechanicalMetadataService.CreateMeta("FrameFoot", $"Chân tăng chỉnh D{pad:F0}", "Thép mạ / Cao su",
+                        parent: legMeta, role: PartRole.Purchased);
+                    footMeta.LengthMm = plan.FootHeightMm;
+                    footMeta.UnitMassKg = 0.45;
+                    footMeta.AxisOriginX = leg.OriginX;
+                    footMeta.AxisOriginY = leg.OriginY;
+                    footMeta.AxisOriginZ = origin.Z;
+                    footMeta.AxisDirX = 0; footMeta.AxisDirY = 0; footMeta.AxisDirZ = 1;
+                    MechanicalMetadataService.WritePartMeta(db, tr, footId, footMeta);
+                    ids.Add(footId);
+                }
+            }
+
+            // 3. Tấm mặt bàn (tùy chọn)
             if (plan.IncludeTopPlate)
             {
-                var plate = CadSolidPrimitives.MakeBox(plan.OverallL, plan.OverallW, 12.0,
-                    new Point3d(origin.X + plan.OverallL * 0.5, origin.Y + plan.OverallW * 0.5, origin.Z + plan.OverallH + 6.0));
+                const double t = 12.0;
+                var plate = CadSolidPrimitives.MakeBox(plan.OverallL, plan.OverallW, t,
+                    new Point3d(origin.X + plan.OverallL * 0.5, origin.Y + plan.OverallW * 0.5, origin.Z + plan.OverallH + t / 2));
                 var plateId = CadSolidPrimitives.SavePart(
                     db, tr, plate, FrameLayer, 9,
                     "MachineTablePlate",
-                    $"Mặt bàn {plan.OverallL:F0}x{plan.OverallW:F0}x12",
+                    $"Mặt bàn {plan.OverallL:F0}x{plan.OverallW:F0}x{t:F0}",
                     plan, frameTag);
 
-                double plateMass = Math.Round((plan.OverallL / 1000.0) * (plan.OverallW / 1000.0) * 0.012 * 7850.0, 2);
-                MechanicalMetadataService.WritePartMeta(db, tr, plateId, new MechanicalPartMeta
-                {
-                    Category = "Plate",
-                    Spec = $"Tấm mặt bàn {plan.OverallL:F0}x{plan.OverallW:F0}x12",
-                    Material = "Thép SS400",
-                    ParentId = plan.FrameId,
-                    LengthMm = plan.OverallL,
-                    SectionSizeMm = plan.OverallW,
-                    UnitMassKg = plateMass
-                });
+                var plateMeta = MechanicalMetadataService.CreateMeta("Plate", $"Tấm {plan.OverallL:F0}x{plan.OverallW:F0}x{t:F0}", "Thép SS400",
+                    ownAssemblyId: assemblyId, module: MechModule.Frame, role: PartRole.Fabricated);
+                plateMeta.LengthMm = plan.OverallL;
+                plateMeta.SectionSizeMm = plan.OverallW;
+                plateMeta.UnitMassKg = Math.Round(plan.OverallL / 1000.0 * (plan.OverallW / 1000.0) * (t / 1000.0) * 7850.0, 2);
+                MechanicalMetadataService.WritePartMeta(db, tr, plateId, plateMeta);
                 ids.Add(plateId);
             }
 
             return ids;
         }
 
-        private static void ApplyMiter45Cuts(Solid3d solid, Point3d startPt, double len, ExtrudeAxis axis)
+        /// <summary>
+        /// Cắt vát theo đường cắt trên mặt bằng: mặt phẳng đứng chứa đường cắt,
+        /// giữ lại nửa chứa thân thanh (pháp tuyến hướng về tâm thanh).
+        /// </summary>
+        private static void ApplyMiterCut(Solid3d solid, CutLine2d cut, double z)
         {
             try
             {
-                if (axis == ExtrudeAxis.X)
+                var a = new Point3d(cut.Ax, cut.Ay, z);
+                var dir = new Vector3d(cut.Bx - cut.Ax, cut.By - cut.Ay, 0);
+                if (dir.Length < 1e-6) return;
+                var normal = dir.GetNormal().CrossProduct(Vector3d.ZAxis).GetNormal();
+
+                var ext = solid.GeometricExtents;
+                var center = new Point3d((ext.MinPoint.X + ext.MaxPoint.X) / 2, (ext.MinPoint.Y + ext.MaxPoint.Y) / 2, z);
+                if ((center - a).DotProduct(normal) < 0) normal = normal.Negate();
+
+                // Lấy cả hai nửa; thân thanh luôn lớn hơn nêm bị vát -> giữ nửa lớn
+                // (không phụ thuộc quy ước nửa nào Slice giữ lại).
+                using var other = solid.Slice(new Plane(a, normal), true);
+                if (other != null && other.MassProperties.Volume > solid.MassProperties.Volume)
                 {
-                    var pStart = new Plane(startPt, new Vector3d(-1, 1, 0).GetNormal());
-                    solid.Slice(pStart, false);
-                    var pEnd = new Plane(new Point3d(startPt.X + len, startPt.Y, startPt.Z), new Vector3d(1, 1, 0).GetNormal());
-                    solid.Slice(pEnd, false);
-                }
-                else if (axis == ExtrudeAxis.Y)
-                {
-                    var pStart = new Plane(startPt, new Vector3d(1, -1, 0).GetNormal());
-                    solid.Slice(pStart, false);
-                    var pEnd = new Plane(new Point3d(startPt.X, startPt.Y + len, startPt.Z), new Vector3d(1, 1, 0).GetNormal());
-                    solid.Slice(pEnd, false);
+                    solid.BooleanOperation(BooleanOperationType.BoolUnite, other);
+                    using var wedge = solid.Slice(new Plane(a, normal.Negate()), true);
+                    if (wedge != null && wedge.MassProperties.Volume > solid.MassProperties.Volume)
+                    {
+                        // Cả hai chiều đều cho nửa nhỏ -> khôi phục thanh nguyên
+                        solid.BooleanOperation(BooleanOperationType.BoolUnite, wedge);
+                    }
                 }
             }
             catch
             {
-                // Keep uncut solid if slice plane fails
+                // Giữ thanh chưa vát nếu mặt cắt lỗi
             }
         }
+
     }
 }

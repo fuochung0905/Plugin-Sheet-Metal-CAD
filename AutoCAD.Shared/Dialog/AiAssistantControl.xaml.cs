@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.IO;
 using System.Windows;
@@ -45,6 +46,14 @@ namespace AutoCAD.Shared.UI
         private void BtnExecuteAiPrompt_Click(object sender, RoutedEventArgs e)
         {
             string prompt = TxtAiPrompt.Text.Trim().ToLowerInvariant();
+
+            // Lệnh cụ thể trước (khớp từ khóa), nhóm chung sau
+            string? direct = MatchDirectCommand(prompt);
+            if (direct != null)
+            {
+                SendAutoCadCommand(direct);
+                return;
+            }
 
             if (prompt.Contains("dọn") || prompt.Contains("clean") || prompt.Contains("rác"))
             {
@@ -102,5 +111,18 @@ namespace AutoCAD.Shared.UI
         private void BtnOpenBrowser_Click(object sender, RoutedEventArgs e) => PaletteSetManager.ShowTab("ProjectBrowser");
         private void BtnRefreshRibbon_Click(object sender, RoutedEventArgs e) => SendAutoCadCommand("INITRIBBON");
         private void BtnCreateDesktopShortcut_Click(object sender, RoutedEventArgs e) => SendAutoCadCommand("MAKESHORTCUT");
+        /// <summary>Tìm lệnh theo từ khóa tiếng Việt (không phải AI): trả về tên lệnh hoặc null.</summary>
+        private static string? MatchDirectCommand(string prompt)
+        {
+            bool Has(params string[] keys) => keys.Any(k => prompt.Contains(k));
+            if (Has("tối ưu", "toi uu", "cây 6", "cắt thanh", "phiếu cắt", "cut list")) return "CUT_OPTIMIZE";
+            if (Has("bom", "vật tư", "bảng kê", "boc tach vat tu")) return "MACHINE_BOM";
+            if (Has("khối lượng", "trọng tâm", "trong luong", "cg")) return "MASS_CALC";
+            if (Has("bu lông", "bulong", "bolt")) return "BOLT_GEN";
+            if (Has("khoan", "lỗ ren", "lỗ bậc", "taro")) return "HOLE_GEN";
+            if (Has("khung", "frame")) return "FRAME_GEN";
+            if (Has("cây cấu kiện", "part tree")) return "PART_TREE";
+            return null;
+        }
     }
 }

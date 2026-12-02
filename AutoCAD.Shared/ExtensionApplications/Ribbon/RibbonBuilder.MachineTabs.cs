@@ -33,7 +33,7 @@ namespace AutoCAD.Shared.Utils
             tab.Panels.Add(BuildPanel(
                 "PANEL_MF_STEEL", T("Thép hộp & Khung", "Steel Tube & Frame"),
                 LargeBtn(T("Khung 3D", "3D Frame"), "FRAME_GEN", RibbonIconHelper.IcoFrame32(),
-                    T("Dựng nhanh nguyên khung máy 3D kèm chân đế & mặt bàn", "Generate full 3D machine frame with feet & tabletop")),
+                    T("Dựng khung hộp 3D (nhôm định hình / thép hộp SHS-RHS), tính chiều dài cắt Butt hoặc Miter 45°, giằng giữa, chân tăng chỉnh", "3D box frame (alu / SHS-RHS) with cut lengths, butt or 45° miter, mid braces, feet")),
                 new[]
                 {
                     SmallBtn(T("Thép hộp", "Box Tube"), "MF_THEP_HOP", RibbonIconHelper.IcoBoxSteel16(), T("Thép hộp khung máy SHS/RHS", "SHS/RHS box steel tube")),
@@ -43,7 +43,7 @@ namespace AutoCAD.Shared.Utils
                 new[]
                 {
                     SmallBtn(T("Hàn khung", "Weld Symbol"), "MF_HAN_KHUNG", RibbonIconHelper.IcoWeld16(), T("Ký hiệu mối hàn khung", "Frame weld symbol")),
-                    SmallBtn(T("AI Tạo Khung", "AI Frame"), "AI_FRAME", RibbonIconHelper.IcoAi16(), T("Nhập mô tả tiếng Việt để tự dựng khung máy 3D", "Generate 3D frame from prompt"))
+                    SmallBtn(T("Tối ưu cắt 6m", "Cut Optimizer"), "CUT_OPTIMIZE", RibbonIconHelper.IcoBom16(), T("Xếp các đoạn cần cắt vào cây phôi 6m (tính mạch cưa, bỏ đầu, dùng phôi dư trước) → phiếu cắt + Excel", "1D cutting-stock optimisation into 6m bars → cut list + Excel"))
                 }));
 
             tab.Panels.Add(BuildPanel(
@@ -94,9 +94,9 @@ namespace AutoCAD.Shared.Utils
                 null,
                 new[]
                 {
-                    SmallBtn(T("Bánh răng", "Spur Gear"), "GEAR_GEN", RibbonIconHelper.IcoGear16(), T("Bánh răng trụ răng thẳng (Module, số răng Z)", "Spur gear (Module, Teeth Z)")),
+                    SmallBtn(T("Bánh răng", "Spur Gear"), "GEAR_GEN", RibbonIconHelper.IcoGear16(), T("Bánh răng trụ răng thẳng (Module, Z) — biên dạng răng minh họa cho bản vẽ lắp, KHÔNG dùng xuất DXF cắt", "Spur gear — illustrative tooth form for assembly drawings, NOT for cutting DXF")),
                     SmallBtn(T("Puly & Đai", "Pulley & Belt"), "PULLEY_GEN", RibbonIconHelper.IcoFlange16(), T("Cặp Puly & Dây đai", "Pulley & timing belt")),
-                    SmallBtn(T("Đĩa xích", "Sprocket"), "SPROCKET_GEN", RibbonIconHelper.IcoGear16(), T("Đĩa xích ANSI #35–#60", "ANSI #35-#60 sprocket"))
+                    SmallBtn(T("Đĩa xích", "Sprocket"), "SPROCKET_GEN", RibbonIconHelper.IcoGear16(), T("Đĩa xích ANSI #35–#60 — biên dạng răng minh họa, KHÔNG dùng xuất DXF cắt", "ANSI #35-#60 sprocket — illustrative teeth, NOT for cutting DXF"))
                 },
                 new[]
                 {
@@ -145,7 +145,7 @@ namespace AutoCAD.Shared.Utils
                 new[]
                 {
                     SmallBtn(T("Băng tải", "Conveyor"), "CONVEYOR_ASSY", RibbonIconHelper.IcoFrame16(), T("Lắp ghép hoàn chỉnh cụm Máy Băng Tải từ 6 nhóm linh kiện", "Full conveyor assembly")),
-                    SmallBtn(T("Bảng BOM", "BOM Table"), "MACHINE_BOM", RibbonIconHelper.IcoBom16(), T("Quét toàn bộ linh kiện trên bản vẽ, chèn bảng BOM AutoCAD & xuất CSV", "Generate AutoCAD BOM table & CSV"))
+                    SmallBtn(T("Bảng BOM", "BOM Table"), "MACHINE_BOM", RibbonIconHelper.IcoBom16(), T("BOM chuẩn xưởng (gia công / mua ngoài, chiều dài cắt, khối lượng) + phiếu cắt thanh + tổng hợp mua → bảng bản vẽ & Excel", "Shop BOM + bar cut list + purchase summary → drawing table & Excel"))
                 }));
         }
 
@@ -167,12 +167,11 @@ namespace AutoCAD.Shared.Utils
                 new[]
                 {
                     SmallBtn("MasterCAD", "MASTERCAD", RibbonIconHelper.IcoAi16(), T("Mở bảng điều khiển MasterCAD", "Open MasterCAD Palette")),
-                    SmallBtn("AI WPF", "AIWPF", RibbonIconHelper.IcoAi16(), T("Mở giao diện AI WPF", "Open AI WPF Window")),
                     SmallBtn(T("Làm mới", "Refresh"), "INITRIBBON", RibbonIconHelper.IcoPurge16(), T("Làm mới lại toàn bộ Ribbon", "Rebuild all Ribbon tabs"))
                 },
                 new[]
                 {
-                    SmallBtn("Shortcut", "MAKESHORTCUT", RibbonIconHelper.IcoDxf16(), T("Tạo shortcut Desktop khởi chạy AutoCAD 2025", "Create Desktop shortcut")),
+                    SmallBtn("Shortcut", "MAKESHORTCUT", RibbonIconHelper.IcoDxf16(), T("Tạo shortcut Desktop khởi chạy AutoCAD nạp sẵn plugin", "Create Desktop shortcut")),
                     SmallBtn(LocalizationService.Get("BtnLanguage", "Ngôn ngữ"), "CAD_LANG", RibbonIconHelper.IcoCheck16(),
                         T("Đổi ngôn ngữ giao diện Tiếng Việt / English (CAD_LANG)", "Switch UI language VI / EN (CAD_LANG)"))
                 }));
@@ -182,14 +181,13 @@ namespace AutoCAD.Shared.Utils
                 null,
                 new[]
                 {
-                    SmallBtn("Mesh → Solid", "MESHTOSOLID", RibbonIconHelper.IcoMesh3d16(), T("Chuyển đổi Mesh sang khối Solid 3D", "Convert Mesh to Solid3d")),
-                    SmallBtn("Scan2CAD", "SCAN2CAD", RibbonIconHelper.IcoMesh3d16(), T("Mở bảng Scan-to-CAD", "Open Scan-to-CAD tab")),
-                    SmallBtn("Fit Primitives", "MESH_FITPRIMITIVES", RibbonIconHelper.IcoMesh3d16(), T("Nhận diện mặt phẳng & mặt trụ từ Mesh", "Detect planes & cylinders from Mesh"))
+                    SmallBtn("Mesh → Solid", "MESHTOSOLID", RibbonIconHelper.IcoMesh3d16(), T("Bảng Scan-to-CAD: dựng khối GẦN ĐÚNG (hộp bao + trụ/lỗ nhận diện). Lưới kín cần khối chính xác: dùng CONVTOSOLID của AutoCAD", "Scan-to-CAD: APPROXIMATE solid (bounding box + detected cylinders). For exact faceted solids use AutoCAD CONVTOSOLID")),
+                    SmallBtn("Fit Primitives", "MESH_FITPRIMITIVES", RibbonIconHelper.IcoMesh3d16(), T("Nhận diện mặt phẳng, mặt trụ, tâm & trục lỗ từ Mesh (đo ngược)", "Detect planes, cylinders, hole centres & axes from mesh (reverse engineering)"))
                 },
                 new[]
                 {
                     SmallBtn("Vessel App", "VESSEL_APP", RibbonIconHelper.IcoPipe16(), T("Mở ứng dụng thiết kế Bồn bể áp lực & Silo", "Open Pressure Vessel & Silo tab")),
-                    SmallBtn("Vessel 3D", "VESSEL_GEN3D", RibbonIconHelper.IcoPipe16(), T("Dựng nhanh bồn bể 3D Solid", "Generate 3D Pressure Vessel"))
+                    SmallBtn("Vessel 3D", "VESSEL_GEN3D", RibbonIconHelper.IcoPipe16(), T("Dựng bồn bể 3D — chiều dày tính SƠ BỘ theo ASME VIII-1 (UG-27/UG-32), chưa gồm gia cường nozzle/áp suất ngoài", "3D vessel — PRELIMINARY ASME VIII-1 thickness (UG-27/32), excludes nozzle reinforcement/external pressure"))
                 }));
         }
 

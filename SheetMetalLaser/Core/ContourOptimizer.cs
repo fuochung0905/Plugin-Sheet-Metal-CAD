@@ -26,6 +26,8 @@ namespace SheetMetalLaser.Core
         public double Area { get; set; }
         public double TotalCutLength { get; set; }
         public int PierceCount { get; set; }
+        /// <summary>Số đường chấn nằm trong biên ngoài (layer chấn).</summary>
+        public int BendCount { get; set; }
         public Extents3d BoundingBox { get; set; }
         public double Width => BoundingBox.GetWidth();
         public double Height => BoundingBox.GetHeight();
@@ -40,21 +42,48 @@ namespace SheetMetalLaser.Core
             Area = Area,
             TotalCutLength = TotalCutLength,
             PierceCount = PierceCount,
+            BendCount = BendCount,
             Quantity = Quantity
         };
     }
 
     public static class ContourOptimizer
     {
+        /// <summary>Layer chứa đường chấn (không phải nét cắt) — được đếm thành số nhát chấn.</summary>
+        public static bool IsBendLayer(string layer) =>
+            layer.IndexOf("BEND", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            layer.IndexOf("CHAN", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            layer.IndexOf("CHẤN", StringComparison.OrdinalIgnoreCase) >= 0;
+
+        /// <summary>Layer chữ/ghi chú — bỏ qua khi bóc nét cắt.</summary>
+        private static bool IsAnnotationLayer(string layer) =>
+            layer.IndexOf("TEXT", StringComparison.OrdinalIgnoreCase) >= 0 ||
+            layer.IndexOf("DIM", StringComparison.OrdinalIgnoreCase) >= 0;
+
         public static CleanResult CleanAndExtractProfiles(Database db, Transaction tr, IEnumerable<ObjectId> selectedIds, double joinTolerance = 0.05)
         {
             var result = new CleanResult();
             var polylines = new List<Polyline>();
+            var bendMidpoints = new List<Point2d>();
 
             foreach (var id in selectedIds)
             {
                 var ent = tr.GetForRead<Entity>(id);
                 if (ent == null) continue;
+
+                if (IsBendLayer(ent.Layer))
+                {
+                    // Đường chấn: không phải nét cắt, chỉ đếm theo trung điểm
+                    if (ent is Line bl)
+                        bendMidpoints.Add(new Point2d((bl.StartPoint.X + bl.EndPoint.X) / 2, (bl.StartPoint.Y + bl.EndPoint.Y) / 2));
+                    else if (ent is Polyline bp && bp.NumberOfVertices >= 2)
+                    {
+                        var p0 = bp.GetPoint2dAt(0); var p1 = bp.GetPoint2dAt(bp.NumberOfVertices - 1);
+                        bendMidpoints.Add(new Point2d((p0.X + p1.X) / 2, (p0.Y + p1.Y) / 2));
+                    }
+                    continue;
+                }
+                if (IsAnnotationLayer(ent.Layer) || ent is DBText || ent is MText || ent is Dimension) continue;
 
                 if (ent is Polyline pline)
                 {
@@ -154,6 +183,7 @@ namespace SheetMetalLaser.Core
 
                 profile.TotalCutLength = cutLength;
                 profile.PierceCount = pierces;
+                profile.BendCount = bendMidpoints.Count(m => IsInside(m, outer) && !profile.InnerHoles.Any(h => IsInside(m, h)));
                 result.ExtractedParts.Add(profile);
             }
 

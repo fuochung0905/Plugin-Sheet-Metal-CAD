@@ -86,26 +86,26 @@ namespace AutoCAD.Shared.Utils
             tab.Panels.Add(BuildPanel(
                 "PANEL_SM_LASER", "Tôn & Laser",
                 LargeBtn("Laser App", "LASER_APP", RibbonIconHelper.IcoLaser32(),
-                    "Mở tab Laser trên PaletteSet (cấu hình vật liệu, khổ tôn, đơn giá, báo giá)"),
+                    "Mở tab Laser: vật liệu, khổ tôn, xếp phôi, báo giá (vật tư + mét cắt + đâm thủng + nhát chấn + sơn)"),
                 new[]
                 {
                     SmallBtn("Làm sạch nét", "LASER_CLEAN", RibbonIconHelper.IcoClean16(),
                         "Dọn nét trùng/vụn (Overkill), nối Polyline khép kín, tách biên dạng ngoài & lỗ khoét, cảnh báo nét hở"),
                     SmallBtn("Trải phẳng", "LASER_UNFOLD", RibbonIconHelper.IcoUnfold16(),
-                        "Trải phẳng chi tiết chấn gấp theo K-Factor chuẩn DIN 6935 & vẽ đường tim chấn"),
+                        "Trải phẳng chi tiết chấn NHIỀU đường chấn từ polyline biên dạng (kích thước ngoài/trong/tâm, góc nhọn hoặc bo cung). K theo DIN 6935 (R/T) hoặc nhập tay; vẽ phôi + đường chấn + chiều/góc"),
                     SmallBtn("Xếp phôi 2D", "LASER_NEST", RibbonIconHelper.IcoNest16(),
-                        "Xếp phôi tự động 2D lên tấm tôn")
+                        "Xếp phôi 2D theo hình bao chữ nhật — dùng để ƯỚC số tấm & báo giá, không thay phần mềm nesting của máy cắt")
                 }));
 
             tab.Panels.Add(BuildPanel(
-                "PANEL_SM_EXPORT", "Xuất & AI",
+                "PANEL_SM_EXPORT", "Xuất & Tra lệnh",
                 null,
                 new[]
                 {
                     SmallBtn("Xuất DXF", "DXF_EXPORT", RibbonIconHelper.IcoDxf16(),
                         "Xuất file DXF sạch chỉ chứa biên dạng cắt CNC/Laser"),
-                    SmallBtn("Trợ lý AI", "CADMASTER", RibbonIconHelper.IcoAi16(),
-                        "Mở cửa sổ Trợ lý AI Suite")
+                    SmallBtn("Tìm lệnh", "CADMASTER", RibbonIconHelper.IcoAi16(),
+                        "Gõ mô tả (vd \"trải phẳng\", \"bu lông\", \"bồn\") để mở đúng lệnh — tìm theo từ khóa")
                 }));
         }
 
@@ -128,9 +128,9 @@ namespace AutoCAD.Shared.Utils
                 new[]
                 {
                     SmallBtn(T("Bu lông", "Bolt"), "BOLT_GEN", RibbonIconHelper.IcoBolt16(),
-                        T("Chèn cụm bu lông (Hex, Socket, Stud) + đai ốc + vòng đệm 2D/3D", "Insert bolt assembly + nut + washer")),
+                        T("Chọn đường tròn lỗ → tự ra cỡ M & chiều dài theo chiều dày kẹp; DIN 933/912 + đai ốc DIN 934 + vòng đệm DIN 125 (tách riêng cho BOM)", "Pick hole circles → auto M-size & length from grip; DIN 933/912 + DIN 934 nut + DIN 125 washers")),
                     SmallBtn(T("Lỗ khoan", "Hole"), "HOLE_GEN", RibbonIconHelper.IcoHole16(),
-                        T("Tạo lỗ khoan tham số (Through, Blind, Counterbore, Countersink, Tapped) 2D/3D", "Create parametric hole 2D/3D")),
+                        T("Khoan lỗ thật vào khối 3D theo cỡ ren: lỗ thông ISO 273, lỗ taro, lỗ bậc DIN 974; hướng theo UCS; đo chiều dày kẹp cho BOLT_GEN", "Cut real holes by thread size (ISO 273 clearance, tapped, DIN 974 counterbore) along UCS Z; measures grip for BOLT_GEN")),
                     SmallBtn(T("Bản mã", "Gusset Plate"), "GUSSET_PLATE", RibbonIconHelper.IcoPlate16(),
                         T("Tạo bản mã liên kết kèm mảng lỗ bu lông", "Create gusset plate with bolt pattern"))
                 }));
@@ -200,7 +200,7 @@ namespace AutoCAD.Shared.Utils
                     SmallBtn(T("Khung tên A0-A4", "Title Block"), "TITLE_BLOCK", RibbonIconHelper.IcoPlate16(),
                         T("Tạo khung bản vẽ A0–A4 (ISO 5457) và khung tên (ISO 7200)", "Create A0-A4 border & ISO 7200 title block")),
                     SmallBtn(T("Khối lượng & CG", "Mass & CG"), "MASS_CALC", RibbonIconHelper.IcoChart16(),
-                        T("Tính khối lượng theo vật liệu (Thép/Inox/Nhôm) & đánh dấu trọng tâm CG", "Calculate mass & center of gravity"))
+                        T("Khối lượng theo vật liệu của TỪNG chi tiết, bảng theo vật liệu, trọng tâm CG chung, tải mỗi chân/bánh xe", "Per-part material mass, totals by material, combined CG, load per support"))
                 },
                 new[]
                 {

@@ -39,7 +39,7 @@ namespace SheetMetalLaser.Core
                 {
                     (stt++).ToString(),
                     p.Name,
-                    $"{p.Width:F0}x{p.Height:F0} mm (L_cut={p.TotalCutLength / 1000.0:F2}m)",
+                    $"{p.Width:F0}x{p.Height:F0} mm (L_cut={p.TotalCutLength / 1000.0:F2}m{(p.BendCount > 0 ? $", {p.BendCount} chấn" : "")})",
                     p.Quantity.ToString(),
                     "-",
                     "-"
@@ -49,6 +49,8 @@ namespace SheetMetalLaser.Core
             rows.Add(new[] { (stt++).ToString(), "Khối lượng tôn phôi (Gross)", "kg", report.GrossWeightKg.ToString("N1"), param.MetalPricePerKg.ToString("N0"), report.MaterialCost.ToString("N0") });
             rows.Add(new[] { (stt++).ToString(), "Tổng mét cắt Laser", "m", report.TotalCutLengthMeters.ToString("N2"), param.CutPricePerMeter.ToString("N0"), report.CuttingCost.ToString("N0") });
             rows.Add(new[] { (stt++).ToString(), "Số lần đâm thủng (Mồi lửa)", "lỗ", report.TotalPierces.ToString("N0"), param.PiercePrice.ToString("N0"), report.PiercingCost.ToString("N0") });
+            if (report.TotalBends > 0)
+                rows.Add(new[] { (stt++).ToString(), "Chấn gấp (theo nhát chấn)", "nhát", report.TotalBends.ToString("N0"), param.BendPricePerBend.ToString("N0"), report.BendingCost.ToString("N0") });
 
             if (param.IncludePainting)
             {
@@ -84,6 +86,8 @@ namespace SheetMetalLaser.Core
             rows.Add(new[] { (idx++).ToString(), "Tiền vật tư phôi tấm", $"{report.GrossWeightKg:F1} kg", "1", "Gói", report.MaterialCost.ToString("F0"), report.MaterialCost.ToString("F0") });
             rows.Add(new[] { (idx++).ToString(), "Gia công cắt Laser Fiber", $"{report.TotalCutLengthMeters:F2} m", "1", "Gói", report.CuttingCost.ToString("F0"), report.CuttingCost.ToString("F0") });
             rows.Add(new[] { (idx++).ToString(), "Đâm thủng mồi tia (Pierce)", $"{report.TotalPierces} lần", "1", "Gói", report.PiercingCost.ToString("F0"), report.PiercingCost.ToString("F0") });
+            if (report.TotalBends > 0)
+                rows.Add(new[] { (idx++).ToString(), "Chấn gấp", $"{report.TotalBends} nhát", "1", "Gói", report.BendingCost.ToString("F0"), report.BendingCost.ToString("F0") });
             if (param.IncludePainting)
             {
                 rows.Add(new[] { (idx++).ToString(), "Sơn tĩnh điện 2 mặt", $"{report.PaintAreaM2:F2} m²", "1", "Gói", report.PaintingCost.ToString("F0"), report.PaintingCost.ToString("F0") });

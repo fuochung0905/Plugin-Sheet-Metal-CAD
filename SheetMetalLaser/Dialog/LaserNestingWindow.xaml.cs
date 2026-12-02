@@ -182,6 +182,7 @@ namespace SheetMetalLaser.UI
                     MetalPricePerKg = double.Parse(TxtPriceKg.Text, CultureInfo.InvariantCulture),
                     CutPricePerMeter = double.Parse(TxtPriceCut.Text, CultureInfo.InvariantCulture),
                     PiercePrice = double.Parse(TxtPricePierce.Text, CultureInfo.InvariantCulture),
+                    BendPricePerBend = double.TryParse(TxtPriceBend.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out double bendPrice) ? bendPrice : 5000.0,
                     PaintPricePerM2 = double.Parse(TxtPricePaint.Text, CultureInfo.InvariantCulture),
                     IncludePainting = ChkPaint.IsChecked == true
                 };

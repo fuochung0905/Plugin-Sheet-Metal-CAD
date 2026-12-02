@@ -7,6 +7,10 @@ using AutoCAD.Shared.Utils;
 using Cad.Contracts.Common;
 using Cad.Contracts.SheetMetal;
 using Cad.Geometry.SheetMetal;
+using Cad.Geometry.Mechanical;
+using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace SheetMetalLaser.Core
 {
@@ -83,6 +87,103 @@ namespace SheetMetalLaser.Core
             db.AppendToModelSpace(tr, note);
 
             return result;
+        }
+
+        public const string PartLayer = "LASER_PARTS";
+        public const string BendLayer = "LASER_BEND_LINES";
+        public const string TextLayer = "LASER_TEXT";
+
+        /// <summary>
+        /// Dựng phôi phẳng nhiều đường chấn: biên cắt (LASER_PARTS), đường chấn nét đứt (LASER_BEND_LINES),
+        /// ghi chú chiều/góc/bán kính từng nhát chấn (LASER_TEXT) và metadata SheetPart cho BOM/báo giá.
+        /// </summary>
+        public static List<ObjectId> GenerateFlatPattern(
+            Database db, Transaction tr, UnfoldOutput res, double width, double thickness,
+            string material, Point3d insertPoint, string partName, bool kFromDin)
+        {
+            var ids = new List<ObjectId>();
+            LayerHelper.EnsureLayer(db, tr, PartLayer, 3);
+            LayerHelper.EnsureLayer(db, tr, BendLayer, 6);
+            LayerHelper.EnsureLayer(db, tr, TextLayer, 2);
+            string dashed = TryLoadLinetype(db, tr, "DASHED");
+
+            double L = res.FlatLength, W = width;
+            double x0 = insertPoint.X, y0 = insertPoint.Y, z0 = insertPoint.Z;
+
+            var blank = new Polyline();
+            blank.AddVertexAt(0, new Point2d(x0, y0), 0, 0, 0);
+            blank.AddVertexAt(1, new Point2d(x0 + L, y0), 0, 0, 0);
+            blank.AddVertexAt(2, new Point2d(x0 + L, y0 + W), 0, 0, 0);
+            blank.AddVertexAt(3, new Point2d(x0, y0 + W), 0, 0, 0);
+            blank.Closed = true;
+            blank.Elevation = z0;
+            blank.Layer = PartLayer;
+            var blankId = db.AppendToModelSpace(tr, blank);
+            ids.Add(blankId);
+
+            double th = Math.Clamp(Math.Min(W, L) / 20.0, 2.5, 12.0);
+            foreach (var b in res.Bends)
+            {
+                double x = x0 + b.LinePosition;
+                var line = new Line(new Point3d(x, y0, z0), new Point3d(x, y0 + W, z0)) { Layer = BendLayer };
+                if (!string.IsNullOrEmpty(dashed)) line.Linetype = dashed;
+                ids.Add(db.AppendToModelSpace(tr, line));
+
+                var note = new MText
+                {
+                    Contents = $"{b.Index}. {b.Direction} {Math.Abs(b.AngleDeg):0.#}° R{b.InnerRadius:0.#}",
+                    Location = new Point3d(x - th * 0.6, y0 + W / 2, z0),
+                    TextHeight = th,
+                    Rotation = Math.PI / 2,
+                    Attachment = AttachmentPoint.BottomCenter,
+                    Layer = TextLayer,
+                    Color = Color.FromColorIndex(ColorMethod.ByAci, b.AngleDeg >= 0 ? (short)2 : (short)6)
+                };
+                ids.Add(db.AppendToModelSpace(tr, note));
+            }
+
+            double kShow = res.Bends.Count > 0 ? res.Bends[0].KFactor : 0;
+            var title = new MText
+            {
+                Contents = $"{partName}: PHÔI {L:0.##} x {W:0.##} x t{thickness:0.##} {material} | {res.BendCount} chấn | K={kShow:0.###}{(kFromDin ? " (DIN 6935)" : "")}",
+                Location = new Point3d(x0, y0 - th * 1.8, z0),
+                TextHeight = th,
+                Attachment = AttachmentPoint.TopLeft,
+                Layer = TextLayer
+            };
+            ids.Add(db.AppendToModelSpace(tr, title));
+
+            double density = MechanicalStandardsCatalog.ResolveDensity(material);
+            var meta = MechanicalMetadataService.CreateMeta("SheetPart",
+                $"Tôn t{thickness:0.##} phôi {L:0.#}x{W:0.#} – {res.BendCount} chấn", material,
+                module: MechModule.SheetMetal, role: PartRole.Fabricated,
+                standard: kFromDin ? "DIN 6935" : $"K={kShow:0.###}");
+            meta.LengthMm = L;
+            meta.SectionSizeMm = W;
+            meta.DiameterMm = thickness;
+            meta.BendCount = res.BendCount;
+            meta.UnitMassKg = Math.Round(L * W * thickness * 1e-9 * density, 3);
+            meta.AxisOriginX = x0; meta.AxisOriginY = y0; meta.AxisOriginZ = z0;
+            MechanicalMetadataService.WritePartMeta(db, tr, blankId, meta);
+            return ids;
+        }
+
+        private static string TryLoadLinetype(Database db, Transaction tr, string name)
+        {
+            try
+            {
+                var lt = (LinetypeTable)tr.GetObject(db.LinetypeTableId, OpenMode.ForRead);
+                if (!lt.Has(name))
+                {
+                    try { db.LoadLineTypeFile(name, "acadiso.lin"); }
+                    catch { db.LoadLineTypeFile(name, "acad.lin"); }
+                }
+                return lt.Has(name) ? name : string.Empty;
+            }
+            catch
+            {
+                return string.Empty;
+            }
         }
     }
 }

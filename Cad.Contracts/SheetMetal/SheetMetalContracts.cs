@@ -41,6 +41,8 @@ namespace Cad.Contracts.SheetMetal
         public double Area { get; set; }
         public double TotalCutLength { get; set; }
         public int PierceCount { get; set; } = 1;
+        /// <summary>Số nhát chấn trên một chi tiết (đếm đường trên layer chấn).</summary>
+        public int BendCount { get; set; }
         public int Quantity { get; set; } = 1;
     }
 
@@ -74,6 +76,7 @@ namespace Cad.Contracts.SheetMetal
         public double MetalPricePerKg { get; set; } = 22000.0;  // VND/kg
         public double CutPricePerMeter { get; set; } = 8000.0;  // VND/m
         public double PiercePrice { get; set; } = 500.0;        // VND/pierce
+        public double BendPricePerBend { get; set; } = 5000.0;  // VND/nhát chấn
         public double PaintPricePerM2 { get; set; } = 65000.0;  // VND/m2
         public bool IncludePainting { get; set; } = true;
     }
@@ -91,6 +94,8 @@ namespace Cad.Contracts.SheetMetal
         public double CuttingCost { get; set; }
         public double PiercingCost { get; set; }
         public double PaintingCost { get; set; }
+        public int TotalBends { get; set; }
+        public double BendingCost { get; set; }
         public double TotalCost { get; set; }
     }
 }
