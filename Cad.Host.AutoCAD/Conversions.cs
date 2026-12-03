@@ -33,13 +33,13 @@ namespace Cad.Host.AutoCAD
             Ellipse => CadEntityKind.Ellipse,
             DBText => CadEntityKind.Text,
             MText => CadEntityKind.MText,
+            Table => CadEntityKind.Table,
             BlockReference => CadEntityKind.BlockReference,
             Solid3d => CadEntityKind.Solid3d,
             Region => CadEntityKind.Region,
             Autodesk.AutoCAD.DatabaseServices.Surface => CadEntityKind.Surface,
             SubDMesh or PolyFaceMesh or PolygonMesh => CadEntityKind.Mesh,
             Dimension => CadEntityKind.Dimension,
-            Table => CadEntityKind.Table,
             Hatch => CadEntityKind.Hatch,
             Leader or MLeader => CadEntityKind.Leader,
             DBPoint => CadEntityKind.Point,
@@ -92,8 +92,8 @@ namespace Cad.Host.AutoCAD
             if (style == null) return;
             if (!string.IsNullOrEmpty(style.Layer)) entity.Layer = style.Layer;
             if (style.ColorIndex.HasValue)
-                entity.Color = style.ColorIndex.Value == 256 ? Color.FromColorMethod(ColorMethod.ByLayer)
-                             : style.ColorIndex.Value == 0 ? Color.FromColorMethod(ColorMethod.ByBlock)
+                entity.Color = style.ColorIndex.Value == 256 ? Color.FromColorIndex(ColorMethod.ByLayer, 256)
+                             : style.ColorIndex.Value == 0 ? Color.FromColorIndex(ColorMethod.ByBlock, 0)
                              : Color.FromColorIndex(ColorMethod.ByAci, (short)style.ColorIndex.Value);
             if (!string.IsNullOrEmpty(style.Linetype)) entity.Linetype = style.Linetype;
             if (style.LineWeight.HasValue) entity.LineWeight = style.LineWeight.Value < 0 ? LineWeight.ByLayer : (LineWeight)style.LineWeight.Value;

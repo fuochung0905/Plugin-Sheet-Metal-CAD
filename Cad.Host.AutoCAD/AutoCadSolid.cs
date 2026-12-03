@@ -120,7 +120,14 @@ namespace Cad.Host.AutoCAD
         public InterferenceResult CheckInterference(ICadSolid other, bool createCommonSolid)
         {
             if (other is not AutoCadSolid otherSolid) throw new ArgumentException("Khối không phải của nền AutoCAD.", nameof(other));
-            Native.CheckInterference(otherSolid.Native, createCommonSolid, out bool interferes, out Solid3d commonSolid);
+            bool interferes = Native.CheckInterference(otherSolid.Native);
+            Solid3d? commonSolid = null;
+            if (interferes && createCommonSolid)
+            {
+                commonSolid = (Solid3d)Native.Clone();
+                using var otherCopy = (Solid3d)otherSolid.Native.Clone();
+                commonSolid.BooleanOperation(BooleanOperationType.BoolIntersect, otherCopy);
+            }
             return new InterferenceResult(interferes, commonSolid == null ? null : new AutoCadSolid(commonSolid));
         }
 
@@ -214,7 +221,7 @@ namespace Cad.Host.AutoCAD
         {
             using var region = BuildRegion(loops);
             var solid = new Solid3d();
-            try { solid.Revolve(region, axisPoint.ToAcad(), axisDirection.ToAcad(), angle, 0, 0); }
+            try { solid.Revolve(region, axisPoint.ToAcad(), axisDirection.ToAcad(), angle); }
             catch (Autodesk.AutoCAD.Runtime.Exception exception)
             {
                 solid.Dispose();

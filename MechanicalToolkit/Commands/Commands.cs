@@ -447,41 +447,159 @@ namespace MechanicalToolkit
             var ed = doc.Editor;
             if (!DrawingUnitsGuard.Confirm(doc)) return;
 
-            var parentMeta = ContextSnapHelper.TryPickParent(ed, doc.Database, "\nChọn dầm/cột cha cần gắn bản mã (hoặc Enter để bỏ qua): ");
-
             var dlg = ComponentParamsDialog.Prompt(
                 "GUSSET_PLATE",
                 "Bản Mã Liên Kết (GUSSET_PLATE)",
-                parentMeta != null ? $"Bám theo: {parentMeta.Spec}" : "Nhập kích thước bản mã và số lỗ bu lông",
-                ParamFieldSpec.Num("w", "Chiều rộng W", 300.0),
-                ParamFieldSpec.Num("h", "Chiều cao H", 250.0),
-                ParamFieldSpec.Num("t", "Độ dày t", 16.0),
-                ParamFieldSpec.Num("rows", "Số hàng lỗ", 3.0, "lỗ"),
+                "Chọn 2 thanh giao nhau để đặt đúng 1 bản mã tại góc",
+                ParamFieldSpec.Combo("placeMode", "Cách đặt vị trí", new[] { "Chọn 2 thanh giao nhau (1 góc = 1 cái)", "Chọn điểm thủ công (Xem trước)" }, "Chọn 2 thanh giao nhau (1 góc = 1 cái)"),
+                ParamFieldSpec.Combo("faceSide", "Mặt đặt trên khung", new[] { "Mặt ngoài khung", "Mặt trong góc" }, "Mặt ngoài khung"),
+                ParamFieldSpec.Num("w", "Chiều rộng W", 80.0),
+                ParamFieldSpec.Num("h", "Chiều cao H", 80.0),
+                ParamFieldSpec.Num("t", "Độ dày t", 6.0),
+                ParamFieldSpec.Num("rows", "Số hàng lỗ", 2.0, "lỗ"),
                 ParamFieldSpec.Num("cols", "Số cột lỗ", 2.0, "lỗ"),
-                ParamFieldSpec.Num("hole", "ĐK lỗ bu lông", 18.0),
+                ParamFieldSpec.Num("hole", "ĐK lỗ bu lông", 9.0),
+                ParamFieldSpec.Check("withBolts", "Tạo kèm bu lông 3D", true),
                 ParamFieldSpec.Check("is3d", "Tạo khối 3D Solid", true));
             if (dlg == null) return;
 
-            // Vị trí chọn bằng xem trước (jig) sau khi dựng tại gốc
-            var ptPrompt = new { Value = Autodesk.AutoCAD.Geometry.Point3d.Origin };
-
+            double w = dlg.GetDouble("w", 80.0);
+            double h = dlg.GetDouble("h", 80.0);
+            int rows = Math.Max(1, dlg.GetInt("rows", 2));
+            int cols = Math.Max(1, dlg.GetInt("cols", 2));
+            double holeDia = dlg.GetDouble("hole", 9.0);
+            double marginX = Math.Max(holeDia * 1.4, w * 0.18);
+            double marginY = Math.Max(holeDia * 1.4, h * 0.18);
             var p = new GussetPlateParams
             {
-                Width = dlg.GetDouble("w", 300.0),
-                Height = dlg.GetDouble("h", 250.0),
-                Thickness = dlg.GetDouble("t", 16.0),
-                BoltRows = Math.Max(1, dlg.GetInt("rows", 3)),
-                BoltCols = Math.Max(1, dlg.GetInt("cols", 2)),
-                HoleDia = dlg.GetDouble("hole", 18.0),
+                Width = w,
+                Height = h,
+                Thickness = dlg.GetDouble("t", 6.0),
+                CornerCut = Math.Min(50.0, Math.Min(w, h) * 0.2),
+                BoltRows = rows,
+                BoltCols = cols,
+                HoleDia = holeDia,
+                SpacingX = cols > 1 ? Math.Max(holeDia * 1.5, (w - 2 * marginX) / (cols - 1)) : 0,
+                SpacingY = rows > 1 ? Math.Max(holeDia * 1.5, (h - 2 * marginY) / (rows - 1)) : 0,
                 Is3D = dlg.GetBool("is3d", true)
             };
+            bool withBolts = dlg.GetBool("withBolts", true);
+
+            bool pickTwoBars = dlg.GetString("placeMode").StartsWith("Chọn 2");
+            bool placeInside = dlg.GetString("faceSide").Contains("trong");
+            if (pickTwoBars)
+            {
+                var pick1 = ed.GetEntity("\nChọn thanh thứ 1 tại góc (dầm hoặc cột): ");
+                if (pick1.Status != PromptStatus.OK) return;
+                var pick2 = ed.GetEntity("\nChọn thanh thứ 2 giao với thanh 1: ");
+                if (pick2.Status != PromptStatus.OK) return;
+
+                using (doc.LockDocument())
+                using (var tr = doc.Database.TransactionManager.StartTransaction())
+                {
+                    if (tr.GetObject(pick1.ObjectId, OpenMode.ForRead) is not Entity ent1 ||
+                        tr.GetObject(pick2.ObjectId, OpenMode.ForRead) is not Entity ent2) return;
+
+                    MechanicalMetadataService.TryReadPartMeta(tr, pick1.ObjectId, out var meta1);
+                    MechanicalMetadataService.TryReadPartMeta(tr, pick2.ObjectId, out var meta2);
+
+                    var ext1 = ent1.GeometricExtents;
+                    var ext2 = ent2.GeometricExtents;
+                    var frameCenter = ComputeFrameCenter(doc.Database, tr, ext1);
+
+                    var dir1 = BarDirection(meta1, ext1);
+                    var dir2 = BarDirection(meta2, ext2);
+
+                    // Ưu tiên thanh ngang làm X', thanh đứng làm Y'
+                    bool firstIsVertical = Math.Abs(dir1.Z) > 0.7 && Math.Abs(dir2.Z) <= 0.7;
+                    var hExt = firstIsVertical ? ext2 : ext1;
+                    var vExt = firstIsVertical ? ext1 : ext2;
+                    var hDir = firstIsVertical ? dir2 : dir1;
+                    var vDir = firstIsVertical ? dir1 : dir2;
+                    var hMeta = firstIsVertical ? meta2 : meta1;
+                    var vMeta = firstIsVertical ? meta1 : meta2;
+
+                    // Giao điểm 2 thanh = điểm chung gần nhất giữa 2 hộp bao
+                    var cornerCenter = new Autodesk.AutoCAD.Geometry.Point3d(
+                        (Math.Max(hExt.MinPoint.X, vExt.MinPoint.X) + Math.Min(hExt.MaxPoint.X, vExt.MaxPoint.X)) * 0.5,
+                        (Math.Max(hExt.MinPoint.Y, vExt.MinPoint.Y) + Math.Min(hExt.MaxPoint.Y, vExt.MaxPoint.Y)) * 0.5,
+                        (Math.Max(hExt.MinPoint.Z, vExt.MinPoint.Z) + Math.Min(hExt.MaxPoint.Z, vExt.MaxPoint.Z)) * 0.5);
+
+                    // X' hướng từ góc vào tâm thanh ngang; Y' hướng từ góc vào tâm thanh đứng
+                    var hCenter = BoxCenter(hExt);
+                    var vCenter = BoxCenter(vExt);
+                    var xAxis = hDir.DotProduct(hCenter - cornerCenter) >= 0 ? hDir : -hDir;
+                    var yAxis = vDir.DotProduct(vCenter - cornerCenter) >= 0 ? vDir : -vDir;
+                    // Đảm bảo X' và Y' vuông góc
+                    yAxis = (yAxis - xAxis * yAxis.DotProduct(xAxis)).GetNormal();
+                    var normalAxis = xAxis.CrossProduct(yAxis).GetNormal();
+
+                    double halfProfile = (hMeta?.SectionSizeMm > 1 ? hMeta.SectionSizeMm : vMeta?.SectionSizeMm > 1 ? vMeta.SectionSizeMm : 40.0) * 0.5;
+                    var toFrameCenter = frameCenter - cornerCenter;
+                    var outDir = normalAxis.DotProduct(toFrameCenter) <= 0 ? normalAxis : -normalAxis;
+                    var sideDir = placeInside ? -outDir : outDir;
+
+                    // Đưa gốc bản mã ra mép ngoài cùng của góc (chỉ dịch theo X'/Y' ra mép thanh ngoài, dịch theo sideDir ra mặt thanh)
+                    var cornerOrigin = cornerCenter - xAxis * halfProfile - yAxis * halfProfile + sideDir * halfProfile;
+                    if (normalAxis.DotProduct(sideDir) < 0)
+                        cornerOrigin -= normalAxis * p.Thickness;
+
+                    var id = StructuralSteelEngine.GenerateGussetPlate(doc.Database, tr, p, Autodesk.AutoCAD.Geometry.Point3d.Origin);
+                    var align = Autodesk.AutoCAD.Geometry.Matrix3d.AlignCoordinateSystem(
+                        Autodesk.AutoCAD.Geometry.Point3d.Origin,
+                        Autodesk.AutoCAD.Geometry.Vector3d.XAxis,
+                        Autodesk.AutoCAD.Geometry.Vector3d.YAxis,
+                        Autodesk.AutoCAD.Geometry.Vector3d.ZAxis,
+                        cornerOrigin, xAxis, yAxis, normalAxis);
+                    if (tr.GetObject(id, OpenMode.ForWrite) is Entity ent)
+                        ent.TransformBy(align);
+
+                    ContextSnapHelper.AttachMeta(doc.Database, tr, id, "Plate", $"Bản mã {p.Width:F0}x{p.Height:F0}xt{p.Thickness:F0}", "Thép SS400",
+                        cornerOrigin, normalAxis, p.Thickness, 0, p.Width, "", parentMeta: hMeta ?? vMeta);
+
+                    if (withBolts && p.Is3D)
+                    {
+                        MechanicalMetadataService.TryReadPartMeta(tr, id, out var plateMeta);
+                        var thread = Cad.Geometry.Mechanical.MechanicalStandardsCatalog.MatchThreadFromHole(p.HoleDia, out _)
+                                     ?? Cad.Geometry.Mechanical.MechanicalStandardsCatalog.FindThread(8)!;
+                        var stack = Cad.Geometry.Mechanical.FastenerStackPlanner.Plan(thread, p.Thickness + 6.0, new Cad.Geometry.Mechanical.FastenerOptions
+                        {
+                            Head = Cad.Geometry.Mechanical.BoltHeadKind.Socket,
+                            Tapped = true,
+                            Grade = "8.8",
+                            WasherUnderHead = true,
+                            WasherUnderNut = false
+                        });
+                        double startX = (p.Width - ((p.BoltCols - 1) * p.SpacingX)) * 0.5;
+                        double startY = (p.Height - ((p.BoltRows - 1) * p.SpacingY)) * 0.4;
+                        double localZ = normalAxis.DotProduct(sideDir) >= 0 ? p.Thickness : 0.0;
+                        for (int r = 0; r < p.BoltRows; r++)
+                        {
+                            for (int c = 0; c < p.BoltCols; c++)
+                            {
+                                var localSeat = new Autodesk.AutoCAD.Geometry.Point3d(startX + c * p.SpacingX, startY + r * p.SpacingY, localZ);
+                                var worldSeat = localSeat.TransformBy(align);
+                                HoleBoltEngine.InsertStack(doc.Database, tr, stack, worldSeat, sideDir, plateMeta);
+                            }
+                        }
+                    }
+
+                    tr.Commit();
+                    ed.WriteMessage($"\n[GUSSET_PLATE] Đã tạo 1 bản mã {p.Width}x{p.Height}xt={p.Thickness}mm ({(placeInside ? "mặt trong" : "mặt ngoài")}).");
+                }
+                DrawingEventHub.NotifyManualChange("GUSSET_PLATE");
+                return;
+            }
+
+            // Vị trí chọn bằng xem trước (jig) sau khi dựng tại gốc
+            var ptPrompt = new { Value = Autodesk.AutoCAD.Geometry.Point3d.Origin };
             using (doc.LockDocument())
             using (var tr = doc.Database.TransactionManager.StartTransaction())
             {
                 using var placeTracker = new AppendTracker(doc.Database);
                 var id = StructuralSteelEngine.GenerateGussetPlate(doc.Database, tr, p, ptPrompt.Value);
                 ContextSnapHelper.AttachMeta(doc.Database, tr, id, "Plate", $"Bản mã {p.Width:F0}x{p.Height:F0}xt{p.Thickness:F0}", "Thép SS400",
-                    ptPrompt.Value, Autodesk.AutoCAD.Geometry.Vector3d.ZAxis, p.Thickness, 0, p.Width, "", parentMeta: parentMeta);
+                    ptPrompt.Value, Autodesk.AutoCAD.Geometry.Vector3d.ZAxis, p.Thickness, 0, p.Width, "");
                 if (!PreviewPlacement.Place(doc, tr, placeTracker, "Chọn góc đặt bản mã liên kết", out _))
                 {
                     ed.WriteMessage("\n[GUSSET_PLATE] Đã hủy.");
@@ -491,6 +609,49 @@ namespace MechanicalToolkit
                 ed.WriteMessage($"\n[GUSSET_PLATE] Đã tạo bản mã liên kết {p.Width}x{p.Height}xt={p.Thickness}mm.");
             }
             DrawingEventHub.NotifyManualChange("GUSSET_PLATE");
+        }
+
+        private static Autodesk.AutoCAD.Geometry.Point3d ComputeFrameCenter(Database db, Transaction tr, Extents3d fallbackBounds)
+        {
+            var ms = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForRead);
+            double sumX = 0, sumY = 0, sumZ = 0;
+            int count = 0;
+            foreach (ObjectId id in ms)
+            {
+                if (id.IsErased || tr.GetObject(id, OpenMode.ForRead) is not Entity ent) continue;
+                if (ent.Layer != "MECH_FRAME" && ent.Layer != "STEEL_STRUCTURAL") continue;
+                try
+                {
+                    var ext = ent.GeometricExtents;
+                    sumX += (ext.MinPoint.X + ext.MaxPoint.X) * 0.5;
+                    sumY += (ext.MinPoint.Y + ext.MaxPoint.Y) * 0.5;
+                    sumZ += (ext.MinPoint.Z + ext.MaxPoint.Z) * 0.5;
+                    count++;
+                }
+                catch { }
+            }
+            if (count > 0) return new Autodesk.AutoCAD.Geometry.Point3d(sumX / count, sumY / count, sumZ / count);
+            return new Autodesk.AutoCAD.Geometry.Point3d(
+                (fallbackBounds.MinPoint.X + fallbackBounds.MaxPoint.X) * 0.5,
+                (fallbackBounds.MinPoint.Y + fallbackBounds.MaxPoint.Y) * 0.5,
+                (fallbackBounds.MinPoint.Z + fallbackBounds.MaxPoint.Z) * 0.5);
+        }
+
+        private static Autodesk.AutoCAD.Geometry.Point3d BoxCenter(Extents3d ext) =>
+            new((ext.MinPoint.X + ext.MaxPoint.X) * 0.5, (ext.MinPoint.Y + ext.MaxPoint.Y) * 0.5, (ext.MinPoint.Z + ext.MaxPoint.Z) * 0.5);
+
+        private static Autodesk.AutoCAD.Geometry.Vector3d BarDirection(MechanicalPartMeta? meta, Extents3d ext)
+        {
+            if (meta != null)
+            {
+                var d = new Autodesk.AutoCAD.Geometry.Vector3d(meta.AxisDirX, meta.AxisDirY, meta.AxisDirZ);
+                if (d.Length > 1e-6) return d.GetNormal();
+            }
+            double dx = ext.MaxPoint.X - ext.MinPoint.X;
+            double dy = ext.MaxPoint.Y - ext.MinPoint.Y;
+            double dz = ext.MaxPoint.Z - ext.MinPoint.Z;
+            if (dz >= dx && dz >= dy) return Autodesk.AutoCAD.Geometry.Vector3d.ZAxis;
+            return dx >= dy ? Autodesk.AutoCAD.Geometry.Vector3d.XAxis : Autodesk.AutoCAD.Geometry.Vector3d.YAxis;
         }
 
         [CommandMethod("PIPE_GEN")]

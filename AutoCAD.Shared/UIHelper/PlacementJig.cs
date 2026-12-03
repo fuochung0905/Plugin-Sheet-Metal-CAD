@@ -16,16 +16,18 @@ namespace AutoCAD.Shared.UI
         private readonly List<Entity> _preview;
         private readonly Matrix3d _ucs;
         private readonly string _prompt;
+        private readonly bool _lockToUcsPlane;
         private Point3d _cursor;
 
         public double Angle { get; set; }
         public Point3d Cursor => _cursor;
 
-        public PreviewPlacementJig(List<Entity> preview, Matrix3d ucs, string prompt)
+        public PreviewPlacementJig(List<Entity> preview, Matrix3d ucs, string prompt, bool lockToUcsPlane = false)
         {
             _preview = preview;
             _ucs = ucs;
             _prompt = prompt;
+            _lockToUcsPlane = lockToUcsPlane;
             _cursor = Point3d.Origin.TransformBy(ucs);
         }
 
@@ -33,6 +35,7 @@ namespace AutoCAD.Shared.UI
         public Matrix3d PlacementTransform()
         {
             var local = _cursor.TransformBy(_ucs.Inverse());
+            if (_lockToUcsPlane) local = new Point3d(local.X, local.Y, 0);
             return _ucs * Matrix3d.Displacement(local.GetAsVector()) * Matrix3d.Rotation(Angle, Vector3d.ZAxis, Point3d.Origin);
         }
 
@@ -66,13 +69,42 @@ namespace AutoCAD.Shared.UI
     public sealed class AppendTracker : IDisposable
     {
         private readonly Database _db;
+        private readonly HashSet<ObjectId> _initialModelSpaceIds = new();
         private bool _stopped;
         public List<ObjectId> Ids { get; } = new();
 
         public AppendTracker(Database db)
         {
             _db = db;
+            SnapshotModelSpace();
             _db.ObjectAppended += OnAppended;
+        }
+
+        private void SnapshotModelSpace()
+        {
+            var topTr = _db.TransactionManager.TopTransaction;
+            if (topTr != null)
+            {
+                var ms = (BlockTableRecord)topTr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(_db), OpenMode.ForRead);
+                foreach (ObjectId id in ms) _initialModelSpaceIds.Add(id);
+                return;
+            }
+            using var tr = _db.TransactionManager.StartOpenCloseTransaction();
+            var msRead = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(_db), OpenMode.ForRead);
+            foreach (ObjectId id in msRead) _initialModelSpaceIds.Add(id);
+            tr.Commit();
+        }
+
+        /// <summary>Bổ sung các entity mới thêm vào ModelSpace trong transaction chưa commit (vì ObjectAppended có thể chỉ bắn khi Commit).</summary>
+        public void CollectFromTransaction(Transaction tr)
+        {
+            var seen = new HashSet<ObjectId>(Ids);
+            var ms = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(_db), OpenMode.ForRead);
+            foreach (ObjectId id in ms)
+            {
+                if (!_initialModelSpaceIds.Contains(id) && seen.Add(id))
+                    Ids.Add(id);
+            }
         }
 
         private void OnAppended(object s, ObjectEventArgs e)
@@ -132,10 +164,22 @@ namespace AutoCAD.Shared.UI
             });
         }
 
+        /// <summary>Kéo thả các entity đã dựng tại gốc, khóa trên mặt phẳng UCS chỉ định (ví dụ mặt trên của entity đích).</summary>
+        public static bool PlaceOnPlane(Document doc, Transaction tr, AppendTracker tracker, Matrix3d planeUcs, string prompt, out Point3d placedAt)
+        {
+            return PlaceInternal(doc, tr, tracker, planeUcs, true, prompt, out placedAt);
+        }
+
         /// <summary>Kéo thả các entity mà <paramref name="tracker"/> đã ghi nhận (đã dựng tại gốc).</summary>
         public static bool Place(Document doc, Transaction tr, AppendTracker tracker, string prompt, out Point3d placedAt)
         {
+            return PlaceInternal(doc, tr, tracker, doc.Editor.CurrentUserCoordinateSystem, false, prompt, out placedAt);
+        }
+
+        private static bool PlaceInternal(Document doc, Transaction tr, AppendTracker tracker, Matrix3d ucs, bool lockToPlane, string prompt, out Point3d placedAt)
+        {
             tracker.Stop();
+            tracker.CollectFromTransaction(tr);
             placedAt = Point3d.Origin;
             var db = doc.Database;
             var ed = doc.Editor;
@@ -155,7 +199,9 @@ namespace AutoCAD.Shared.UI
                 catch (System.Exception swallowedException) { AutoCAD.Shared.Utils.ErrorLog.Write("PlacementJig", swallowedException); /* bỏ qua entity không clone được trong bản xem trước */ }
             }
 
-            var jig = new PreviewPlacementJig(preview, ed.CurrentUserCoordinateSystem, prompt.TrimStart('\n').TrimEnd(':', ' '));
+            var prevUcs = ed.CurrentUserCoordinateSystem;
+            if (lockToPlane) ed.CurrentUserCoordinateSystem = ucs;
+            var jig = new PreviewPlacementJig(preview, ucs, prompt.TrimStart('\n').TrimEnd(':', ' '), lockToPlane);
             bool placed = false;
             try
             {
@@ -178,6 +224,7 @@ namespace AutoCAD.Shared.UI
             }
             finally
             {
+                if (lockToPlane) ed.CurrentUserCoordinateSystem = prevUcs;
                 foreach (var pv in preview) pv.Dispose();
             }
 

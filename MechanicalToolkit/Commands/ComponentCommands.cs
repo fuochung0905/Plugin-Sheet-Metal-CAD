@@ -8,8 +8,10 @@ using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Geometry;
 using Autodesk.AutoCAD.Runtime;
 using AutoCAD.Shared.Events;
+using AutoCAD.Shared.Extensions;
 using AutoCAD.Shared.Persistence;
 using AutoCAD.Shared.UI;
+using AutoCAD.Shared.Utils;
 using Cad.Contracts.Common;
 using Cad.Contracts.Mechanical;
 using MechanicalToolkit.Core;
@@ -24,12 +26,53 @@ namespace MechanicalToolkit
     /// </summary>
     public class ComponentCommands
     {
-        private static void RunAtPoint(string promptMsg, string cmdTag, Func<Database, Transaction, Point3d, string> work)
+        private static void RunAtPoint(string promptMsg, string cmdTag, Func<Database, Transaction, Point3d, string> work, bool pickEntityFirst = true)
         {
             var doc = Application.DocumentManager.MdiActiveDocument;
             if (doc == null) return;
             var ed = doc.Editor;
             if (!DrawingUnitsGuard.Confirm(doc)) return;
+
+            if (pickEntityFirst)
+            {
+                var pickOpts = new PromptEntityOptions("\nChọn entity muốn đặt lên <Enter = đặt tự do theo UCS>: ") { AllowNone = true };
+                var pickRes = ed.GetEntity(pickOpts);
+                if (pickRes.Status == PromptStatus.Cancel) return;
+                if (pickRes.Status == PromptStatus.OK)
+                {
+                    using (doc.LockDocument())
+                    using (var tr = doc.Database.TransactionManager.StartTransaction())
+                    {
+                        if (tr.GetObject(pickRes.ObjectId, OpenMode.ForRead) is not Entity targetEnt) return;
+                        MechanicalMetadataService.TryReadPartMeta(tr, pickRes.ObjectId, out var targetMeta);
+                        var targetExt = targetEnt.GeometricExtents;
+                        var targetDir = BarDirOf(targetMeta, targetExt);
+                        var horiz = new Vector3d(targetDir.X, targetDir.Y, 0);
+                        if (horiz.Length < 1e-6) horiz = Vector3d.XAxis;
+                        horiz = horiz.GetNormal();
+                        var yAxis = Vector3d.ZAxis.CrossProduct(horiz).GetNormal();
+                        var planeOrigin = new Point3d(
+                            (targetExt.MinPoint.X + targetExt.MaxPoint.X) * 0.5,
+                            (targetExt.MinPoint.Y + targetExt.MaxPoint.Y) * 0.5,
+                            targetExt.MaxPoint.Z);
+                        var planeUcs = Matrix3d.AlignCoordinateSystem(
+                            Point3d.Origin, Vector3d.XAxis, Vector3d.YAxis, Vector3d.ZAxis,
+                            planeOrigin, horiz, yAxis, Vector3d.ZAxis);
+
+                        using var tracker = new AppendTracker(doc.Database);
+                        string summary = work(doc.Database, tr, Point3d.Origin);
+                        if (!PreviewPlacement.PlaceOnPlane(doc, tr, tracker, planeUcs, $"{promptMsg.TrimStart('\n').TrimEnd(':', ' ')} (gõ X để xoay 90°)", out _))
+                        {
+                            ed.WriteMessage($"\n[{cmdTag}] Đã hủy.");
+                            return;
+                        }
+                        tr.Commit();
+                        ed.WriteMessage($"\n[{cmdTag}] {summary}");
+                    }
+                    DrawingEventHub.NotifyManualChange(cmdTag);
+                    return;
+                }
+            }
 
             using (doc.LockDocument())
             using (var tr = doc.Database.TransactionManager.StartTransaction())
@@ -359,19 +402,109 @@ namespace MechanicalToolkit
         [CommandMethod("MF_KE_GOC_NHOM")]
         public void MfKeGocNhom()
         {
-            var parentMeta = TryPickParent("\nChọn thanh nhôm cha để bắt cỡ ke góc (hoặc Enter để bỏ qua): ");
-            string defSize = parentMeta?.SectionSizeMm switch { <= 22 => "20x20", <= 32 => "30x30", _ => "40x40" };
-
             var dlg = ComponentParamsDialog.Prompt(
                 "MF_KE_GOC_NHOM",
                 "Ke góc nhôm định hình",
-                parentMeta != null ? $"Bám theo nhôm {parentMeta.Spec}" : "Chọn cỡ ke góc nhôm L-Bracket",
-                ParamFieldSpec.Combo("placeMode", "Cách đặt vị trí", new[] { "Chọn điểm thủ công (Snap)", "Quét chọn thanh nhôm có sẵn" }, "Chọn điểm thủ công (Snap)"),
-                ParamFieldSpec.Combo("size", "Cỡ ke góc", new[] { "20x20", "30x30", "40x40" }, defSize));
+                "Chọn 2 thanh giao nhau để đặt đúng 1 ke góc nằm lọt vào góc trong",
+                ParamFieldSpec.Combo("placeMode", "Cách đặt vị trí", new[] { "Chọn 2 thanh giao nhau (1 góc = 1 ke)", "Chọn điểm thủ công (Snap)", "Quét chọn thanh nhôm có sẵn" }, "Chọn 2 thanh giao nhau (1 góc = 1 ke)"),
+                ParamFieldSpec.Combo("size", "Cỡ ke góc", new[] { "20x20", "30x30", "40x40" }, "40x40"),
+                ParamFieldSpec.Check("withBolts", "Tạo kèm bu lông 3D", true));
             if (dlg == null) return;
 
             double size = dlg.GetString("size") switch { "20x20" => 20.0, "30x30" => 30.0, _ => 40.0 };
-            bool bySel = dlg.GetString("placeMode").StartsWith("Quét");
+            bool withBolts = dlg.GetBool("withBolts", true);
+            string mode = dlg.GetString("placeMode");
+
+            if (mode.StartsWith("Chọn 2"))
+            {
+                var doc = Application.DocumentManager.MdiActiveDocument;
+                if (doc == null) return;
+                var ed = doc.Editor;
+                if (!DrawingUnitsGuard.Confirm(doc)) return;
+
+                var pick1 = ed.GetEntity("\nChọn thanh nhôm thứ 1 tại góc: ");
+                if (pick1.Status != PromptStatus.OK) return;
+                var pick2 = ed.GetEntity("\nChọn thanh nhôm thứ 2 giao với thanh 1: ");
+                if (pick2.Status != PromptStatus.OK) return;
+
+                using (doc.LockDocument())
+                using (var tr = doc.Database.TransactionManager.StartTransaction())
+                {
+                    if (tr.GetObject(pick1.ObjectId, OpenMode.ForRead) is not Entity ent1 ||
+                        tr.GetObject(pick2.ObjectId, OpenMode.ForRead) is not Entity ent2) return;
+
+                    MechanicalMetadataService.TryReadPartMeta(tr, pick1.ObjectId, out var meta1);
+                    MechanicalMetadataService.TryReadPartMeta(tr, pick2.ObjectId, out var meta2);
+
+                    var ext1 = ent1.GeometricExtents;
+                    var ext2 = ent2.GeometricExtents;
+                    var dir1 = BarDirOf(meta1, ext1);
+                    var dir2 = BarDirOf(meta2, ext2);
+
+                    // Ưu tiên thanh ngang làm X (leg1), thanh đứng làm Z (leg2)
+                    bool firstIsVertical = Math.Abs(dir1.Z) > 0.7 && Math.Abs(dir2.Z) <= 0.7;
+                    var hExt = firstIsVertical ? ext2 : ext1;
+                    var vExt = firstIsVertical ? ext1 : ext2;
+                    var hDir = firstIsVertical ? dir2 : dir1;
+                    var vDir = firstIsVertical ? dir1 : dir2;
+                    var hMeta = firstIsVertical ? meta2 : meta1;
+                    var vMeta = firstIsVertical ? meta1 : meta2;
+
+                    var cornerCenter = new Point3d(
+                        (Math.Max(hExt.MinPoint.X, vExt.MinPoint.X) + Math.Min(hExt.MaxPoint.X, vExt.MaxPoint.X)) * 0.5,
+                        (Math.Max(hExt.MinPoint.Y, vExt.MinPoint.Y) + Math.Min(hExt.MaxPoint.Y, vExt.MaxPoint.Y)) * 0.5,
+                        (Math.Max(hExt.MinPoint.Z, vExt.MinPoint.Z) + Math.Min(hExt.MaxPoint.Z, vExt.MaxPoint.Z)) * 0.5);
+
+                    var hCenter = new Point3d((hExt.MinPoint.X + hExt.MaxPoint.X) * 0.5, (hExt.MinPoint.Y + hExt.MaxPoint.Y) * 0.5, (hExt.MinPoint.Z + hExt.MaxPoint.Z) * 0.5);
+                    var vCenter = new Point3d((vExt.MinPoint.X + vExt.MaxPoint.X) * 0.5, (vExt.MinPoint.Y + vExt.MaxPoint.Y) * 0.5, (vExt.MinPoint.Z + vExt.MaxPoint.Z) * 0.5);
+
+                    var xAxis = hDir.DotProduct(hCenter - cornerCenter) >= 0 ? hDir : -hDir;
+                    var zAxis = vDir.DotProduct(vCenter - cornerCenter) >= 0 ? vDir : -vDir;
+                    zAxis = (zAxis - xAxis * zAxis.DotProduct(xAxis)).GetNormal();
+                    var yAxis = zAxis.CrossProduct(xAxis).GetNormal();
+
+                    double halfProfile = (hMeta?.SectionSizeMm > 1 ? hMeta.SectionSizeMm : vMeta?.SectionSizeMm > 1 ? vMeta.SectionSizeMm : size) * 0.5;
+                    var centerlineIntersection = vCenter + zAxis * (hCenter - vCenter).DotProduct(zAxis);
+                    var innerCorner = centerlineIntersection + xAxis * halfProfile + zAxis * halfProfile;
+
+                    var id = MachineGuardEngine.GenerateAluCornerBracket(doc.Database, tr, size, Point3d.Origin);
+                    var align = Matrix3d.AlignCoordinateSystem(
+                        Point3d.Origin, Vector3d.XAxis, Vector3d.YAxis, Vector3d.ZAxis,
+                        innerCorner, xAxis, yAxis, zAxis);
+                    if (tr.GetObject(id, OpenMode.ForWrite) is Entity bracketEnt)
+                        bracketEnt.TransformBy(align);
+
+                    ContextSnapHelper.AttachMeta(doc.Database, tr, id, "FrameAccessory", $"Ke góc {size:F0}x{size:F0}", "Nhôm đúc",
+                        innerCorner, zAxis, size, 0, size, "", parentMeta: hMeta ?? vMeta);
+
+                    if (withBolts)
+                    {
+                        MechanicalMetadataService.TryReadPartMeta(tr, id, out var bracketMeta);
+                        int boltM = size <= 22 ? 5 : size <= 32 ? 6 : 8;
+                        var thread = Cad.Geometry.Mechanical.MechanicalStandardsCatalog.FindThread(boltM)!;
+                        var stack = Cad.Geometry.Mechanical.FastenerStackPlanner.Plan(thread, 11.0, new Cad.Geometry.Mechanical.FastenerOptions
+                        {
+                            Head = Cad.Geometry.Mechanical.BoltHeadKind.Socket,
+                            Tapped = true,
+                            Grade = "8.8",
+                            WasherUnderHead = true,
+                            WasherUnderNut = false
+                        });
+                        var seat1 = new Point3d(size * 0.65, 0, 5.0).TransformBy(align);
+                        var seat2 = new Point3d(5.0, 0, size * 0.65).TransformBy(align);
+                        HoleBoltEngine.InsertStack(doc.Database, tr, stack, seat1, zAxis, bracketMeta);
+                        HoleBoltEngine.InsertStack(doc.Database, tr, stack, seat2, xAxis, bracketMeta);
+                    }
+
+                    tr.Commit();
+                    ed.WriteMessage($"\n[MF_KE_GOC_NHOM] Đã tạo 1 ke góc nhôm {size:F0}x{size:F0}mm" + (withBolts ? " kèm 2 bu lông." : "."));
+                }
+                DrawingEventHub.NotifyManualChange("MF_KE_GOC_NHOM");
+                return;
+            }
+
+            var parentMeta = TryPickParent("\nChọn thanh nhôm cha để bắt cỡ ke góc (hoặc Enter để bỏ qua): ");
+            bool bySel = mode.StartsWith("Quét");
             RunBatchOrPoint(bySel, "\nQuét chọn các thanh nhôm / nút góc cần gắn ke góc: ", "\nChọn điểm đặt ke góc nhôm: ",
                 "MF_KE_GOC_NHOM", true, parentMeta, (db, tr, pt, meta) =>
             {
@@ -380,6 +513,18 @@ namespace MechanicalToolkit
                     pt, Vector3d.ZAxis, size, 0, size, "", parentMeta: meta);
                 return $"Đã tạo ke góc nhôm {size:F0}x{size:F0}mm.";
             }, new[] { "MECH_FRAME" });
+        }
+
+        private static Vector3d BarDirOf(MechanicalPartMeta? meta, Extents3d ext)
+        {
+            if (meta != null)
+            {
+                var d = new Vector3d(meta.AxisDirX, meta.AxisDirY, meta.AxisDirZ);
+                if (d.Length > 1e-6) return d.GetNormal();
+            }
+            double dx = ext.MaxPoint.X - ext.MinPoint.X, dy = ext.MaxPoint.Y - ext.MinPoint.Y, dz = ext.MaxPoint.Z - ext.MinPoint.Z;
+            if (dz >= dx && dz >= dy) return Vector3d.ZAxis;
+            return dx >= dy ? Vector3d.XAxis : Vector3d.YAxis;
         }
 
         [CommandMethod("MF_RANH_T_NUT")]
@@ -582,13 +727,56 @@ namespace MechanicalToolkit
         private static void PromptAndBuildGuard(string cmdTag, string title, string kind)
         {
             var dlg = ComponentParamsDialog.Prompt(
-                cmdTag, title, "Nhập kích thước khung bảo vệ",
+                cmdTag, title, "Chọn thanh dầm trên khung để tự dựng vách/lưới bảo vệ áp sát mặt ngoài",
+                ParamFieldSpec.Combo("placeMode", "Cách đặt vị trí", new[] { "Chọn thanh dầm trên khung (tự gá mặt ngoài)", "Chọn 1 điểm thủ công" }, "Chọn thanh dầm trên khung (tự gá mặt ngoài)"),
                 ParamFieldSpec.Num("w", "Chiều rộng W", 800.0),
                 ParamFieldSpec.Num("h", "Chiều cao H", 700.0));
             if (dlg == null) return;
 
             double w = dlg.GetDouble("w", 800.0);
             double h = dlg.GetDouble("h", 700.0);
+
+            if (dlg.GetString("placeMode").StartsWith("Chọn thanh"))
+            {
+                var doc = Application.DocumentManager.MdiActiveDocument;
+                if (doc == null) return;
+                var ed = doc.Editor;
+                if (!DrawingUnitsGuard.Confirm(doc)) return;
+
+                var pick = ed.GetEntity($"\nChọn thanh dầm ngang trên khung để gắn {title}: ");
+                if (pick.Status != PromptStatus.OK) return;
+
+                using (doc.LockDocument())
+                using (var tr = doc.Database.TransactionManager.StartTransaction())
+                {
+                    if (!TryComputeBeamMount(ed, doc.Database, tr, pick, out var anchorOnBeam, out var horiz, out var outDir, out var beamExt, out var beamMeta))
+                        return;
+
+                    double halfProfile = beamMeta != null && beamMeta.SectionSizeMm > 1 ? beamMeta.SectionSizeMm * 0.5 : 20.0;
+                    double beamLen = Math.Abs((beamExt.MaxPoint - beamExt.MinPoint).DotProduct(horiz));
+                    if (w <= 0) w = Math.Max(200.0, beamLen);
+                    var xAxis = horiz;
+                    var zAxis = Vector3d.ZAxis;
+                    var yAxis = zAxis.CrossProduct(xAxis).GetNormal();
+                    var mountPt = new Point3d(anchorOnBeam.X, anchorOnBeam.Y, beamExt.MaxPoint.Z)
+                                  - xAxis * (w * 0.5)
+                                  + outDir * (halfProfile + 14.0);
+
+                    var id = MachineGuardEngine.GenerateSafetyGuard(doc.Database, tr, kind, w, h, Point3d.Origin);
+                    var align = Matrix3d.AlignCoordinateSystem(
+                        Point3d.Origin, Vector3d.XAxis, Vector3d.YAxis, Vector3d.ZAxis,
+                        mountPt, xAxis, yAxis, zAxis);
+                    if (tr.GetObject(id, OpenMode.ForWrite) is Entity guardEnt)
+                        guardEnt.TransformBy(align);
+
+                    ContextSnapHelper.AttachMeta(doc.Database, tr, id, "SafetyGuard", $"{title} {w:F0}x{h:F0}", "Thép / Polycarbonate",
+                        mountPt, yAxis, 25.0, 0, w, "", parentMeta: beamMeta);
+                    tr.Commit();
+                    ed.WriteMessage($"\n[{cmdTag}] Đã gắn {title} {w:F0}x{h:F0}mm lên mặt ngoài dầm.");
+                }
+                DrawingEventHub.NotifyManualChange(cmdTag);
+                return;
+            }
 
             RunAtPoint($"\nChọn điểm đặt {title}: ", cmdTag, (db, tr, pt) =>
             {
@@ -615,13 +803,120 @@ namespace MechanicalToolkit
             });
         }
 
+        [CommandMethod("AXIS_GRID")]
+        public void AxisGridCommand()
+        {
+            var dlg = ComponentParamsDialog.Prompt(
+                "AXIS_GRID",
+                "Lưới Trục Kết Cấu (AXIS_GRID)",
+                "Nhập khoảng cách các hàng dọc (X) và hàng ngang (Y) cách nhau bởi dấu phẩy",
+                ParamFieldSpec.Str("xSpans", "Khoảng cách trục dọc X (1,2,3...)", "600,800,600"),
+                ParamFieldSpec.Str("ySpans", "Khoảng cách trục ngang Y (A,B,C...)", "400,400"),
+                ParamFieldSpec.Num("bubbleR", "Bán kính vòng trục", 45.0),
+                ParamFieldSpec.Num("overhang", "Đoạn nhô đầu trục", 150.0),
+                ParamFieldSpec.Check("withDims", "Ghi kích thước nhịp & tổng", true));
+            if (dlg == null) return;
+
+            var xSpans = ParseGridSpans(dlg.GetString("xSpans", "600,800,600")) ?? new System.Collections.Generic.List<double> { 600, 800, 600 };
+            var ySpans = ParseGridSpans(dlg.GetString("ySpans", "400,400")) ?? new System.Collections.Generic.List<double> { 400, 400 };
+            double bubbleR = Math.Max(15.0, dlg.GetDouble("bubbleR", 45.0));
+            double overhang = Math.Max(40.0, dlg.GetDouble("overhang", 150.0));
+            bool withDims = dlg.GetBool("withDims", true);
+
+            RunAtPoint("\nChọn góc gốc đặt lưới trục (Xoay90 nếu cần): ", "AXIS_GRID", (db, tr, pt) =>
+            {
+                LayerHelper.EnsureLayer(db, tr, "GRID_AXIS", 1);
+                LayerHelper.EnsureLayer(db, tr, "GRID_DIM", 3);
+
+                var xs = new System.Collections.Generic.List<double> { 0.0 };
+                foreach (var s in xSpans) xs.Add(xs[^1] + s);
+                var ys = new System.Collections.Generic.List<double> { 0.0 };
+                foreach (var s in ySpans) ys.Add(ys[^1] + s);
+                double totalX = xs[^1];
+                double totalY = ys[^1];
+
+                // 1. Đường trục dọc (1, 2, 3...) + vòng tròn 2 đầu
+                for (int i = 0; i < xs.Count; i++)
+                {
+                    double x = pt.X + xs[i];
+                    var line = new Line(new Point3d(x, pt.Y - overhang, pt.Z), new Point3d(x, pt.Y + totalY + overhang, pt.Z)) { Layer = "GRID_AXIS" };
+                    db.AppendToModelSpace(tr, line);
+
+                    string label = (i + 1).ToString();
+                    AddGridBubble(db, tr, new Point3d(x, pt.Y - overhang - bubbleR, pt.Z), bubbleR, label);
+                    AddGridBubble(db, tr, new Point3d(x, pt.Y + totalY + overhang + bubbleR, pt.Z), bubbleR, label);
+                }
+
+                // 2. Đường trục ngang (A, B, C...) + vòng tròn 2 đầu
+                for (int j = 0; j < ys.Count; j++)
+                {
+                    double y = pt.Y + ys[j];
+                    var line = new Line(new Point3d(pt.X - overhang, y, pt.Z), new Point3d(pt.X + totalX + overhang, y, pt.Z)) { Layer = "GRID_AXIS" };
+                    db.AppendToModelSpace(tr, line);
+
+                    string label = ((char)('A' + (j % 26))).ToString();
+                    AddGridBubble(db, tr, new Point3d(pt.X - overhang - bubbleR, y, pt.Z), bubbleR, label);
+                    AddGridBubble(db, tr, new Point3d(pt.X + totalX + overhang + bubbleR, y, pt.Z), bubbleR, label);
+                }
+
+                // 3. Kích thước nhịp & tổng (nếu bật)
+                if (withDims)
+                {
+                    double dimOff1 = overhang * 0.55;
+                    double dimOff2 = overhang * 0.85;
+                    for (int i = 0; i < xs.Count - 1; i++)
+                    {
+                        var p1 = new Point3d(pt.X + xs[i], pt.Y, pt.Z);
+                        var p2 = new Point3d(pt.X + xs[i + 1], pt.Y, pt.Z);
+                        db.AppendToModelSpace(tr, new AlignedDimension(p1, p2, new Point3d((p1.X + p2.X) * 0.5, pt.Y - dimOff1, pt.Z), string.Empty, db.Dimstyle) { Layer = "GRID_DIM" });
+                        var p1T = new Point3d(pt.X + xs[i], pt.Y + totalY, pt.Z);
+                        var p2T = new Point3d(pt.X + xs[i + 1], pt.Y + totalY, pt.Z);
+                        db.AppendToModelSpace(tr, new AlignedDimension(p1T, p2T, new Point3d((p1.X + p2.X) * 0.5, pt.Y + totalY + dimOff1, pt.Z), string.Empty, db.Dimstyle) { Layer = "GRID_DIM" });
+                    }
+                    db.AppendToModelSpace(tr, new AlignedDimension(pt, new Point3d(pt.X + totalX, pt.Y, pt.Z), new Point3d(pt.X + totalX * 0.5, pt.Y - dimOff2, pt.Z), string.Empty, db.Dimstyle) { Layer = "GRID_DIM" });
+                    db.AppendToModelSpace(tr, new AlignedDimension(new Point3d(pt.X, pt.Y + totalY, pt.Z), new Point3d(pt.X + totalX, pt.Y + totalY, pt.Z), new Point3d(pt.X + totalX * 0.5, pt.Y + totalY + dimOff2, pt.Z), string.Empty, db.Dimstyle) { Layer = "GRID_DIM" });
+
+                    for (int j = 0; j < ys.Count - 1; j++)
+                    {
+                        var p1 = new Point3d(pt.X, pt.Y + ys[j], pt.Z);
+                        var p2 = new Point3d(pt.X, pt.Y + ys[j + 1], pt.Z);
+                        db.AppendToModelSpace(tr, new AlignedDimension(p1, p2, new Point3d(pt.X - dimOff1, (p1.Y + p2.Y) * 0.5, pt.Z), string.Empty, db.Dimstyle) { Layer = "GRID_DIM" });
+                        var p1R = new Point3d(pt.X + totalX, pt.Y + ys[j], pt.Z);
+                        var p2R = new Point3d(pt.X + totalX, pt.Y + ys[j + 1], pt.Z);
+                        db.AppendToModelSpace(tr, new AlignedDimension(p1R, p2R, new Point3d(pt.X + totalX + dimOff1, (p1.Y + p2.Y) * 0.5, pt.Z), string.Empty, db.Dimstyle) { Layer = "GRID_DIM" });
+                    }
+                    db.AppendToModelSpace(tr, new AlignedDimension(pt, new Point3d(pt.X, pt.Y + totalY, pt.Z), new Point3d(pt.X - dimOff2, pt.Y + totalY * 0.5, pt.Z), string.Empty, db.Dimstyle) { Layer = "GRID_DIM" });
+                    db.AppendToModelSpace(tr, new AlignedDimension(new Point3d(pt.X + totalX, pt.Y, pt.Z), new Point3d(pt.X + totalX, pt.Y + totalY, pt.Z), new Point3d(pt.X + totalX + dimOff2, pt.Y + totalY * 0.5, pt.Z), string.Empty, db.Dimstyle) { Layer = "GRID_DIM" });
+                }
+
+                return $"Đã tạo lưới trục {xs.Count}x{ys.Count} ({totalX:0}x{totalY:0}mm).";
+            }, pickEntityFirst: false);
+        }
+
+        private static void AddGridBubble(Database db, Transaction tr, Point3d center, double radius, string label)
+        {
+            db.AppendToModelSpace(tr, new Circle(center, Vector3d.ZAxis, radius) { Layer = "GRID_DIM" });
+            var text = new DBText
+            {
+                TextString = label,
+                Height = radius * 1.1,
+                Layer = "GRID_DIM",
+                HorizontalMode = TextHorizontalMode.TextCenter,
+                VerticalMode = TextVerticalMode.TextVerticalMid,
+                AlignmentPoint = center,
+                Position = center
+            };
+            db.AppendToModelSpace(tr, text);
+        }
+
         [CommandMethod("FRAME_GEN")]
         public void FrameGen()
         {
             var dlg = ComponentParamsDialog.Prompt(
                 "FRAME_GEN",
                 "Dựng Khung Máy & Phương Án Cắt (FRAME_GEN)",
-                "Butt/Trim: cột chạy suốt, thanh ngang lọt giữa cột. Miter 45°: khung vành trên vát 45° đặt lên đầu cột (dài theo mũi nhọn), giằng đáy cắt thẳng.",
+                "Có thể quét chọn lưới trục AXIS_GRID để đặt cột & chân tăng chỉnh đúng từng nút giao",
+                ParamFieldSpec.Combo("sourceMode", "Nguồn dựng khung", new[] { "Quét chọn lưới trục (AXIS_GRID)", "Nhập kích thước L × W × H" }, "Quét chọn lưới trục (AXIS_GRID)"),
                 ParamFieldSpec.Num("l", "Chiều dài bao L", 2000.0),
                 ParamFieldSpec.Num("w", "Chiều rộng bao W", 800.0),
                 ParamFieldSpec.Num("h", "Chiều cao bao H", 850.0),
@@ -652,6 +947,66 @@ namespace MechanicalToolkit
             double postSpan = Math.Max(0, dlg.GetDouble("postSpan", 0.0));
             var projectSettings = ProjectSettingsService.Read(Application.DocumentManager.MdiActiveDocument.Database);
 
+            if (dlg.GetString("sourceMode").StartsWith("Quét"))
+            {
+                var doc = Application.DocumentManager.MdiActiveDocument;
+                if (doc == null) return;
+                var ed = doc.Editor;
+                if (!DrawingUnitsGuard.Confirm(doc)) return;
+
+                var filter = new SelectionFilter(new[] { new TypedValue((int)DxfCode.Start, "LINE") });
+                var selRes = ed.GetSelection(new PromptSelectionOptions { MessageForAdding = "\nQuét chọn các đường lưới trục (AXIS_GRID): " }, filter);
+                if (selRes.Status != PromptStatus.OK || selRes.Value == null) return;
+
+                using (doc.LockDocument())
+                using (var tr = doc.Database.TransactionManager.StartTransaction())
+                {
+                    var xLines = new System.Collections.Generic.List<double>();
+                    var yLines = new System.Collections.Generic.List<double>();
+                    double gridZ = 0.0;
+                    bool hasZ = false;
+                    foreach (ObjectId id in selRes.Value.GetObjectIds())
+                    {
+                        if (tr.GetObject(id, OpenMode.ForRead) is not Line ln) continue;
+                        if (!hasZ) { gridZ = ln.StartPoint.Z; hasZ = true; }
+                        double dx = Math.Abs(ln.EndPoint.X - ln.StartPoint.X);
+                        double dy = Math.Abs(ln.EndPoint.Y - ln.StartPoint.Y);
+                        if (dy >= dx) xLines.Add((ln.StartPoint.X + ln.EndPoint.X) * 0.5);
+                        else yLines.Add((ln.StartPoint.Y + ln.EndPoint.Y) * 0.5);
+                    }
+                    var xs = ClusterCoords(xLines, 1.0);
+                    var ys = ClusterCoords(yLines, 1.0);
+                    if (xs.Count < 2 || ys.Count < 2)
+                    {
+                        ed.WriteMessage("\n[FRAME_GEN] Cần ít nhất 2 đường trục dọc (X) và 2 đường trục ngang (Y).");
+                        return;
+                    }
+                    var spansX = new System.Collections.Generic.List<double>();
+                    for (int i = 0; i < xs.Count - 1; i++) spansX.Add(xs[i + 1] - xs[i]);
+                    var spansY = new System.Collections.Generic.List<double>();
+                    for (int j = 0; j < ys.Count - 1; j++) spansY.Add(ys[j + 1] - ys[j]);
+
+                    var prof = FrameCutPlanCalculator.ResolveProfile(profileKey);
+                    var pt = new Point3d(xs[0] - prof.WidthMm * 0.5, ys[0] - prof.HeightMm * 0.5, gridZ);
+                    var plan = FrameCutPlanCalculator.CalculatePlan(L, W, H, profileKey, jointStyle, gap, feet, top, pt.X, pt.Y, pt.Z, span, bottom,
+                        projectSettings.StructuralSteelMaterial, projectSettings.AluminumMaterial, tierCount, postSpan, spansX, spansY);
+                    string rebuildJson = System.Text.Json.JsonSerializer.Serialize(new FrameRebuildParameters
+                    {
+                        Length = plan.OverallL, Width = plan.OverallW, Height = H, ProfileKey = profileKey, JointStyle = jointStyle,
+                        GapMillimeters = gap, MaxSpanMillimeters = span, BottomBeamHeightMillimeters = bottom,
+                        IncludeFeet = feet, IncludeTopPlate = top,
+                        SteelMaterial = projectSettings.StructuralSteelMaterial, AluminumMaterial = projectSettings.AluminumMaterial,
+                        IntermediateTierCount = tierCount, MaxPostSpanMillimeters = postSpan
+                    });
+                    var ids = MachineFrameEngine.GenerateParametricCutFrame(doc.Database, tr, plan, pt, rebuildJson);
+                    tr.Commit();
+                    ed.WriteMessage($"\n[FRAME_GEN] Đã dựng khung theo lưới {xs.Count}x{ys.Count} ({plan.OverallL:F0}x{plan.OverallW:F0}x{H:F0}) gồm {ids.Count} chi tiết.");
+                }
+                DrawingEventHub.NotifyManualChange("FRAME_GEN");
+                ZoomFitView(true);
+                return;
+            }
+
             RunAtPoint("\nChọn góc gốc đặt khung máy 3D: ", "FRAME_GEN", (db, tr, pt) =>
             {
                 var plan = FrameCutPlanCalculator.CalculatePlan(L, W, H, profileKey, jointStyle, gap, feet, top, pt.X, pt.Y, pt.Z, span, bottom,
@@ -678,8 +1033,31 @@ namespace MechanicalToolkit
                 ed.WriteMessage("\n  → Chạy CUT_OPTIMIZE để xếp vào cây 6m, MACHINE_BOM để lập BOM + Excel.");
 
                 return $"Đã dựng khung {plan.Profile.SpecCode} ({jointStyle}) | {ids.Count} cấu kiện | tổng dài {plan.TotalCutLengthM:0.00} m | KL thanh ≈ {plan.TotalMassKg:0.##} kg.";
-            });
+            }, pickEntityFirst: false);
             ZoomFitView(true);
+        }
+
+        private static System.Collections.Generic.List<double> ClusterCoords(System.Collections.Generic.List<double> values, double tol)
+        {
+            values.Sort();
+            var res = new System.Collections.Generic.List<double>();
+            foreach (var v in values)
+            {
+                if (res.Count == 0 || Math.Abs(v - res[^1]) > tol) res.Add(v);
+            }
+            return res;
+        }
+
+        private static System.Collections.Generic.List<double>? ParseGridSpans(string raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return null;
+            var list = new System.Collections.Generic.List<double>();
+            foreach (var part in raw.Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (double.TryParse(part.Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double v) && v > 20.0)
+                    list.Add(v);
+            }
+            return list.Count > 0 ? list : null;
         }
 
         // ============================================================
@@ -1034,14 +1412,18 @@ namespace MechanicalToolkit
             var dlg = ComponentParamsDialog.Prompt(
                 "CYLINDER_GEN",
                 "Xi lanh Khí nén / Thủy lực (CYLINDER_GEN)",
-                "Chọn loại xi lanh, đường kính nòng và hành trình Stroke",
+                "Chọn thanh dầm để tự gá ngang đẩy phôi vào băng tải",
+                ParamFieldSpec.Combo("placeMode", "Cách đặt vị trí", new[] { "Chọn thanh dầm trên khung (tự gá đẩy vào băng tải)", "Chọn điểm đuôi thủ công" }, "Chọn thanh dầm trên khung (tự gá đẩy vào băng tải)"),
                 ParamFieldSpec.Combo("kind", "Loại xi lanh", new[] { "Xi lanh khí nén", "Xi lanh thủy lực" }, "Xi lanh khí nén"),
                 ParamFieldSpec.Num("bore", "Đường kính nòng (Bore)", 50.0),
                 ParamFieldSpec.Num("stroke", "Hành trình (Stroke)", 150.0),
                 ParamFieldSpec.Num("rod", "Đường kính ty piston", 20.0),
                 ParamFieldSpec.Num("ext", "Tỷ lệ thò ty (0.1 - 1.0)", 0.5, ""),
+                ParamFieldSpec.Check("withBracket", "Tạo kèm khung đỡ xi lanh", true),
                 ParamFieldSpec.Check("is3d", "Tạo khối 3D Solid", true));
             if (dlg == null) return;
+
+            bool withBracket = dlg.GetBool("withBracket", true);
 
             var p = new PneumaticCylinderParams
             {
@@ -1052,6 +1434,118 @@ namespace MechanicalToolkit
                 ExtendedRatio = dlg.GetDouble("ext", 0.5),
                 Is3D = dlg.GetBool("is3d", true)
             };
+
+            if (dlg.GetString("placeMode").StartsWith("Chọn thanh"))
+            {
+                var doc = Application.DocumentManager.MdiActiveDocument;
+                if (doc == null) return;
+                var ed = doc.Editor;
+                if (!DrawingUnitsGuard.Confirm(doc)) return;
+
+                var pick = ed.GetEntity("\nChọn thanh dầm ngang trên khung để gá xi lanh đẩy vào băng tải: ");
+                if (pick.Status != PromptStatus.OK) return;
+
+                using (doc.LockDocument())
+                using (var tr = doc.Database.TransactionManager.StartTransaction())
+                {
+                    if (tr.GetObject(pick.ObjectId, OpenMode.ForRead) is not Entity beamEnt) return;
+                    MechanicalMetadataService.TryReadPartMeta(tr, pick.ObjectId, out var beamMeta);
+                    var beamExt = beamEnt.GeometricExtents;
+                    var beamDir = BarDirOf(beamMeta, beamExt);
+                    var beamMid = new Point3d((beamExt.MinPoint.X + beamExt.MaxPoint.X) * 0.5, (beamExt.MinPoint.Y + beamExt.MaxPoint.Y) * 0.5, beamExt.MaxPoint.Z);
+                    var pickedWcs = pick.PickedPoint.TransformBy(ed.CurrentUserCoordinateSystem);
+
+                    // Tìm tâm khung để xác định hướng đẩy vào trong băng tải
+                    var ms = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(doc.Database), OpenMode.ForRead);
+                    double sx = 0, sy = 0; int cnt = 0;
+                    foreach (ObjectId oid in ms)
+                    {
+                        if (oid.IsErased || tr.GetObject(oid, OpenMode.ForRead) is not Entity e) continue;
+                        if (e.Layer != "MECH_FRAME" && e.Layer != "STEEL_STRUCTURAL") continue;
+                        try { var ex = e.GeometricExtents; sx += (ex.MinPoint.X + ex.MaxPoint.X) * 0.5; sy += (ex.MinPoint.Y + ex.MaxPoint.Y) * 0.5; cnt++; } catch { }
+                    }
+                    var frameCenterXY = cnt > 0 ? new Point3d(sx / cnt, sy / cnt, beamExt.MaxPoint.Z) : beamMid;
+
+                    var horiz = new Vector3d(beamDir.X, beamDir.Y, 0);
+                    if (horiz.Length < 1e-6) horiz = Vector3d.XAxis;
+                    horiz = horiz.GetNormal();
+                    // Chiếu tia nhìn từ điểm click lên đúng mặt phẳng Z của dầm để không bị lệch khi click ở góc nhìn 3D
+                    var hitOnBeam = pickedWcs;
+                    using (var view = ed.GetCurrentView())
+                    {
+                        var viewDir = view.ViewDirection;
+                        if (Math.Abs(viewDir.Z) > 1e-6)
+                            hitOnBeam = pickedWcs + viewDir * ((beamMid.Z - pickedWcs.Z) / viewDir.Z);
+                    }
+                    double beamSpan = Math.Max(0, Math.Abs((beamExt.MaxPoint - beamExt.MinPoint).DotProduct(horiz)) - 120.0);
+                    double along = Math.Clamp((hitOnBeam - beamMid).DotProduct(horiz), -beamSpan * 0.5, beamSpan * 0.5);
+                    var anchorOnBeam = beamMid + horiz * along;
+                    var perp = new Vector3d(-horiz.Y, horiz.X, 0);
+                    var toCenter = new Vector3d(frameCenterXY.X - anchorOnBeam.X, frameCenterXY.Y - anchorOnBeam.Y, 0);
+                    var pushDir = perp.DotProduct(toCenter) >= 0 ? perp : -perp;
+                    var yAxis = Vector3d.ZAxis.CrossProduct(pushDir).GetNormal();
+
+                    double bodyDia = p.BoreDiameter * (p.IsHydraulic ? 1.32 : 1.24);
+                    double bodyLen = p.Stroke + (p.IsHydraulic ? 90.0 : 68.0);
+                    double mountZ = beamExt.MaxPoint.Z + bodyDia * 0.5 + 75.0; // cao hơn mặt băng tải ~30mm
+                    var tailPt = new Point3d(anchorOnBeam.X, anchorOnBeam.Y, mountZ) - pushDir * bodyLen;
+
+                    var id = PneumaticEngine.GenerateCylinder(doc.Database, tr, p, Point3d.Origin);
+                    var align = Matrix3d.AlignCoordinateSystem(
+                        Point3d.Origin, Vector3d.XAxis, Vector3d.YAxis, Vector3d.ZAxis,
+                        tailPt, pushDir, yAxis, Vector3d.ZAxis);
+                    if (tr.GetObject(id, OpenMode.ForWrite) is Entity cylEnt)
+                        cylEnt.TransformBy(align);
+
+                    ContextSnapHelper.AttachMeta(doc.Database, tr, id, "Pneumatic",
+                        $"{(p.IsHydraulic ? "Xi lanh thủy lực" : "Xi lanh khí nén")} D{p.BoreDiameter:F0}x{p.Stroke:F0}",
+                        "Nhôm / Thép mạ", tailPt, pushDir, bodyDia, p.BoreDiameter, bodyLen, "", parentMeta: beamMeta);
+
+                    if (withBracket && p.Is3D)
+                    {
+                        double armLen = bodyLen + 40.0;
+                        double railZ = beamExt.MaxPoint.Z - 20.0;
+                        double railOffsetY = Math.Max(40.0, bodyDia * 0.75);
+                        double riserH = (mountZ - bodyDia * 0.5) - beamExt.MaxPoint.Z;
+
+                        // 2 thanh vươn ra ngoài dầm chính + thanh ngang nối đuôi
+                        foreach (double syOff in new[] { -railOffsetY, railOffsetY })
+                        {
+                            var railCenter = new Point3d(anchorOnBeam.X, anchorOnBeam.Y, railZ) + yAxis * syOff - pushDir * (armLen * 0.5);
+                            var rail = CadSolidPrimitives.MakeBox(armLen, 40.0, 40.0, Point3d.Origin);
+                            rail.TransformBy(Matrix3d.AlignCoordinateSystem(Point3d.Origin, Vector3d.XAxis, Vector3d.YAxis, Vector3d.ZAxis, railCenter, pushDir, yAxis, Vector3d.ZAxis));
+                            CadSolidPrimitives.SavePart(doc.Database, tr, rail, "MECH_FRAME", 3, "CylinderSupportRail", "Thanh đỡ xi lanh 40x40", new { armLen }, "CYL_SUPPORT");
+                        }
+                        var endBarCenter = new Point3d(anchorOnBeam.X, anchorOnBeam.Y, railZ) - pushDir * (armLen - 20.0);
+                        var endBar = CadSolidPrimitives.MakeBox(40.0, railOffsetY * 2 + 40.0, 40.0, Point3d.Origin);
+                        endBar.TransformBy(Matrix3d.AlignCoordinateSystem(Point3d.Origin, Vector3d.XAxis, Vector3d.YAxis, Vector3d.ZAxis, endBarCenter, pushDir, yAxis, Vector3d.ZAxis));
+                        CadSolidPrimitives.SavePart(doc.Database, tr, endBar, "MECH_FRAME", 3, "CylinderSupportCross", "Thanh ngang đỡ xi lanh 40x40", new { width = railOffsetY * 2 + 40.0 }, "CYL_SUPPORT");
+
+                        // 2 gối đỡ đứng từ mặt dầm vươn lên đáy 2 đầu xi lanh
+                        if (riserH > 1.0)
+                        {
+                            double plateW = railOffsetY * 2 + 40.0;
+                            var basePlate = CadSolidPrimitives.MakeBox(bodyLen + 20.0, plateW, 8.0, Point3d.Origin);
+                            var bpCenter = new Point3d(anchorOnBeam.X, anchorOnBeam.Y, beamExt.MaxPoint.Z + 4.0) - pushDir * (bodyLen * 0.5);
+                            basePlate.TransformBy(Matrix3d.AlignCoordinateSystem(Point3d.Origin, Vector3d.XAxis, Vector3d.YAxis, Vector3d.ZAxis, bpCenter, pushDir, yAxis, Vector3d.ZAxis));
+                            CadSolidPrimitives.SavePart(doc.Database, tr, basePlate, "STEEL_STRUCTURAL", 252, "CylinderMountPlate", "Tấm đế gá xi lanh", new { bodyLen, plateW }, "CYL_SUPPORT");
+
+                            foreach (double xLocal in new[] { 15.0, bodyLen - 15.0 })
+                            {
+                                var riser = CadSolidPrimitives.MakeBox(20.0, bodyDia * 1.1, riserH - 8.0, Point3d.Origin);
+                                var rCenter = new Point3d(tailPt.X, tailPt.Y, beamExt.MaxPoint.Z + 8.0 + (riserH - 8.0) * 0.5) + pushDir * xLocal;
+                                riser.TransformBy(Matrix3d.AlignCoordinateSystem(Point3d.Origin, Vector3d.XAxis, Vector3d.YAxis, Vector3d.ZAxis, rCenter, pushDir, yAxis, Vector3d.ZAxis));
+                                CadSolidPrimitives.SavePart(doc.Database, tr, riser, "STEEL_STRUCTURAL", 252, "CylinderRiser", "Gối đỡ xi lanh", new { riserH }, "CYL_SUPPORT");
+                            }
+                        }
+                    }
+
+                    tr.Commit();
+                    ed.WriteMessage($"\n[CYLINDER_GEN] Đã gá xi lanh D{p.BoreDiameter:F0}x{p.Stroke:F0} hướng vào băng tải.");
+                }
+                DrawingEventHub.NotifyManualChange("CYLINDER_GEN");
+                return;
+            }
 
             RunAtPoint("\nChọn điểm đuôi đặt xi lanh: ", "CYLINDER_GEN", (db, tr, pt) =>
             {
@@ -1066,7 +1560,8 @@ namespace MechanicalToolkit
             var dlg = ComponentParamsDialog.Prompt(
                 "VALVE_GEN",
                 "Van điện từ khí nén (VALVE_GEN)",
-                "Chọn mã van điện từ 5/2",
+                "Chọn thanh dầm để tự gá van 5/2 ra mặt ngoài khung",
+                ParamFieldSpec.Combo("placeMode", "Cách đặt vị trí", new[] { "Chọn thanh dầm trên khung (tự gá mặt ngoài)", "Chọn 1 điểm thủ công" }, "Chọn thanh dầm trên khung (tự gá mặt ngoài)"),
                 ParamFieldSpec.Combo("spec", "Mã van", new[] { "4V210-08 (1 cuộn)", "4V220-08 (2 cuộn)", "4V310-10 (1 cuộn lớn)" }, "4V210-08 (1 cuộn)"),
                 ParamFieldSpec.Check("is3d", "Tạo khối 3D Solid", true));
             if (dlg == null) return;
@@ -1082,6 +1577,44 @@ namespace MechanicalToolkit
                 Is3D = dlg.GetBool("is3d", true)
             };
 
+            if (dlg.GetString("placeMode").StartsWith("Chọn thanh"))
+            {
+                var doc = Application.DocumentManager.MdiActiveDocument;
+                if (doc == null) return;
+                var ed = doc.Editor;
+                if (!DrawingUnitsGuard.Confirm(doc)) return;
+
+                var pick = ed.GetEntity("\nChọn thanh dầm ngang trên khung để gá van điện từ: ");
+                if (pick.Status != PromptStatus.OK) return;
+
+                using (doc.LockDocument())
+                using (var tr = doc.Database.TransactionManager.StartTransaction())
+                {
+                    if (!TryComputeBeamMount(ed, doc.Database, tr, pick, out var anchorOnBeam, out _, out var outDir, out var beamExt, out var beamMeta))
+                        return;
+
+                    double halfProfile = beamMeta != null && beamMeta.SectionSizeMm > 1 ? beamMeta.SectionSizeMm * 0.5 : 20.0;
+                    var yAxis = -outDir;
+                    var xAxis = yAxis.CrossProduct(Vector3d.ZAxis).GetNormal();
+                    var mountPt = new Point3d(anchorOnBeam.X, anchorOnBeam.Y, beamExt.MaxPoint.Z - halfProfile - p.BodyHeight * 0.5)
+                                  + outDir * (halfProfile + p.BodyWidth * 0.5 + 4.0);
+
+                    var id = PneumaticEngine.GenerateSolenoidValve(doc.Database, tr, p, Point3d.Origin);
+                    var align = Matrix3d.AlignCoordinateSystem(
+                        Point3d.Origin, Vector3d.XAxis, Vector3d.YAxis, Vector3d.ZAxis,
+                        mountPt, xAxis, yAxis, Vector3d.ZAxis);
+                    if (tr.GetObject(id, OpenMode.ForWrite) is Entity valveEnt)
+                        valveEnt.TransformBy(align);
+
+                    ContextSnapHelper.AttachMeta(doc.Database, tr, id, "Pneumatic", $"Van điện từ {p.SpecName}", "Nhôm / Cuộn đồng",
+                        mountPt, Vector3d.ZAxis, p.BodyWidth, 0, p.BodyLength, "", parentMeta: beamMeta);
+                    tr.Commit();
+                    ed.WriteMessage($"\n[VALVE_GEN] Đã gá van điện từ {p.SpecName} lên mặt ngoài dầm.");
+                }
+                DrawingEventHub.NotifyManualChange("VALVE_GEN");
+                return;
+            }
+
             RunAtPoint("\nChọn điểm đặt van điện từ: ", "VALVE_GEN", (db, tr, pt) =>
             {
                 PneumaticEngine.GenerateSolenoidValve(db, tr, p, pt);
@@ -1095,7 +1628,8 @@ namespace MechanicalToolkit
             var dlg = ComponentParamsDialog.Prompt(
                 "FRL_GEN",
                 "Bộ lọc điều áp FRL (FRL_GEN)",
-                "Chọn cụm lọc tách nước & điều áp khí nén",
+                "Chọn thanh dầm để tự gá bộ FRL ra mặt ngoài khung",
+                ParamFieldSpec.Combo("placeMode", "Cách đặt vị trí", new[] { "Chọn thanh dầm trên khung (tự gá mặt ngoài)", "Chọn 1 điểm thủ công" }, "Chọn thanh dầm trên khung (tự gá mặt ngoài)"),
                 ParamFieldSpec.Combo("spec", "Mã bộ FRL", new[] { "AC2010-02", "AC3010-03", "AC4010-04" }, "AC3010-03"),
                 ParamFieldSpec.Check("gauge", "Kèm đồng hồ áp suất", true),
                 ParamFieldSpec.Check("is3d", "Tạo khối 3D Solid", true));
@@ -1111,11 +1645,97 @@ namespace MechanicalToolkit
                 Is3D = dlg.GetBool("is3d", true)
             };
 
+            if (dlg.GetString("placeMode").StartsWith("Chọn thanh"))
+            {
+                var doc = Application.DocumentManager.MdiActiveDocument;
+                if (doc == null) return;
+                var ed = doc.Editor;
+                if (!DrawingUnitsGuard.Confirm(doc)) return;
+
+                var pick = ed.GetEntity("\nChọn thanh dầm ngang trên khung để gá bộ FRL: ");
+                if (pick.Status != PromptStatus.OK) return;
+
+                using (doc.LockDocument())
+                using (var tr = doc.Database.TransactionManager.StartTransaction())
+                {
+                    if (!TryComputeBeamMount(ed, doc.Database, tr, pick, out var anchorOnBeam, out _, out var outDir, out var beamExt, out var beamMeta))
+                        return;
+
+                    double halfProfile = beamMeta != null && beamMeta.SectionSizeMm > 1 ? beamMeta.SectionSizeMm * 0.5 : 20.0;
+                    var yAxis = -outDir; // mặt đồng hồ (-Y) hướng ra ngoài khung
+                    var xAxis = yAxis.CrossProduct(Vector3d.ZAxis).GetNormal();
+                    var mountPt = new Point3d(anchorOnBeam.X, anchorOnBeam.Y, beamExt.MaxPoint.Z - halfProfile - p.Height * 0.78) + outDir * (halfProfile + 28.0);
+
+                    var id = PneumaticEngine.GenerateFrlUnit(doc.Database, tr, p, Point3d.Origin);
+                    var align = Matrix3d.AlignCoordinateSystem(
+                        Point3d.Origin, Vector3d.XAxis, Vector3d.YAxis, Vector3d.ZAxis,
+                        mountPt, xAxis, yAxis, Vector3d.ZAxis);
+                    if (tr.GetObject(id, OpenMode.ForWrite) is Entity frlEnt)
+                        frlEnt.TransformBy(align);
+
+                    ContextSnapHelper.AttachMeta(doc.Database, tr, id, "Pneumatic", $"Bộ lọc điều áp {p.SpecName}", "Nhôm / Polycarbonate",
+                        mountPt, Vector3d.ZAxis, p.Width, 0, p.Height, "", parentMeta: beamMeta);
+                    tr.Commit();
+                    ed.WriteMessage($"\n[FRL_GEN] Đã gá bộ lọc điều áp {p.SpecName} lên mặt ngoài dầm.");
+                }
+                DrawingEventHub.NotifyManualChange("FRL_GEN");
+                return;
+            }
+
             RunAtPoint("\nChọn điểm đặt bộ lọc FRL: ", "FRL_GEN", (db, tr, pt) =>
             {
                 PneumaticEngine.GenerateFrlUnit(db, tr, p, pt);
                 return $"Đã tạo bộ lọc điều áp {p.SpecName}.";
             });
+        }
+
+        private static bool TryComputeBeamMount(
+            Editor ed, Database db, Transaction tr, PromptEntityResult pick,
+            out Point3d anchorOnBeam, out Vector3d horiz, out Vector3d outDir,
+            out Extents3d beamExt, out MechanicalPartMeta? beamMeta)
+        {
+            anchorOnBeam = Point3d.Origin;
+            horiz = Vector3d.XAxis;
+            outDir = Vector3d.YAxis;
+            beamExt = default;
+            beamMeta = null;
+
+            if (tr.GetObject(pick.ObjectId, OpenMode.ForRead) is not Entity beamEnt) return false;
+            MechanicalMetadataService.TryReadPartMeta(tr, pick.ObjectId, out beamMeta);
+            beamExt = beamEnt.GeometricExtents;
+            var beamDir = BarDirOf(beamMeta, beamExt);
+            var beamMid = new Point3d((beamExt.MinPoint.X + beamExt.MaxPoint.X) * 0.5, (beamExt.MinPoint.Y + beamExt.MaxPoint.Y) * 0.5, beamExt.MaxPoint.Z);
+            var pickedWcs = pick.PickedPoint.TransformBy(ed.CurrentUserCoordinateSystem);
+
+            var ms = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForRead);
+            double sx = 0, sy = 0; int cnt = 0;
+            foreach (ObjectId oid in ms)
+            {
+                if (oid.IsErased || tr.GetObject(oid, OpenMode.ForRead) is not Entity e) continue;
+                if (e.Layer != "MECH_FRAME" && e.Layer != "STEEL_STRUCTURAL") continue;
+                try { var ex = e.GeometricExtents; sx += (ex.MinPoint.X + ex.MaxPoint.X) * 0.5; sy += (ex.MinPoint.Y + ex.MaxPoint.Y) * 0.5; cnt++; } catch { }
+            }
+            var frameCenterXY = cnt > 0 ? new Point3d(sx / cnt, sy / cnt, beamExt.MaxPoint.Z) : beamMid;
+
+            horiz = new Vector3d(beamDir.X, beamDir.Y, 0);
+            if (horiz.Length < 1e-6) horiz = Vector3d.XAxis;
+            horiz = horiz.GetNormal();
+
+            var hitOnBeam = pickedWcs;
+            using (var view = ed.GetCurrentView())
+            {
+                var viewDir = view.ViewDirection;
+                if (Math.Abs(viewDir.Z) > 1e-6)
+                    hitOnBeam = pickedWcs + viewDir * ((beamMid.Z - pickedWcs.Z) / viewDir.Z);
+            }
+            double beamSpan = Math.Max(0, Math.Abs((beamExt.MaxPoint - beamExt.MinPoint).DotProduct(horiz)) - 120.0);
+            double along = Math.Clamp((hitOnBeam - beamMid).DotProduct(horiz), -beamSpan * 0.5, beamSpan * 0.5);
+            anchorOnBeam = beamMid + horiz * along;
+
+            var perp = new Vector3d(-horiz.Y, horiz.X, 0);
+            var toCenter = new Vector3d(frameCenterXY.X - anchorOnBeam.X, frameCenterXY.Y - anchorOnBeam.Y, 0);
+            outDir = perp.DotProduct(toCenter) <= 0 ? perp : -perp;
+            return true;
         }
 
         // ============================================================
@@ -1127,7 +1747,8 @@ namespace MechanicalToolkit
             var dlg = ComponentParamsDialog.Prompt(
                 "MOTOR_GEN",
                 "Động cơ điện / Stepper / Servo (MOTOR_GEN)",
-                "Chọn dòng động cơ và kích thước trục",
+                "Chọn dòng động cơ và thanh dầm muốn gá lên",
+                ParamFieldSpec.Combo("placeMode", "Cách đặt vị trí", new[] { "Chọn entity rồi đặt có xem trước + xoay", "Chọn 1 điểm thủ công" }, "Chọn entity rồi đặt có xem trước + xoay"),
                 ParamFieldSpec.Combo("kind", "Loại động cơ", new[] { "Motor AC 3 Pha (0.75kW)", "Stepper NEMA 17", "Stepper NEMA 23", "Stepper NEMA 34", "AC Servo 400W", "AC Servo 750W" }, "Motor AC 3 Pha (0.75kW)"),
                 ParamFieldSpec.Num("bodyLen", "Chiều dài thân", 210.0),
                 ParamFieldSpec.Num("shaftDia", "ĐK trục ra", 24.0),
@@ -1146,6 +1767,52 @@ namespace MechanicalToolkit
             };
             p.Is3D = dlg.GetBool("is3d", true);
 
+            if (dlg.GetString("placeMode").StartsWith("Chọn entity"))
+            {
+                var doc = Application.DocumentManager.MdiActiveDocument;
+                if (doc == null) return;
+                var ed = doc.Editor;
+                if (!DrawingUnitsGuard.Confirm(doc)) return;
+
+                var pick = ed.GetEntity("\nChọn thanh dầm / tấm đỡ muốn đặt động cơ lên: ");
+                if (pick.Status != PromptStatus.OK) return;
+
+                using (doc.LockDocument())
+                using (var tr = doc.Database.TransactionManager.StartTransaction())
+                {
+                    if (tr.GetObject(pick.ObjectId, OpenMode.ForRead) is not Entity targetEnt) return;
+                    MechanicalMetadataService.TryReadPartMeta(tr, pick.ObjectId, out var targetMeta);
+                    var targetExt = targetEnt.GeometricExtents;
+                    var targetDir = BarDirOf(targetMeta, targetExt);
+                    var horiz = new Vector3d(targetDir.X, targetDir.Y, 0);
+                    if (horiz.Length < 1e-6) horiz = Vector3d.XAxis;
+                    horiz = horiz.GetNormal();
+                    var yAxis = Vector3d.ZAxis.CrossProduct(horiz).GetNormal();
+                    var planeOrigin = new Point3d(
+                        (targetExt.MinPoint.X + targetExt.MaxPoint.X) * 0.5,
+                        (targetExt.MinPoint.Y + targetExt.MaxPoint.Y) * 0.5,
+                        targetExt.MaxPoint.Z);
+                    var planeUcs = Matrix3d.AlignCoordinateSystem(
+                        Point3d.Origin, Vector3d.XAxis, Vector3d.YAxis, Vector3d.ZAxis,
+                        planeOrigin, horiz, yAxis, Vector3d.ZAxis);
+
+                    using var tracker = new AppendTracker(doc.Database);
+                    var id = MotorControlEngine.GenerateMotor(doc.Database, tr, p, Point3d.Origin);
+                    ContextSnapHelper.AttachMeta(doc.Database, tr, id, "Electrical", p.SpecName, "Gang / Nhôm đúc",
+                        Point3d.Origin, Vector3d.XAxis, p.FrameSize, p.ShaftDiameter, p.BodyLength, "", parentMeta: targetMeta);
+
+                    if (!PreviewPlacement.PlaceOnPlane(doc, tr, tracker, planeUcs, "Chọn vị trí đặt động cơ (gõ X để xoay 90°)", out _))
+                    {
+                        ed.WriteMessage("\n[MOTOR_GEN] Đã hủy.");
+                        return;
+                    }
+                    tr.Commit();
+                    ed.WriteMessage($"\n[MOTOR_GEN] Đã đặt {p.SpecName} lên mặt entity đã chọn.");
+                }
+                DrawingEventHub.NotifyManualChange("MOTOR_GEN");
+                return;
+            }
+
             RunAtPoint("\nChọn điểm đặt động cơ: ", "MOTOR_GEN", (db, tr, pt) =>
             {
                 MotorControlEngine.GenerateMotor(db, tr, p, pt);
@@ -1159,7 +1826,8 @@ namespace MechanicalToolkit
             var dlg = ComponentParamsDialog.Prompt(
                 "SENSOR_GEN",
                 "Cảm biến công nghiệp (SENSOR_GEN)",
-                "Chọn loại cảm biến tiệm cận hoặc công tắc hành trình",
+                "Chọn thanh dầm để tự gá cảm biến tại vị trí click",
+                ParamFieldSpec.Combo("placeMode", "Cách đặt vị trí", new[] { "Chọn thanh dầm trên khung (tự gá)", "Chọn 1 điểm thủ công" }, "Chọn thanh dầm trên khung (tự gá)"),
                 ParamFieldSpec.Combo("kind", "Loại cảm biến", new[] { "Tiệm cận M12", "Tiệm cận M18", "Công tắc hành trình" }, "Tiệm cận M18"),
                 ParamFieldSpec.Check("bracket", "Kèm gá kẹp cảm biến", true),
                 ParamFieldSpec.Check("is3d", "Tạo khối 3D Solid", true));
@@ -1176,6 +1844,43 @@ namespace MechanicalToolkit
                 Is3D = dlg.GetBool("is3d", true)
             };
 
+            if (dlg.GetString("placeMode").StartsWith("Chọn thanh"))
+            {
+                var doc = Application.DocumentManager.MdiActiveDocument;
+                if (doc == null) return;
+                var ed = doc.Editor;
+                if (!DrawingUnitsGuard.Confirm(doc)) return;
+
+                var pick = ed.GetEntity("\nChọn thanh dầm ngang trên khung để gá cảm biến: ");
+                if (pick.Status != PromptStatus.OK) return;
+
+                using (doc.LockDocument())
+                using (var tr = doc.Database.TransactionManager.StartTransaction())
+                {
+                    if (!TryComputeBeamMount(ed, doc.Database, tr, pick, out var anchorOnBeam, out _, out var outDir, out var beamExt, out var beamMeta))
+                        return;
+
+                    double halfProfile = beamMeta != null && beamMeta.SectionSizeMm > 1 ? beamMeta.SectionSizeMm * 0.5 : 20.0;
+                    var yAxis = -outDir;
+                    var xAxis = yAxis.CrossProduct(Vector3d.ZAxis).GetNormal();
+                    var mountPt = new Point3d(anchorOnBeam.X, anchorOnBeam.Y, beamExt.MaxPoint.Z + 12.0) + outDir * (halfProfile + 10.0);
+
+                    var id = MotorControlEngine.GenerateSensor(doc.Database, tr, p, Point3d.Origin);
+                    var align = Matrix3d.AlignCoordinateSystem(
+                        Point3d.Origin, Vector3d.XAxis, Vector3d.YAxis, Vector3d.ZAxis,
+                        mountPt, xAxis, yAxis, Vector3d.ZAxis);
+                    if (tr.GetObject(id, OpenMode.ForWrite) is Entity sensorEnt)
+                        sensorEnt.TransformBy(align);
+
+                    ContextSnapHelper.AttachMeta(doc.Database, tr, id, "Electrical", p.SpecName, "Đồng mạ / Nhựa",
+                        mountPt, Vector3d.ZAxis, p.Diameter, p.Diameter, p.Length, "", parentMeta: beamMeta);
+                    tr.Commit();
+                    ed.WriteMessage($"\n[SENSOR_GEN] Đã gá {p.SpecName} lên thanh dầm.");
+                }
+                DrawingEventHub.NotifyManualChange("SENSOR_GEN");
+                return;
+            }
+
             RunAtPoint("\nChọn điểm đặt cảm biến: ", "SENSOR_GEN", (db, tr, pt) =>
             {
                 MotorControlEngine.GenerateSensor(db, tr, p, pt);
@@ -1189,10 +1894,11 @@ namespace MechanicalToolkit
             var dlg = ComponentParamsDialog.Prompt(
                 "CONTROLBOX_GEN",
                 "Module PLC & Hộp nút nhấn (CONTROLBOX_GEN)",
-                "Chọn kiểu thiết bị điều khiển và kích thước",
-                ParamFieldSpec.Combo("kind", "Loại thiết bị", new[] { "PLC Module", "Hộp nút nhấn Start/Stop/E-Stop" }, "PLC Module"),
-                ParamFieldSpec.Str("name", "Tên / Mã thiết bị", "PLC FX3U-32M"),
-                ParamFieldSpec.Num("w", "Chiều rộng W", 150.0),
+                "Chọn thanh dầm để tự gá tủ/hộp điều khiển ra mặt ngoài khung",
+                ParamFieldSpec.Combo("placeMode", "Cách đặt vị trí", new[] { "Chọn thanh dầm trên khung (tự gá mặt ngoài)", "Chọn 1 điểm thủ công" }, "Chọn thanh dầm trên khung (tự gá mặt ngoài)"),
+                ParamFieldSpec.Combo("kind", "Loại thiết bị", new[] { "PLC Module", "Hộp nút nhấn Start/Stop/E-Stop" }, "Hộp nút nhấn Start/Stop/E-Stop"),
+                ParamFieldSpec.Str("name", "Tên / Mã thiết bị", "Hộp nút nhấn Start/Stop/E-Stop"),
+                ParamFieldSpec.Num("w", "Chiều rộng W", 160.0),
                 ParamFieldSpec.Num("h", "Chiều cao H", 90.0),
                 ParamFieldSpec.Num("d", "Độ sâu D", 86.0),
                 ParamFieldSpec.Num("btns", "Số nút nhấn (nếu là hộp nút)", 3.0, "nút"),
@@ -1204,12 +1910,50 @@ namespace MechanicalToolkit
             {
                 IsPushButtonBox = isBox,
                 SpecName = dlg.GetString("name", isBox ? "Hộp nút nhấn" : "PLC FX3U-32M"),
-                Width = dlg.GetDouble("w", 150.0),
+                Width = dlg.GetDouble("w", 160.0),
                 Height = dlg.GetDouble("h", 90.0),
                 Depth = dlg.GetDouble("d", 86.0),
                 ButtonCount = Math.Max(1, dlg.GetInt("btns", 3)),
                 Is3D = dlg.GetBool("is3d", true)
             };
+
+            if (dlg.GetString("placeMode").StartsWith("Chọn thanh"))
+            {
+                var doc = Application.DocumentManager.MdiActiveDocument;
+                if (doc == null) return;
+                var ed = doc.Editor;
+                if (!DrawingUnitsGuard.Confirm(doc)) return;
+
+                var pick = ed.GetEntity("\nChọn thanh dầm ngang trên khung để gá tủ/hộp điều khiển: ");
+                if (pick.Status != PromptStatus.OK) return;
+
+                using (doc.LockDocument())
+                using (var tr = doc.Database.TransactionManager.StartTransaction())
+                {
+                    if (!TryComputeBeamMount(ed, doc.Database, tr, pick, out var anchorOnBeam, out _, out var outDir, out var beamExt, out var beamMeta))
+                        return;
+
+                    double halfProfile = beamMeta != null && beamMeta.SectionSizeMm > 1 ? beamMeta.SectionSizeMm * 0.5 : 20.0;
+                    var yAxis = -outDir;
+                    var xAxis = yAxis.CrossProduct(Vector3d.ZAxis).GetNormal();
+                    var mountPt = new Point3d(anchorOnBeam.X, anchorOnBeam.Y, beamExt.MaxPoint.Z - halfProfile - p.Height * 0.5)
+                                  + outDir * (halfProfile + p.Depth * 0.5 + 4.0);
+
+                    var id = MotorControlEngine.GenerateControlModule(doc.Database, tr, p, Point3d.Origin);
+                    var align = Matrix3d.AlignCoordinateSystem(
+                        Point3d.Origin, Vector3d.XAxis, Vector3d.YAxis, Vector3d.ZAxis,
+                        mountPt, xAxis, yAxis, Vector3d.ZAxis);
+                    if (tr.GetObject(id, OpenMode.ForWrite) is Entity boxEnt)
+                        boxEnt.TransformBy(align);
+
+                    ContextSnapHelper.AttachMeta(doc.Database, tr, id, "Electrical", p.SpecName, "Thép sơn tĩnh điện / Nhựa",
+                        mountPt, Vector3d.ZAxis, p.Depth, 0, p.Width, "", parentMeta: beamMeta);
+                    tr.Commit();
+                    ed.WriteMessage($"\n[CONTROLBOX_GEN] Đã gá {p.SpecName} lên mặt ngoài dầm.");
+                }
+                DrawingEventHub.NotifyManualChange("CONTROLBOX_GEN");
+                return;
+            }
 
             RunAtPoint("\nChọn điểm đặt module điều khiển: ", "CONTROLBOX_GEN", (db, tr, pt) =>
             {
@@ -1315,30 +2059,100 @@ namespace MechanicalToolkit
         {
             var dlg = ComponentParamsDialog.Prompt(
                 "CONVEYOR_ASSY",
-                "Lắp ghép Cụm Máy Băng Tải (CONVEYOR_ASSY)",
-                "Nhập thông số tổng thể của máy băng tải (kết hợp đủ 6 nhóm linh kiện)",
-                ParamFieldSpec.Num("l", "Chiều dài băng tải L", 2400.0),
-                ParamFieldSpec.Num("w", "Chiều rộng băng tải W", 600.0),
-                ParamFieldSpec.Num("h", "Chiều cao mặt băng H", 800.0),
+                "Lắp ghép Cụm Băng Tải (CONVEYOR_ASSY)",
+                "Chọn 4 thanh khung trên để tự khớp kích thước & đặt băng tải lên mặt khung",
+                ParamFieldSpec.Combo("placeMode", "Cách đặt vị trí", new[] { "Chọn 4 thanh khung (tự khớp kích thước)", "Chọn 1 điểm gốc thủ công" }, "Chọn 4 thanh khung (tự khớp kích thước)"),
+                ParamFieldSpec.Num("l", "Chiều dài băng tải L (0 = theo khung)", 2000.0),
+                ParamFieldSpec.Num("w", "Chiều rộng băng tải W (0 = theo khung)", 500.0),
+                ParamFieldSpec.Num("h", "Chiều cao mặt băng H (nếu có khung)", 800.0),
                 ParamFieldSpec.Num("rollers", "Số lượng con lăn", 8.0, "cái"),
                 ParamFieldSpec.Num("rDia", "Đường kính con lăn", 60.0),
-                ParamFieldSpec.Num("beltT", "Độ dày dây băng", 6.0));
+                ParamFieldSpec.Num("beltT", "Độ dày dây băng", 6.0),
+                ParamFieldSpec.Check("includeFrame", "Tạo kèm khung chân đế", false));
             if (dlg == null) return;
 
+            bool includeFrame = dlg.GetBool("includeFrame", false);
             var p = new ConveyorAssemblyParams
             {
-                Length = dlg.GetDouble("l", 2400.0),
-                Width = dlg.GetDouble("w", 600.0),
+                Length = dlg.GetDouble("l", 2000.0),
+                Width = dlg.GetDouble("w", 500.0),
                 Height = dlg.GetDouble("h", 800.0),
                 RollerCount = Math.Max(3, dlg.GetInt("rollers", 8)),
                 RollerDiameter = dlg.GetDouble("rDia", 60.0),
                 BeltThickness = dlg.GetDouble("beltT", 6.0)
             };
 
-            RunAtPoint("\nChọn điểm gốc đặt cụm Máy Băng Tải: ", "CONVEYOR_ASSY", (db, tr, pt) =>
+            if (dlg.GetString("placeMode").StartsWith("Chọn 4"))
             {
-                var ids = MachineAssemblyEngine.GenerateConveyorAssembly(db, tr, p, pt);
-                return $"Đã lắp ghép Cụm Máy Băng Tải ({ids.Count} linh kiện). Chạy MACHINE_BOM để xuất bảng vật tư!";
+                var doc = Application.DocumentManager.MdiActiveDocument;
+                if (doc == null) return;
+                var ed = doc.Editor;
+                if (!DrawingUnitsGuard.Confirm(doc)) return;
+
+                var filter = new SelectionFilter(new[]
+                {
+                    new TypedValue((int)DxfCode.LayerName, "MECH_FRAME,STEEL_STRUCTURAL")
+                });
+                var selRes = ed.GetSelection(new PromptSelectionOptions { MessageForAdding = "\nChọn 4 thanh khung mặt trên để đặt băng tải lên: " }, filter);
+                if (selRes.Status != PromptStatus.OK || selRes.Value == null) return;
+
+                using (doc.LockDocument())
+                using (var tr = doc.Database.TransactionManager.StartTransaction())
+                {
+                    double minX = double.MaxValue, minY = double.MaxValue;
+                    double maxX = double.MinValue, maxY = double.MinValue, maxZ = double.MinValue;
+                    int barCount = 0;
+                    foreach (ObjectId id in selRes.Value.GetObjectIds())
+                    {
+                        if (tr.GetObject(id, OpenMode.ForRead) is not Entity ent) continue;
+                        var ext = ent.GeometricExtents;
+                        minX = Math.Min(minX, ext.MinPoint.X);
+                        minY = Math.Min(minY, ext.MinPoint.Y);
+                        maxX = Math.Max(maxX, ext.MaxPoint.X);
+                        maxY = Math.Max(maxY, ext.MaxPoint.Y);
+                        maxZ = Math.Max(maxZ, ext.MaxPoint.Z);
+                        barCount++;
+                    }
+                    if (barCount == 0) return;
+
+                    double xSpan = Math.Max(200.0, maxX - minX);
+                    double ySpan = Math.Max(200.0, maxY - minY);
+                    bool alongX = xSpan >= ySpan;
+                    double longSpan = alongX ? xSpan : ySpan;
+                    double shortSpan = alongX ? ySpan : xSpan;
+
+                    p.Length = longSpan;
+                    p.Width = shortSpan;
+
+                    if (alongX)
+                    {
+                        var origin = new Point3d(minX, (minY + maxY - p.Width) * 0.5, maxZ);
+                        var ids = MachineAssemblyEngine.GenerateConveyorAssembly(doc.Database, tr, p, origin, includeFrame);
+                        ed.WriteMessage($"\n[CONVEYOR_ASSY] Đã đặt băng tải {p.Length:F0}x{p.Width:F0}mm lên {barCount} thanh khung ({ids.Count} linh kiện).");
+                    }
+                    else
+                    {
+                        var ids = MachineAssemblyEngine.GenerateConveyorAssembly(doc.Database, tr, p, Point3d.Origin, includeFrame);
+                        var rot = Matrix3d.Rotation(Math.PI * 0.5, Vector3d.ZAxis, Point3d.Origin);
+                        var shift = Matrix3d.Displacement(new Vector3d((minX + maxX + p.Width) * 0.5, minY, maxZ));
+                        var xform = shift * rot;
+                        foreach (var id in ids)
+                        {
+                            if (tr.GetObject(id, OpenMode.ForWrite) is Entity ent)
+                                ent.TransformBy(xform);
+                        }
+                        ed.WriteMessage($"\n[CONVEYOR_ASSY] Đã đặt băng tải (xoay theo trục Y) {p.Length:F0}x{p.Width:F0}mm lên {barCount} thanh khung ({ids.Count} linh kiện).");
+                    }
+                    tr.Commit();
+                }
+                DrawingEventHub.NotifyManualChange("CONVEYOR_ASSY");
+                return;
+            }
+
+            RunAtPoint("\nChọn điểm gốc đặt cụm Băng Tải: ", "CONVEYOR_ASSY", (db, tr, pt) =>
+            {
+                var ids = MachineAssemblyEngine.GenerateConveyorAssembly(db, tr, p, pt, includeFrame);
+                return $"Đã lắp ghép Cụm Băng Tải ({ids.Count} linh kiện). Chạy MACHINE_BOM để xuất bảng vật tư!";
             });
         }
 
@@ -1382,7 +2196,7 @@ namespace MechanicalToolkit
             {
                 var ids = GridConnectorEngine.GenerateGridFootBolts(db, tr, p, pt);
                 return $"Đã tạo Grid {p.Rows}x{p.Cols} chân đế & bu lông ({ids.Count} đối tượng). Dùng lệnh CONNECT_MEMBERS để nối thanh!";
-            });
+            }, pickEntityFirst: false);
             ZoomFitView(p.Is3D);
         }
 
@@ -1558,7 +2372,7 @@ namespace MechanicalToolkit
                     dlg.GetString("author", "Kỹ sư CAD"),
                     pt);
                 return $"Đã tạo khung tên {dlg.GetString("paper")} ({dlg.GetString("no")}).";
-            });
+            }, pickEntityFirst: false);
         }
 
         // MASS_CALC đã chuyển sang ProductionCommands (khối lượng riêng theo vật liệu từng chi tiết).
@@ -1646,7 +2460,7 @@ namespace MechanicalToolkit
                 string mat = useAlu ? "Nhôm 6063-T5" : "Thép SS400";
                 ContextSnapHelper.AttachMetaToList(db, tr, ids, "FrameMember", spec, mat, pt, Vector3d.ZAxis, p.Height, 0, sec);
                 return $"Đã dựng xong khung {(useAlu ? "Nhôm" : "Thép")} {length:F0}x{width:F0}x{height:F0} ({ids.Count} cấu kiện).";
-            });
+            }, pickEntityFirst: false);
         }
 
         private static double ExtractDimension(string text, string[] keywords, double fallback)

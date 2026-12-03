@@ -313,8 +313,11 @@ namespace MechanicalToolkit
                             Solid3d? commonSolid = null;
                             try
                             {
-                                first.Solid.CheckInterference(second.Solid, true, out bool interferes, out commonSolid);
-                                if (!interferes || commonSolid == null) continue;
+                                bool interferes = first.Solid.CheckInterference(second.Solid);
+                                if (!interferes) continue;
+                                commonSolid = (Solid3d)first.Solid.Clone();
+                                using (var secondCopy = (Solid3d)second.Solid.Clone())
+                                    commonSolid.BooleanOperation(BooleanOperationType.BoolIntersect, secondCopy);
                                 double commonVolume = 0;
                                 try { commonVolume = commonSolid.MassProperties.Volume; } catch (Autodesk.AutoCAD.Runtime.Exception) { }
                                 if (commonVolume < minimumVolume) continue;

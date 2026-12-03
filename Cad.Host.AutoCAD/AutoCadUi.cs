@@ -18,7 +18,7 @@ namespace Cad.Host.AutoCAD
 
         public bool? ShowModal(object window) => window switch
         {
-            Window wpfWindow => AcadApplication.ShowModalWindow(wpfWindow),
+            System.Windows.Window wpfWindow => AcadApplication.ShowModalWindow(wpfWindow),
             System.Windows.Forms.Form form => AcadApplication.ShowModalDialog(form) == System.Windows.Forms.DialogResult.OK,
             _ => throw new ArgumentException("Cửa sổ phải là System.Windows.Window hoặc Form.", nameof(window))
         };
@@ -27,7 +27,7 @@ namespace Cad.Host.AutoCAD
         {
             switch (window)
             {
-                case Window wpfWindow: AcadApplication.ShowModelessWindow(wpfWindow); break;
+                case System.Windows.Window wpfWindow: AcadApplication.ShowModelessWindow(wpfWindow); break;
                 case System.Windows.Forms.Form form: AcadApplication.ShowModelessDialog(form); break;
                 default: throw new ArgumentException("Cửa sổ phải là System.Windows.Window hoặc Form.", nameof(window));
             }

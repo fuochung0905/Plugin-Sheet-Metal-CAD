@@ -78,15 +78,15 @@ namespace Cad.Host.AutoCAD
                     text = multilineText.Text; textHeight = multilineText.TextHeight; position = multilineText.Location.ToHost();
                     normal = multilineText.Normal.ToHost();
                     break;
+                case Table table:
+                    try { tableTitle = table.Cells[0, 0].TextString ?? string.Empty; } catch { }
+                    position = table.Position.ToHost();
+                    break;
                 case BlockReference reference:
                     blockName = BlockNameOf(reference, transaction);
                     blockTransform = reference.BlockTransform.ToHost();
                     position = reference.Position.ToHost();
                     normal = reference.Normal.ToHost();
-                    break;
-                case Table table:
-                    try { tableTitle = table.Cells[0, 0].TextString ?? string.Empty; } catch { }
-                    position = table.Position.ToHost();
                     break;
                 case DBPoint dbPoint:
                     position = dbPoint.Position.ToHost();

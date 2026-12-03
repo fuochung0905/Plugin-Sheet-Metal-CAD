@@ -182,7 +182,7 @@ namespace MechanicalToolkit
                         if (otherBounds.MinPoint.X > envelopeBounds.MaxPoint.X || otherBounds.MaxPoint.X < envelopeBounds.MinPoint.X ||
                             otherBounds.MinPoint.Y > envelopeBounds.MaxPoint.Y || otherBounds.MaxPoint.Y < envelopeBounds.MinPoint.Y ||
                             otherBounds.MinPoint.Z > envelopeBounds.MaxPoint.Z || otherBounds.MaxPoint.Z < envelopeBounds.MinPoint.Z) continue;
-                        envelope.CheckInterference(other, false, out bool interferes, out Solid3d _);
+                        bool interferes = envelope.CheckInterference(other);
                         if (!interferes) continue;
                         clashCount++;
                         MechanicalMetadataService.TryReadPartMeta(transaction, entityId, out var otherMeta);

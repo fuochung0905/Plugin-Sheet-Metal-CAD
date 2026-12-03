@@ -18,25 +18,29 @@ namespace MechanicalToolkit.Core
         /// Khung máy (nhôm 4040 + chân đế) -> Con lăn & Trục -> Gối đỡ UCP -> Motor & Hộp giảm tốc -> Puly & Dây đai -> Cảm biến & Tủ nút nhấn.
         /// </summary>
         public static List<ObjectId> GenerateConveyorAssembly(
-            Database db, Transaction tr, ConveyorAssemblyParams p, Point3d origin)
+            Database db, Transaction tr, ConveyorAssemblyParams p, Point3d origin, bool includeFrame = true)
         {
             const string tag = "CONVEYOR";
             var ids = new List<ObjectId>();
 
-            // 1. Khung máy nhôm định hình + chân đế tăng chỉnh
-            ids.AddRange(MachineFrameEngine.GenerateMachineFrame(db, tr, new MachineFrameParams
+            if (includeFrame)
             {
-                Length = p.Length,
-                Width = p.Width,
-                Height = p.Height,
-                SectionSize = 40.0,
-                UseAluminumProfile = true,
-                IncludeTopPlate = false,
-                IncludeFeet = true
-            }, origin, tag));
+                // 1. Khung máy nhôm định hình + chân đế tăng chỉnh
+                ids.AddRange(MachineFrameEngine.GenerateMachineFrame(db, tr, new MachineFrameParams
+                {
+                    Length = p.Length,
+                    Width = p.Width,
+                    Height = p.Height,
+                    SectionSize = 40.0,
+                    UseAluminumProfile = true,
+                    IncludeTopPlate = false,
+                    IncludeFeet = true
+                }, origin, tag));
+            }
 
             // 2. Trục và con lăn dọc theo chiều X
-            double rollerZ = origin.Z + p.Height + p.RollerDiameter * 0.5 + 10.0;
+            double baseZ = includeFrame ? origin.Z + p.Height : origin.Z;
+            double rollerZ = baseZ + p.RollerDiameter * 0.5 + 10.0;
             double rollerSpanY = p.Width - 60.0;
             double centerY = origin.Y + p.Width * 0.5;
             int count = Math.Max(3, p.RollerCount);
@@ -126,7 +130,7 @@ namespace MechanicalToolkit.Core
                 Height = 70.0,
                 Depth = 80.0,
                 ButtonCount = 3
-            }, new Point3d(origin.X + 120.0, origin.Y - 85.0, origin.Z + p.Height - 120.0), tag));
+            }, new Point3d(origin.X + 120.0, origin.Y - 85.0, baseZ - 120.0), tag));
 
             return ids;
         }

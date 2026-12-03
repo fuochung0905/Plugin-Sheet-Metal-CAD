@@ -187,7 +187,9 @@ namespace MechanicalToolkit.Core
             string? steelMaterial = null,
             string? aluminumMaterial = null,
             int intermediateTierCount = 0,
-            double maxPostSpanMm = 0.0)
+            double maxPostSpanMm = 0.0,
+            IReadOnlyList<double>? gridSpansX = null,
+            IReadOnlyList<double>? gridSpansY = null)
         {
             var profile = ResolveProfile(profileKey);
             string? materialOverride = profile.IsAluminum ? aluminumMaterial : steelMaterial;
@@ -206,6 +208,11 @@ namespace MechanicalToolkit.Core
             double h = profile.HeightMm;  // cạnh đứng
             double gap = Math.Max(0.0, gapMm);
             double footH = includeFeet ? DefaultFootHeightMm : 0.0;
+
+            if (gridSpansX != null && gridSpansX.Count > 0)
+                L = gridSpansX.Sum() + b;
+            if (gridSpansY != null && gridSpansY.Count > 0)
+                W = gridSpansY.Sum() + h;
 
             var plan = new FrameCutPlan
             {
@@ -247,17 +254,44 @@ namespace MechanicalToolkit.Core
 
             // Tâm X của mọi cột theo chiều dài (góc trái → cột giữa → góc phải)
             var postCentersX = new List<double> { b / 2 };
-            if (maxPostSpanMm > 0)
+            if (gridSpansX != null && gridSpansX.Count > 0)
             {
-                int postBayCount = (int)Math.Ceiling((L - b) / maxPostSpanMm);
-                for (int bayIndex = 1; bayIndex < postBayCount; bayIndex++)
-                    postCentersX.Add(b / 2 + (L - b) * bayIndex / postBayCount);
+                double acc = b / 2;
+                foreach (double sp in gridSpansX)
+                {
+                    acc += sp;
+                    postCentersX.Add(acc);
+                }
             }
-            postCentersX.Add(L - b / 2);
+            else
+            {
+                if (maxPostSpanMm > 0)
+                {
+                    int postBayCount = (int)Math.Ceiling((L - b) / maxPostSpanMm);
+                    for (int bayIndex = 1; bayIndex < postBayCount; bayIndex++)
+                        postCentersX.Add(b / 2 + (L - b) * bayIndex / postBayCount);
+                }
+                postCentersX.Add(L - b / 2);
+            }
             var middlePostCentersX = postCentersX.Skip(1).Take(postCentersX.Count - 2).ToList();
+            // Các đường lưới Y trung gian (nếu người dùng nhập lưới hàng dọc Y)
+            var middleGridY = new List<double>();
+            if (gridSpansY != null && gridSpansY.Count > 1)
+            {
+                double accY = h / 2;
+                for (int yi = 0; yi < gridSpansY.Count - 1; yi++)
+                {
+                    accY += gridSpansY[yi];
+                    middleGridY.Add(accY);
+                }
+            }
+            // Dựng cột giữa tại các nút giao lưới (cả biên lẫn nút giao trong lòng lưới Y)
             foreach (double postCenterX in middlePostCentersX)
                 foreach (double postCenterY in new[] { h / 2, W - h / 2 })
                     AddMember(plan, "Cột giữa", postCenterX, postCenterY, footH, legLen, ExtrudeAxis.Z, b, h, originX, originY, originZ, "0°/0°");
+            foreach (double midY in middleGridY)
+                foreach (double postCenterX in postCentersX)
+                    AddMember(plan, "Cột giữa", postCenterX, midY, footH, legLen, ExtrudeAxis.Z, b, h, originX, originY, originZ, "0°/0°");
 
             // ---------------- 2. GIẰNG ĐÁY (luôn cắt thẳng giữa cột) ----------------
             double zBottom = bottomZ + h / 2;
@@ -269,6 +303,21 @@ namespace MechanicalToolkit.Core
                 AddMiterRing(plan, "Khung trên", zTop, L, W, b, h, gap, originX, originY, originZ);
             else
                 AddButtRing(plan, "Khung trên", zTop, postCentersX, W, b, h, gap, originX, originY, originZ);
+
+            // Thanh dọc X trung gian theo lưới Y (tại đáy và đỉnh)
+            foreach (double midY in middleGridY)
+            {
+                foreach (double zLevel in new[] { zBottom, zTop })
+                {
+                    for (int pi = 0; pi < postCentersX.Count - 1; pi++)
+                    {
+                        double xStart = postCentersX[pi] + b / 2 + gap;
+                        double xLen = (postCentersX[pi + 1] - b / 2 - gap) - xStart;
+                        if (xLen > 10.0)
+                            AddMember(plan, "Thanh lưới Y", xStart, midY, zLevel, xLen, ExtrudeAxis.X, b, h, originX, originY, originZ, "0°/0°");
+                    }
+                }
+            }
 
             // ---------------- 3b. TẦNG GIẰNG TRUNG GIAN ----------------
             var tierLevels = new List<double>();

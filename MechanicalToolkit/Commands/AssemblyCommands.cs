@@ -146,7 +146,7 @@ namespace MechanicalToolkit
                 editor.WriteMessage("\n[MIRROR_ASSY] Hai điểm trùng nhau.");
                 return;
             }
-            var reflection = AssemblyTransforms.Reflection(ToRoute(first.Value), ToRoute(planeNormal.GetNormal().GetAsPoint()));
+            var reflection = AssemblyTransforms.Reflection(ToRoute(first.Value), ToRoute(planeNormal.GetNormal()));
             bool markHanded = AskYesNo(editor, "\nĐánh dấu chi tiết gia công là bản đối xứng (ĐX) trong BOM?", true);
 
             int created = CopyClusters(document, picked, new List<double[]> { reflection }, detachFromOutside: true, mirror: true, markHanded, out var warnings);
@@ -181,8 +181,8 @@ namespace MechanicalToolkit
                 int rows = AskCount(editor, "\nSố hàng (theo Y của UCS)", 1);
                 double columnSpacing = AskDistance(editor, "\nKhoảng cách cột", 100);
                 double rowSpacing = rows > 1 ? AskDistance(editor, "\nKhoảng cách hàng", 100) : 0;
-                transforms = AssemblyTransforms.RectangularArray(ToRoute(Vector3d.XAxis.TransformBy(ucs).GetAsPoint()), columns, columnSpacing,
-                    ToRoute(Vector3d.YAxis.TransformBy(ucs).GetAsPoint()), rows, rowSpacing);
+                transforms = AssemblyTransforms.RectangularArray(ToRoute(Vector3d.XAxis.TransformBy(ucs)), columns, columnSpacing,
+                    ToRoute(Vector3d.YAxis.TransformBy(ucs)), rows, rowSpacing);
             }
             else
             {
@@ -190,7 +190,7 @@ namespace MechanicalToolkit
                 if (center.Status != PromptStatus.OK) return;
                 int count = AskCount(editor, "\nTổng số vị trí (kể cả mẫu)", 4);
                 double totalAngle = AskDistance(editor, "\nGóc rải (360 = đều kín vòng)", 360);
-                transforms = AssemblyTransforms.PolarArray(ToRoute(center.Value), ToRoute(UcsHelper.UcsZ(editor).GetAsPoint()), count, totalAngle);
+                transforms = AssemblyTransforms.PolarArray(ToRoute(center.Value), ToRoute(UcsHelper.UcsZ(editor)), count, totalAngle);
             }
             if (transforms.Count == 0) return;
 
@@ -469,5 +469,6 @@ namespace MechanicalToolkit
         }
 
         private static RoutePoint ToRoute(Point3d point) => new(point.X, point.Y, point.Z);
+        private static RoutePoint ToRoute(Vector3d vector) => new(vector.X, vector.Y, vector.Z);
     }
 }

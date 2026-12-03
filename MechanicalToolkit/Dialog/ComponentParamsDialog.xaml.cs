@@ -68,6 +68,7 @@ namespace MechanicalToolkit.UI
         private readonly string _cacheKey;
         private readonly List<ParamFieldSpec> _specs;
         private readonly Dictionary<string, FrameworkElement> _controls = new();
+        private readonly Dictionary<string, FrameworkElement> _rows = new();
         private readonly Dictionary<string, string> _values = new();
 
         public ComponentParamsDialog(string cacheKey, string title, string subtitle, List<ParamFieldSpec> fields)
@@ -85,7 +86,7 @@ namespace MechanicalToolkit.UI
         }
 
         /// <summary>true: khi lệnh đã có thông số lần trước, hỏi trên dòng lệnh [LanTruoc/HopThoai] thay vì mở hộp thoại ngay.</summary>
-        public static bool QuickRepeatEnabled { get; set; } = true;
+        public static bool QuickRepeatEnabled { get; set; } = false;
 
         public static ComponentParamsDialog? Prompt(string cacheKey, string title, string subtitle, params ParamFieldSpec[] fields)
         {
@@ -98,7 +99,7 @@ namespace MechanicalToolkit.UI
                 if (editor != null)
                 {
                     var options = new Autodesk.AutoCAD.EditorInput.PromptKeywordOptions(
-                        $"\n{title} — lần trước: {dialog.SummarizeCachedValues(cachedValues)}\nDùng thông số [LanTruoc/HopThoai] <LanTruoc>: ")
+                        $"\n{title} — lần trước: {dialog.SummarizeCachedValues(cachedValues)}\nDùng thông số: ")
                     {
                         AllowNone = true
                     };
@@ -252,6 +253,7 @@ namespace MechanicalToolkit.UI
                     };
                     FieldsHost.Children.Add(chk);
                     _controls[spec.Key] = chk;
+                    _rows[spec.Key] = chk;
                     continue;
                 }
 
@@ -314,6 +316,20 @@ namespace MechanicalToolkit.UI
                 }
 
                 FieldsHost.Children.Add(row);
+                _rows[spec.Key] = row;
+            }
+
+            if (_controls.TryGetValue("sourceMode", out var srcElem) && srcElem is ComboBox srcCmb)
+            {
+                void ApplySourceVisibility()
+                {
+                    bool gridMode = (srcCmb.SelectedItem?.ToString() ?? "").StartsWith("Quét");
+                    var vis = gridMode ? Visibility.Collapsed : Visibility.Visible;
+                    foreach (var k in new[] { "l", "w", "span", "postSpan" })
+                        if (_rows.TryGetValue(k, out var r)) r.Visibility = vis;
+                }
+                srcCmb.SelectionChanged += (_, _) => ApplySourceVisibility();
+                ApplySourceVisibility();
             }
         }
 

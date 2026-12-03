@@ -43,7 +43,8 @@ namespace AutoCAD.Shared.Utils
                 new[]
                 {
                     SmallBtn(T("Hàn khung", "Weld Symbol"), "MF_HAN_KHUNG", RibbonIconHelper.IcoWeld16(), T("Ký hiệu mối hàn khung", "Frame weld symbol")),
-                    SmallBtn(T("Tối ưu cắt 6m", "Cut Optimizer"), "CUT_OPTIMIZE", RibbonIconHelper.IcoBom16(), T("Xếp các đoạn cần cắt vào cây phôi 6m (tính mạch cưa, bỏ đầu, dùng phôi dư trước) → phiếu cắt + Excel", "1D cutting-stock optimisation into 6m bars → cut list + Excel"))
+                    SmallBtn(T("Tối ưu cắt 6m", "Cut Optimizer"), "CUT_OPTIMIZE", RibbonIconHelper.IcoBom16(), T("Xếp các đoạn cần cắt vào cây phôi 6m (tính mạch cưa, bỏ đầu, dùng phôi dư trước) → phiếu cắt + Excel", "1D cutting-stock optimisation into 6m bars → cut list + Excel")),
+                    SmallBtn(T("Lưới trục", "Axis Grid"), "AXIS_GRID", RibbonIconHelper.IcoFrame32(), T("Tạo hệ lưới trục 2D (1,2,3 / A,B,C) kèm kích thước nhịp & tổng", "Create 2D structural axis grid with bubbles & dimensions"))
                 }));
 
             tab.Panels.Add(BuildPanel(
