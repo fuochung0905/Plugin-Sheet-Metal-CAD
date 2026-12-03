@@ -53,6 +53,11 @@ namespace MechanicalToolkit
                 editor.WriteMessage("\n[PART_REPLACE] Đối tượng chưa có metadata cơ khí.");
                 return;
             }
+            if (pickedMeta.Released)
+            {
+                editor.WriteMessage($"\n[PART_REPLACE] Cụm đã phát hành (rev {pickedMeta.ReleasedRevision}) — mở khoá bằng PART_RELEASE trước khi thay quy cách.");
+                return;
+            }
 
             if (!string.IsNullOrEmpty(pickedMeta.RebuildJson) && pickedMeta.CommandName.StartsWith("FRAME_GEN", StringComparison.OrdinalIgnoreCase))
                 ReplaceFrame(document, pickedMeta);

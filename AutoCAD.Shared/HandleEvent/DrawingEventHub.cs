@@ -23,16 +23,23 @@ namespace AutoCAD.Shared.Events
             if (docMgr == null) return;
 
             _isInitialized = true;
+            try { AutoCAD.Shared.Overrules.ReleasedPartOverrule.Enable(); }
+            catch (System.Exception exception) { AutoCAD.Shared.Utils.ErrorLog.Write("DrawingEventHub", exception); }
             docMgr.DocumentActivated += OnDocumentActivated;
             docMgr.DocumentToBeDestroyed += OnDocumentToBeDestroyed;
             docMgr.DocumentDestroyed += OnDocumentDestroyed;
             AttachDocument(docMgr.MdiActiveDocument);
+            // Module viết bằng Cad.Host báo thay đổi qua CadHost.Current.NotifyModelChanged → chuyển tiếp vào hub cũ.
+            if (Cad.Host.CadHost.IsInitialized) Cad.Host.CadHost.Current.ModelChanged += OnHostModelChanged;
         }
+
+        private static void OnHostModelChanged(object? sender, string sourceName) => NotifyManualChange(sourceName);
 
         public static void Shutdown()
         {
             if (!_isInitialized) return;
             _isInitialized = false;
+            if (Cad.Host.CadHost.IsInitialized) Cad.Host.CadHost.Current.ModelChanged -= OnHostModelChanged;
 
             try
             {

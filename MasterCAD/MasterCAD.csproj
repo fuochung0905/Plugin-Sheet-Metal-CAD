@@ -16,6 +16,8 @@
   <ItemGroup>
     <ProjectReference Include="..\Cad.Contracts\Cad.Contracts.csproj" />
     <ProjectReference Include="..\Cad.Geometry\Cad.Geometry.csproj" />
+    <ProjectReference Include="..\Cad.Host.Abstractions\Cad.Host.Abstractions.csproj" />
+    <ProjectReference Include="..\Cad.Host.AutoCAD\Cad.Host.AutoCAD.csproj" />
     <ProjectReference Include="..\AutoCAD.Shared\AutoCAD.Shared.csproj" />
     <ProjectReference Include="..\SheetMetalLaser\SheetMetalLaser.csproj" />
     <ProjectReference Include="..\MeshToSolid\MeshToSolid.csproj" />

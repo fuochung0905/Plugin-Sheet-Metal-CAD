@@ -27,8 +27,16 @@ namespace AutoCAD.Shared.Events
             var db = doc.Database;
             using var tr = db.TransactionManager.StartOpenCloseTransaction();
             bool touchesPart = false;
+            int releasedModified = 0;
             foreach (var id in ToIds(db, summary.ModifiedHandles))
-                if (!id.IsErased && MechanicalMetadataService.TryReadPartMeta(tr, id, out var meta) && meta != null) { touchesPart = true; break; }
+            {
+                if (id.IsErased || !MechanicalMetadataService.TryReadPartMeta(tr, id, out var meta) || meta == null) continue;
+                touchesPart = true;
+                if (meta.Released) releasedModified++;
+            }
+            if (releasedModified > 0 && !string.Equals(summary.CommandName, "PART_RELEASE", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(summary.CommandName, "PART_NUMBER", StringComparison.OrdinalIgnoreCase))
+                doc.Editor.WriteMessage($"\n[MasterCAD] ! {releasedModified} chi tiết thuộc cụm ĐÃ PHÁT HÀNH vừa bị sửa — UNDO nếu không chủ ý, hoặc mở khoá (PART_RELEASE) và lên revision.");
             if (!touchesPart)
                 foreach (var id in ToIds(db, summary.ErasedHandles))
                     if (MechanicalMetadataService.TryReadPartMetaIncludingErased(tr, id, out var meta) && meta != null) { touchesPart = true; break; }

@@ -68,6 +68,18 @@ Plugin-Sheet-Metal-CAD\                 # Gốc repo = thư mục solution (gi�
 Trạng thái "cần cập nhật" được **suy ra** từ dấu vị trí cha–con lưu lúc đồng bộ (không ghi gì khi kết thúc lệnh) → UNDO một lần là đủ;
 UNDO việc dời cha thì viền đỏ của con tự mất. Dời cả cha lẫn con cùng lúc không bị coi là lệch.
 
+## Công cụ cho kỹ sư cơ khí (bổ sung)
+
+| Nhóm | Lệnh | Việc làm được |
+|---|---|---|
+| Bản vẽ chế tạo | `FLAT_DIM`, `HOLE_CHART`, `FRAME_CUT_SHEET`, `PART_NUMBER`, `REV_ADD`, `REV_TABLE`, `PLOT_SET` | Kích thước toạ độ phôi phẳng (gom lỗ A/B/C), bảng lỗ theo Ø, phiếu thanh, mã chi tiết `{DuAn}-{Nhom}-{STT}` (dùng chung BOM/phiếu/DXF), bảng sửa đổi + △, in mọi layout ra 1 PDF |
+| Tính toán chọn | `CALC_MOTOR`, `CALC_BEARING`, `CALC_BOLT`, `CALC_SHAFT`, `CALC_CYLINDER`, `CALC_WELD` | Động cơ băng tải/vít me/bàn xoay, L10h ISO 281, mô-men siết VDI 2230, trục + then DIN 6885, xi lanh + lưu lượng khí, mối hàn góc EN 1993-1-8 |
+| Thư viện NCC | `PART_LIBRARY` | Airtac SC, Hiwin HG, chân tăng chỉnh, bánh xe + `%AppData%\MasterCAD\vendor-catalog.json` của công ty |
+| Tôn chấn thực tế | `SHEET_UNFOLD3D`, `BEND_CHECK` | Trải phẳng từ khối 3D; khuôn V, lực chấn (tấn), cánh tối thiểu, lỗ gần đường chấn |
+| Lắp ráp | `MATE`, `MIRROR_ASSY`, `PART_ARRAY` | Áp mặt / đồng trục; đối xứng giữ ren phải, đánh dấu (ĐX); mảng tròn/chữ nhật có khoan lỗ thật |
+| Quản lý thay đổi | `BOM_SNAPSHOT`, `BOM_COMPARE`, `PART_RELEASE`, kho phôi dư trong `CUT_OPTIMIZE` | So sánh BOM giữa phiên bản → Excel; khoá cụm đã phát hành (chặn MOVE/ROTATE/cập nhật); kho phôi dư CSV dùng chung (đặt đường dẫn trong `PROJECT_SETTINGS`) |
+| An toàn máy | `GUARD_CHECK`, `SWEEP_ENVELOPE` | Khoảng cách an toàn qua lỗ tấm che ISO 13857 bảng 4; vùng quét của bộ phận chuyển động + báo chạm |
+
 ## Kiểm thử & nhật ký lỗi
 
 - `RunTests.bat` hoặc `dotnet test Tests\MasterCAD.Tests` — kiểm thử xUnit cho phần tính toán thuần .NET
@@ -83,4 +95,8 @@ UNDO việc dời cha thì viền đỏ của con tự mất. Dời cả cha l�
 - `BEAM_CHECK` chỉ kiểm tra uốn thanh ngang; cột chịu nén cần kiểm tra ổn định riêng.
 - `PART_IMPORT_STEP`: nếu AutoCAD dịch STEP ở chế độ nền, chạy `PART_TAG_VENDOR` sau khi mô hình hiện ra.
 - `CLASH_CHECK` dùng `Solid3d.CheckInterference` — bản vẽ lớn nên chọn vùng thay vì toàn bản vẽ.
+- `PART_LIBRARY`: kích thước/khối lượng các dòng sinh tự động (Airtac, Hiwin…) là khối bao tham khảo — đối chiếu catalog; mã thật của công ty khai báo trong `vendor-catalog.json`.
+- `SHEET_UNFOLD3D`: chi tiết chấn phải đùn theo một trục của UCS hiện hành, đường chấn song song; lỗ trên cánh chưa được trải (chỉ biên ngoài).
+- `BEARING`/`CALC_*`: hệ số và tải định mức là giá trị tham khảo (SKF, VDI 2230 rút gọn, EN 1993-1-8 đơn giản) — dùng chọn sơ bộ.
+- `PART_RELEASE` chặn dời/xoay (TransformBy) và các lệnh của plugin; sửa bằng grip vẫn được nhưng sẽ có cảnh báo khi cụm bị sửa.
 

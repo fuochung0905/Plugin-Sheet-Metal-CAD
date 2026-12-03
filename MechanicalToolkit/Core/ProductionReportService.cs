@@ -65,7 +65,11 @@ namespace MechanicalToolkit.Core
             return result;
         }
 
-        public static List<SpecCutResult> OptimizeCuts(IEnumerable<MechanicalPartMeta> parts, IReadOnlyList<StockBar> stock, CutOptions baseOptions)
+        public static List<SpecCutResult> OptimizeCuts(IEnumerable<MechanicalPartMeta> parts, IReadOnlyList<StockBar> stock, CutOptions baseOptions) =>
+            OptimizeCuts(parts, _ => stock, baseOptions);
+
+        /// <summary>Tối ưu từng quy cách với danh sách phôi riêng (vd cây mới + phôi dư trong kho đúng quy cách đó).</summary>
+        public static List<SpecCutResult> OptimizeCuts(IEnumerable<MechanicalPartMeta> parts, Func<CutListBuilder.SpecGroup, IReadOnlyList<StockBar>> stockForGroup, CutOptions baseOptions)
         {
             var list = new List<SpecCutResult>();
             foreach (var g in CutListBuilder.Build(parts))
@@ -77,7 +81,7 @@ namespace MechanicalToolkit.Core
                     MinUsefulRemnantMm = baseOptions.MinUsefulRemnantMm,
                     MassKgPerM = g.KgPerM
                 };
-                list.Add(new SpecCutResult { Group = g, Plan = CutStockOptimizer.Optimize(g.Pieces, stock, opts) });
+                list.Add(new SpecCutResult { Group = g, Plan = CutStockOptimizer.Optimize(g.Pieces, stockForGroup(g), opts) });
             }
             return list;
         }
@@ -153,23 +157,23 @@ namespace MechanicalToolkit.Core
             {
                 Name = "BOM",
                 Title = title,
-                Headers = new[] { "STT", "Nhóm", "Loại", "Quy cách", "Vật liệu", "Tiêu chuẩn", "Dài cắt (mm)", "Cắt đầu", "SL", "KL/chiếc (kg)", "Tổng KL (kg)", "Tổng dài (m)", "Cụm", "Nhà cung cấp", "Mã hàng", "Lắp ghép", "Ghi chú" },
-                ColumnWidths = new double[] { 6, 11, 16, 30, 18, 14, 12, 9, 6, 13, 13, 12, 18, 16, 16, 14, 18 }
+                Headers = new[] { "STT", "Mã CT", "Nhóm", "Loại", "Quy cách", "Vật liệu", "Tiêu chuẩn", "Dài cắt (mm)", "Cắt đầu", "SL", "KL/chiếc (kg)", "Tổng KL (kg)", "Tổng dài (m)", "Cụm", "Nhà cung cấp", "Mã hàng", "Lắp ghép", "Ghi chú" },
+                ColumnWidths = new double[] { 6, 16, 11, 16, 30, 18, 14, 12, 9, 6, 13, 13, 12, 18, 16, 16, 14, 18 }
             };
             foreach (var r in bom.Rows)
             {
                 s.Rows.Add(new object?[]
                 {
-                    r.ItemNo, r.Procurement, r.Category, r.Spec, r.Material, r.Standard,
+                    r.ItemNo, r.PartNumber, r.Procurement, r.Category, r.Spec, r.Material, r.Standard,
                     r.CutLengthMm > 0 ? r.CutLengthMm : null, r.EndCuts, r.Qty,
                     r.UnitMassKg > 0 ? r.UnitMassKg : null, r.UnitMassKg > 0 ? r.TotalMassKg : null,
                     r.CutLengthMm > 0 ? r.TotalLengthM : null, r.Assemblies, r.Vendor, r.VendorPartNumber, r.FitCode,
                     r.UnitMassKg <= 0 ? "Chưa có khối lượng" : r.MassEstimated ? "KL ước tính" : string.Empty
                 });
             }
-            s.FooterRows.Add(new object?[] { "", "", "", "TỔNG CỘNG", "", "", "", "", bom.TotalQty, "", bom.TotalMassKg });
+            s.FooterRows.Add(new object?[] { "", "", "", "", "TỔNG CỘNG", "", "", "", "", bom.TotalQty, "", bom.TotalMassKg });
             foreach (var proc in bom.Rows.GroupBy(r => r.Procurement))
-                s.FooterRows.Add(new object?[] { "", "", "", $"  {proc.Key}", "", "", "", "", proc.Sum(r => r.Qty), "", Math.Round(proc.Sum(r => r.TotalMassKg), 2) });
+                s.FooterRows.Add(new object?[] { "", "", "", "", $"  {proc.Key}", "", "", "", "", proc.Sum(r => r.Qty), "", Math.Round(proc.Sum(r => r.TotalMassKg), 2) });
             return s;
         }
 
@@ -225,11 +229,12 @@ namespace MechanicalToolkit.Core
         // ------------------------------------------------------------------ BẢNG TRÊN BẢN VẼ
         public static ObjectId InsertBomTable(Database db, Transaction tr, Point3d pt, BomResult bom, double textHeight)
         {
+            bool hasPartNumbers = bom.Rows.Any(r => !string.IsNullOrEmpty(r.PartNumber));
             string[] headers = { "STT", "Quy cách", "Vật liệu", "Dài cắt", "SL", "KL (kg)" };
             var rows = bom.Rows.Select(r => new[]
             {
                 r.ItemNo.ToString(CultureInfo.InvariantCulture),
-                r.Spec,
+                hasPartNumbers && !string.IsNullOrEmpty(r.PartNumber) ? $"{r.PartNumber} — {r.Spec}" : r.Spec,
                 r.Material,
                 r.CutLengthMm > 0 ? r.CutLengthMm.ToString("0.#", CultureInfo.InvariantCulture) + (r.EndCuts.Contains("45") ? " (45°)" : "") : "-",
                 r.Qty.ToString(CultureInfo.InvariantCulture),

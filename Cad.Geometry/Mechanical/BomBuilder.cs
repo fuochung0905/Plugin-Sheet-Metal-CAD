@@ -33,6 +33,8 @@ namespace Cad.Geometry.Mechanical
         public double UnitPrice { get; init; }
         /// <summary>Kiểu lắp ISO 286 đã gắn (FIT_ASSIGN), nếu có.</summary>
         public string FitCode { get; init; } = string.Empty;
+        /// <summary>Mã chi tiết (PART_NUMBER).</summary>
+        public string PartNumber { get; init; } = string.Empty;
     }
 
     public sealed class BomOptions
@@ -109,7 +111,8 @@ namespace Cad.Geometry.Mechanical
                     Vendor = g.Select(x => x.Meta.Vendor).FirstOrDefault(s => !string.IsNullOrEmpty(s)) ?? string.Empty,
                     VendorPartNumber = g.Key.VendorCode,
                     UnitPrice = g.Select(x => x.Meta.UnitPrice).FirstOrDefault(price => price > 0),
-                    FitCode = string.Join(", ", g.Select(x => x.Meta.FitCode).Where(s => !string.IsNullOrEmpty(s)).Distinct())
+                    FitCode = string.Join(", ", g.Select(x => x.Meta.FitCode).Where(s => !string.IsNullOrEmpty(s)).Distinct()),
+                    PartNumber = g.Select(x => x.Meta.PartNumber).FirstOrDefault(s => !string.IsNullOrEmpty(s)) ?? string.Empty
                 };
                 result.Rows.Add(row);
             }

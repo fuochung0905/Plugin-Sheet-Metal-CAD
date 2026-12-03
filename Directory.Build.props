@@ -50,7 +50,9 @@
     <Optimize>true</Optimize>
   </PropertyGroup>
 
-  <ItemGroup>
+  <!-- Chỉ project nền CAD (Cad.Host.AutoCAD) và các project CHƯA chuyển sang API riêng mới tham chiếu AutoCAD.
+       Project đã chuyển đặt <ReferenceAutoCAD>false</ReferenceAutoCAD> để trình biên dịch chặn mọi lệnh gọi Autodesk. -->
+  <ItemGroup Condition="'$(ReferenceAutoCAD)' != 'false'">
     <Reference Include="AcCoreMgd">
       <HintPath>$(AutoCADPath)\accoremgd.dll</HintPath>
       <Private>False</Private>

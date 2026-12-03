@@ -1,5 +1,17 @@
+using System.Collections.Generic;
+
 namespace Cad.Contracts.Common
 {
+    /// <summary>Một lần sửa đổi bản vẽ (bảng revision).</summary>
+    public sealed class RevisionEntry
+    {
+        public string Revision { get; set; } = "A";
+        public string Date { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        public string Author { get; set; } = string.Empty;
+        public string Approver { get; set; } = string.Empty;
+    }
+
     /// <summary>Cấu hình chung của dự án/máy, lưu trong DWG — các lệnh dùng làm giá trị mặc định để cả máy thống nhất.</summary>
     public sealed class ProjectSettings
     {
@@ -21,5 +33,17 @@ namespace Cad.Contracts.Common
 
         /// <summary>Độ võng cho phép của thanh ngang: L / giá trị này (máy thường 500).</summary>
         public double DeflectionLimitRatio { get; set; } = 500.0;
+
+        // ---------- Đánh mã ----------
+        /// <summary>Mã dự án ngắn dùng trong mã chi tiết, vd "DA01".</summary>
+        public string ProjectCode { get; set; } = "DA01";
+        /// <summary>Mẫu mã chi tiết: {DuAn} {Nhom} {STT} (STT 3 chữ số), vd "{DuAn}-{Nhom}-{STT}".</summary>
+        public string PartNumberPattern { get; set; } = "{DuAn}-{Nhom}-{STT}";
+        /// <summary>Đánh mã cả bu lông/đai ốc/vòng đệm tiêu chuẩn (thường không cần).</summary>
+        public bool NumberStandardParts { get; set; }
+        /// <summary>File kho phôi dư dùng chung (CSV, nên đặt trên ổ mạng). Trống = %AppData%\MasterCAD\phoi-du.csv.</summary>
+        public string RemnantInventoryPath { get; set; } = string.Empty;
+        /// <summary>Lịch sử sửa đổi bản vẽ (mới nhất ở cuối).</summary>
+        public List<RevisionEntry> Revisions { get; set; } = new();
     }
 }

@@ -23,6 +23,9 @@ namespace MasterCAD.ExtensionApplications
             "PressureVessel",
         };
 
+        /// <summary>Assembly đã nạp — dùng để tìm [assembly: CadModule] và [CadCommand] của module viết bằng Cad.Host.</summary>
+        internal static readonly System.Collections.Generic.List<Assembly> LoadedAssemblies = new();
+
         internal static void LoadPluginAssemblies(Editor? ed, Action<int, string, string>? onProgress = null)
         {
             string dir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!;
@@ -45,6 +48,8 @@ namespace MasterCAD.ExtensionApplications
 
                     // Tương đương lệnh NETLOAD: đăng ký command của assembly với AutoCAD.
                     ExtensionLoader.Load(path);
+                    var loadedAssembly = Assembly.LoadFrom(path);
+                    if (!LoadedAssemblies.Contains(loadedAssembly)) LoadedAssemblies.Add(loadedAssembly);
                     ed?.WriteMessage($"\n  [OK] {name}");
                 }
                 catch (System.Exception ex)
@@ -61,7 +66,11 @@ namespace MasterCAD.ExtensionApplications
             SheetMetalLaser.SheetMetalModule.RegisterUi();
             MechanicalToolkit.MechanicalModule.RegisterUi();
             MeshToSolid.ScanToCadModule.RegisterUi();
-            PressureVessel.PressureVesselModule.RegisterUi();
+
+            // Module viết bằng Cad.Host: tạo ICadModule (đăng ký tab palette) + đăng ký lệnh [CadCommand].
+            var host = Cad.Host.AutoCAD.AutoCadHost.Instance;
+            if (host != null)
+                foreach (var assembly in LoadedAssemblies) host.LoadModule(assembly);
 
             PaletteSetManager.RegisterTab("PartTree", "Cây cấu kiện", () => new PartTreeControl());
             PaletteSetManager.RegisterTab("ProjectBrowser", "DWG Tree", () => new ProjectBrowserControl());

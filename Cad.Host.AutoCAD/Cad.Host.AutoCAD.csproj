@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Cài đặt API Cad.Host cho AutoCAD — project DUY NHẤT (cùng các project chưa chuyển đổi) được tham chiếu DLL Autodesk.
+    Đổi sang phần mềm CAD khác: tạo Cad.Host.<TenCAD> cài đặt cùng các interface trong Cad.Host.Abstractions.
+  -->
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <RootNamespace>Cad.Host.AutoCAD</RootNamespace>
+    <AssemblyName>Cad.Host.AutoCAD</AssemblyName>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Cad.Host.Abstractions\Cad.Host.Abstractions.csproj" />
+  </ItemGroup>
+</Project>

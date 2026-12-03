@@ -150,6 +150,31 @@ namespace AutoCAD.Shared.Utils
                 }));
 
             tab.Panels.Add(BuildPanel(
+                "PANEL_TR_ASSY", T("Lắp ráp", "Assembly"),
+                null,
+                new[]
+                {
+                    SmallBtn(T("Gá lắp", "Mate"), "MATE", RibbonIconHelper.IcoFrame16(), T("Áp mặt vào mặt (3 điểm) hoặc đồng trục (2 tâm), khe hở/dời dọc trục; chi tiết con đi theo; gắn làm con của chi tiết đích", "Face-to-face or coaxial placement")),
+                    SmallBtn(T("Đối xứng cụm", "Mirror Assembly"), "MIRROR_ASSY", RibbonIconHelper.IcoCenter16(), T("Đối xứng cả cụm, cấp mã mới, bu lông vẫn ren phải, chi tiết gia công đánh dấu (ĐX) trong BOM", "Mirror assembly keeping right-hand threads")),
+                    SmallBtn(T("Mảng cụm", "Pattern"), "PART_ARRAY", RibbonIconHelper.IcoBolt16(), T("Mảng tròn trên bích / chữ nhật trên tấm: lỗ được khoan thật vào tấm, bu lông đi kèm, mã mới", "Polar/rectangular pattern with real holes"))
+                },
+                new[]
+                {
+                    SmallBtn(T("Phát hành / khoá", "Release"), "PART_RELEASE", RibbonIconHelper.IcoCheck16(), T("Khoá cụm đã phát hành cho xưởng (chặn dời/xoay/cập nhật) + lưu ảnh chụp BOM; MoKhoa để sửa", "Lock released assembly + BOM snapshot")),
+                    SmallBtn(T("Chụp BOM", "BOM Snapshot"), "BOM_SNAPSHOT", RibbonIconHelper.IcoBom16(), T("Lưu BOM hiện tại vào bản vẽ để so sánh khi sửa đổi", "Store BOM snapshot in drawing")),
+                    SmallBtn(T("So sánh BOM", "BOM Compare"), "BOM_COMPARE", RibbonIconHelper.IcoChart16(), T("So BOM hiện tại với ảnh chụp/phiên bản DWG cũ: thêm, bỏ, đổi SL, đổi quy cách → Excel cho mua hàng", "Compare BOM versions"))
+                }));
+
+            tab.Panels.Add(BuildPanel(
+                "PANEL_TR_SAFETY", T("An toàn máy", "Machine Safety"),
+                null,
+                new[]
+                {
+                    SmallBtn(T("Tấm che ISO 13857", "Guard Distance"), "GUARD_CHECK", RibbonIconHelper.IcoGuard16(), T("Khoảng cách an toàn qua lỗ lưới/khe/tôn đột lỗ theo ISO 13857 bảng 4; đo trên bản vẽ; lỗ lớn nhất cho phép", "ISO 13857 safety distance through openings")),
+                    SmallBtn(T("Vùng quét", "Sweep Envelope"), "SWEEP_ENVELOPE", RibbonIconHelper.IcoCheck16(), T("Dựng vùng quét của xi lanh/cánh tay quay (tịnh tiến hoặc quay) và báo chi tiết nằm trong vùng quét", "Swept volume of moving parts + clash"))
+                }));
+
+            tab.Panels.Add(BuildPanel(
                 "PANEL_TR_PARTS", T("Cấu kiện & Cập nhật", "Parts & Update"),
                 LargeBtn(T("Cây cấu kiện", "Part Tree"), "PART_BROWSER", RibbonIconHelper.IcoMech32(),
                     T("Palette cây Cụm → Chi tiết: chi tiết cần cập nhật (⚠), cảnh báo, chọn & zoom, cô lập cụm, BOM cụm", "Assembly tree palette: dirty parts, warnings, select & zoom, isolate, BOM per assembly")),
@@ -168,7 +193,8 @@ namespace AutoCAD.Shared.Utils
                 new[]
                 {
                     SmallBtn(T("Khối lượng & CG", "Mass & CG"), "MASS_CALC", RibbonIconHelper.IcoChart16(), T("Khối lượng theo vật liệu từng chi tiết, trọng tâm, tải mỗi chân", "Per-material mass, CG, load per support")),
-                    SmallBtn(T("In cây (dòng lệnh)", "Print Tree"), "PART_TREE", RibbonIconHelper.IcoChart16(), T("In cây cấu kiện, chi tiết mồ côi, PartId trùng ra dòng lệnh", "Print part tree to command line"))
+                    SmallBtn(T("In cây (dòng lệnh)", "Print Tree"), "PART_TREE", RibbonIconHelper.IcoChart16(), T("In cây cấu kiện, chi tiết mồ côi, PartId trùng ra dòng lệnh", "Print part tree to command line")),
+                    SmallBtn(T("Thư viện NCC", "Vendor Library"), "PART_LIBRARY", RibbonIconHelper.IcoPneumatic16(), T("Chèn linh kiện mua ngoài theo mã hàng (Airtac SC, Hiwin HG, chân, bánh xe + thư viện công ty vendor-catalog.json) — đủ NCC/khối lượng/giá cho BOM", "Insert vendor parts by part number"))
                 }));
         }
 

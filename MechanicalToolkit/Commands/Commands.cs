@@ -605,31 +605,7 @@ namespace MechanicalToolkit
             DrawingEventHub.NotifyManualChange("ELBOW_GEN");
         }
 
-        [CommandMethod("HOLE_CHART")]
-        public void HoleChartCommand()
-        {
-            var doc = Application.DocumentManager.MdiActiveDocument;
-            if (doc == null) return;
-            var ed = doc.Editor;
-
-            var originPrompt = ed.GetPointWcs("\nChọn điểm mốc tọa độ gốc (0,0) cho Bảng Lỗ (Pick Datum Origin): ");
-            if (originPrompt.Status != PromptStatus.OK) return;
-
-            var circleFilter = new SelectionFilter(new[] { new TypedValue((int)DxfCode.Start, "CIRCLE") });
-            var selPrompt = ed.GetSelection(new PromptSelectionOptions { MessageForAdding = "\nChọn các đường tròn lỗ cần lập bảng thống kê tọa độ: " }, circleFilter);
-            if (selPrompt.Status != PromptStatus.OK || selPrompt.Value == null) return;
-
-            var tablePrompt = ed.GetPointWcs("\nChọn vị trí đặt Bảng Tọa Độ Lỗ (Pick Table location): ");
-            if (tablePrompt.Status != PromptStatus.OK) return;
-
-            using (doc.LockDocument())
-            using (var tr = doc.Database.TransactionManager.StartTransaction())
-            {
-                SymbolDraftingEngine.GenerateHoleChart(doc.Database, tr, selPrompt.Value.GetObjectIds(), originPrompt.Value, tablePrompt.Value);
-                tr.Commit();
-                ed.WriteMessage("\n[HOLE_CHART] Đã tạo Bảng Tọa Độ Lỗ Khoan thành công!");
-            }
-        }
+        // HOLE_CHART đã chuyển sang ManufacturingDrawingCommands (gom lỗ theo đường kính).
 
         // AUTO_BALLOON đã chuyển sang DraftingCommands (số balloon lấy theo dòng BOM).
 

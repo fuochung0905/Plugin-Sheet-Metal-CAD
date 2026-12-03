@@ -31,7 +31,7 @@ namespace MechanicalToolkit
             if (document == null) return;
 
             var current = ProjectSettingsService.Read(document.Database);
-            foreach (var fieldKey in new[] { "name", "customer", "designer", "steel", "alu", "sheet", "sheetT", "grade", "stock", "kerf", "trim", "limit" })
+            foreach (var fieldKey in new[] { "name", "customer", "designer", "steel", "alu", "sheet", "sheetT", "grade", "stock", "kerf", "trim", "limit", "remnantPath" })
                 ComponentParamsDialog.ForgetCachedField(CacheKey, fieldKey);
 
             var materialNames = MechanicalStandardsCatalog.Materials.Select(material => material.Name).ToArray();
@@ -53,7 +53,8 @@ namespace MechanicalToolkit
                 ParamFieldSpec.Str("stock", "Cây phôi mua (mm, vd 6000,5800)", current.StockBarLengths),
                 ParamFieldSpec.Num("kerf", "Mạch cưa", current.SawKerfMillimeters),
                 ParamFieldSpec.Num("trim", "Bỏ đầu thanh", current.TrimStartMillimeters),
-                ParamFieldSpec.Num("limit", "Độ võng cho phép L/…", current.DeflectionLimitRatio, ""));
+                ParamFieldSpec.Num("limit", "Độ võng cho phép L/…", current.DeflectionLimitRatio, ""),
+                ParamFieldSpec.Str("remnantPath", "File kho phôi dư chung (trống = máy này)", current.RemnantInventoryPath));
             if (dialog == null) return;
 
             var updated = new ProjectSettings
@@ -70,6 +71,11 @@ namespace MechanicalToolkit
                 SawKerfMillimeters = Math.Max(0, dialog.GetDouble("kerf", current.SawKerfMillimeters)),
                 TrimStartMillimeters = Math.Max(0, dialog.GetDouble("trim", current.TrimStartMillimeters)),
                 DeflectionLimitRatio = Math.Max(50, dialog.GetDouble("limit", current.DeflectionLimitRatio)),
+                RemnantInventoryPath = dialog.GetString("remnantPath", current.RemnantInventoryPath).Trim().Trim('"'),
+                ProjectCode = current.ProjectCode,
+                PartNumberPattern = current.PartNumberPattern,
+                NumberStandardParts = current.NumberStandardParts,
+                Revisions = current.Revisions,
             };
 
             using (document.LockDocument())

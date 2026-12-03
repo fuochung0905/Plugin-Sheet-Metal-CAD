@@ -57,6 +57,9 @@ namespace MechanicalToolkit
                 {
                     var tree = PartTreeService.ScanDrawing(document.Database, transaction);
                     var dirtyNodes = tree.All.Where(node => node.Meta.NeedsUpdate && !node.Ref.IsErased && (selectedIds == null || selectedIds.Contains(node.Ref))).ToList();
+                    int lockedCount = dirtyNodes.RemoveAll(node => node.Meta.Released);
+                    if (lockedCount > 0)
+                        editor.WriteMessage($"\n[PART_UPDATE] Bỏ qua {lockedCount} chi tiết thuộc cụm đã phát hành (PART_RELEASE để mở khoá).");
                     if (dirtyNodes.Count == 0)
                     {
                         editor.WriteMessage("\n[PART_UPDATE] Không có chi tiết nào cần cập nhật.");

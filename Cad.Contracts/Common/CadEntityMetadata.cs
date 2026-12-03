@@ -79,6 +79,15 @@ namespace Cad.Contracts.Common
         /// <summary>Số lượng mà entity này đại diện (mặc định 1).</summary>
         public int Qty { get; set; } = 1;
 
+        // ---------- Phát hành ----------
+        /// <summary>Cụm đã phát hành cho xưởng: không cho dời/sửa bằng lệnh thường (PART_RELEASE để mở khoá).</summary>
+        public bool Released { get; set; }
+        public string ReleasedRevision { get; set; } = string.Empty;
+
+        // ---------- Mã chi tiết ----------
+        /// <summary>Mã chi tiết theo quy tắc công ty (PART_NUMBER) — dùng chung cho BOM, balloon, khung tên, tên file DXF.</summary>
+        public string PartNumber { get; set; } = string.Empty;
+
         // ---------- Dung sai / mua ngoài ----------
         /// <summary>Kiểu lắp ISO 286 gắn bởi FIT_ASSIGN, vd "Ø30 H7/k6".</summary>
         public string FitCode { get; set; } = string.Empty;

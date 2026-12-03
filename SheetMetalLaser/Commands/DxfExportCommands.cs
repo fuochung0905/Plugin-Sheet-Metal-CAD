@@ -138,7 +138,7 @@ namespace SheetMetalLaser
                     string material = !string.IsNullOrWhiteSpace(outerMeta?.Material) && outerMeta!.Material != "Tiêu chuẩn" ? outerMeta.Material : projectSettings.SheetMaterial;
                     double thickness = outerMeta?.Category == "SheetPart" && outerMeta.DiameterMm > 0 ? outerMeta.DiameterMm : projectSettings.SheetThicknessMillimeters;
                     int quantity = Math.Max(1, outerMeta?.Qty ?? 1);
-                    string partCode = $"{partPrefix}{partNumber:00}";
+                    string partCode = !string.IsNullOrWhiteSpace(outerMeta?.PartNumber) ? SanitizeFileName(outerMeta!.PartNumber) : $"{partPrefix}{partNumber:00}";   // ưu tiên mã chi tiết (PART_NUMBER)
                     string fileName = $"{partCode}_{SanitizeFileName(material)}_t{thickness.ToString("0.##", CultureInfo.InvariantCulture)}_SL{quantity}.dxf";
                     string filePath = Path.Combine(exportFolder, fileName);
 

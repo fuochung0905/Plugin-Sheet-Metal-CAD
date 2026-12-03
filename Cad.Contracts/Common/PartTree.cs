@@ -175,7 +175,7 @@ namespace Cad.Contracts.Common
         /// quan hệ cha–con trong cụm giữ nguyên; cha nằm ngoài cụm bị cắt (bản sao là cụm độc lập).
         /// Trả về bản sao metadata theo đúng thứ tự đầu vào.
         /// </summary>
-        public static List<MechanicalPartMeta> RemapForCopy(IReadOnlyList<MechanicalPartMeta> originals, string copiedRootPartId)
+        public static List<MechanicalPartMeta> RemapForCopy(IReadOnlyList<MechanicalPartMeta> originals, string copiedRootPartId, bool detachFromOutside = true)
         {
             var partIdMap = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var original in originals)
@@ -186,6 +186,7 @@ namespace Cad.Contracts.Common
             string MapAssembly(string assemblyId)
             {
                 if (string.IsNullOrEmpty(assemblyId)) return assemblyId;
+                if (!detachFromOutside) return partIdMap.TryGetValue(assemblyId, out var mappedOwner) ? mappedOwner : assemblyId;   // mảng: giữ cụm cũ
                 if (partIdMap.TryGetValue(assemblyId, out var mappedPartId)) return mappedPartId;   // cụm đặt tên theo PartId của cha
                 if (!assemblyIdMap.TryGetValue(assemblyId, out var mappedAssemblyId))
                 {
@@ -205,14 +206,18 @@ namespace Cad.Contracts.Common
             {
                 var copy = original.Clone();
                 copy.PartId = partIdMap.TryGetValue(original.PartId ?? string.Empty, out var newPartId) ? newPartId : Guid.NewGuid().ToString("N");
-                copy.ParentId = partIdMap.TryGetValue(original.ParentId ?? string.Empty, out var newParentId) ? newParentId : string.Empty;
+                copy.ParentId = partIdMap.TryGetValue(original.ParentId ?? string.Empty, out var newParentId) ? newParentId
+                    : detachFromOutside ? string.Empty : original.ParentId ?? string.Empty;
                 copy.AssemblyId = MapAssembly(original.AssemblyId);
-                copy.RootAssemblyId = !string.IsNullOrEmpty(newRootAssemblyId) ? newRootAssemblyId : copy.AssemblyId;
+                copy.RootAssemblyId = !detachFromOutside ? original.RootAssemblyId
+                    : !string.IsNullOrEmpty(newRootAssemblyId) ? newRootAssemblyId : copy.AssemblyId;
                 copy.IsDirty = false;
                 copy.DirtyReason = string.Empty;
                 copy.ParentFrameAtSync = Array.Empty<double>();
                 copy.ParentSizeAtSync = Array.Empty<double>();
                 copy.OwnFrameAtSync = Array.Empty<double>();
+                copy.Released = false;                 // bản sao là thiết kế mới, chưa phát hành
+                copy.ReleasedRevision = string.Empty;
                 copy.CreatedUtc = DateTime.UtcNow;
                 copy.ModifiedUtc = DateTime.UtcNow;
                 copies.Add(copy);

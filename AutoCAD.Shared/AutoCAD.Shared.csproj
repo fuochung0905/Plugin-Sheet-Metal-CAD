@@ -10,5 +10,6 @@
   <ItemGroup>
     <ProjectReference Include="..\Cad.Contracts\Cad.Contracts.csproj" />
     <ProjectReference Include="..\Cad.Geometry\Cad.Geometry.csproj" />
+    <ProjectReference Include="..\Cad.Host.Abstractions\Cad.Host.Abstractions.csproj" />
   </ItemGroup>
 </Project>

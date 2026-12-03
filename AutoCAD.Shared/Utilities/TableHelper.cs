@@ -17,7 +17,8 @@ namespace AutoCAD.Shared.Utils
             List<string[]> rows,
             double textHeight = 3.5,
             double rowHeight = 8.0,
-            double columnWidth = 40.0)
+            double columnWidth = 40.0,
+            bool inCurrentSpace = false)
         {
             int numRows = rows.Count + 2; // Title + Header + Data
             int numCols = headers.Length;
@@ -59,7 +60,7 @@ namespace AutoCAD.Shared.Utils
             }
 
             table.GenerateLayout();
-            return db.AppendToModelSpace(tr, table);
+            return inCurrentSpace ? db.AppendToCurrentSpace(tr, table) : db.AppendToModelSpace(tr, table);
         }
     }
 }

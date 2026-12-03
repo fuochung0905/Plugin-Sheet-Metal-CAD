@@ -33,6 +33,9 @@ namespace MasterCAD.ExtensionApplications
 
                 try { DesktopShortcutHelper.EnsureTrustedPaths(); } catch (System.Exception swallowedException) { AutoCAD.Shared.Utils.ErrorLog.Write("ExtensionApp", swallowedException); /* Không chặn khởi động nếu Registry bị hạn chế */ }
 
+                // 0. Nền CAD: gán CadHost.Current = AutoCAD. Đổi phần mềm CAD chỉ cần thay dòng này + project Cad.Host.<Nền>.
+                Cad.Host.AutoCAD.AutoCadHost.Initialize();
+
                 // 1. Nạp các assembly plugin để AutoCAD đăng ký [CommandMethod] của chúng.
                 LoadApp.LoadPluginAssemblies(ed, (pct, status, detail) =>
                     splash.UpdateProgress(pct, status, detail));
@@ -51,7 +54,11 @@ namespace MasterCAD.ExtensionApplications
 
                 // 4. Ribbon (tự chờ nếu Ribbon chưa sẵn sàng).
                 splash.UpdateProgress(92, "Đang tạo thanh Ribbon Master CAD...", "Cơ khí • Khung máy • Truyền động & BOM • Hệ thống & 3D");
-                Run(ed, "Ribbon", RibbonBuilder.InitializeRibbon);
+                Run(ed, "Ribbon", () =>
+                {
+                    RibbonBuilder.InitializeRibbon();
+                    Cad.Host.AutoCAD.AutoCadHost.Instance?.BuildModuleRibbons();
+                });
 
                 splash.UpdateProgress(100, "Sẵn sàng làm việc!", "Đã nạp hoàn tất Master CAD Suite 2025");
 
@@ -82,6 +89,7 @@ namespace MasterCAD.ExtensionApplications
 
         public void Terminate()
         {
+            try { Cad.Host.AutoCAD.AutoCadHost.Terminate(); } catch (System.Exception swallowedException) { AutoCAD.Shared.Utils.ErrorLog.Write("ExtensionApp", swallowedException); }
             try { DrawingEventHub.Shutdown(); } catch (System.Exception swallowedException) { AutoCAD.Shared.Utils.ErrorLog.Write("ExtensionApp", swallowedException); /* AutoCAD đang đóng */ }
         }
 

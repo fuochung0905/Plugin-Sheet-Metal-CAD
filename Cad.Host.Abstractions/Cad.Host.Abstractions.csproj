@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    API CAD của MasterCAD — các module (MechanicalToolkit, SheetMetalLaser, PressureVessel…) CHỈ được dùng API này.
+    Thuần .NET, KHÔNG tham chiếu DLL của bất kỳ phần mềm CAD nào.
+    Đổi phần mềm CAD = viết một project cài đặt mới (vd Cad.Host.VinaCad) thay cho Cad.Host.AutoCAD.
+  -->
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Cad.Host</RootNamespace>
+    <AssemblyName>Cad.Host.Abstractions</AssemblyName>
+    <Platforms>x64;AnyCPU</Platforms>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ReferenceAutoCAD>false</ReferenceAutoCAD>
+  </PropertyGroup>
+</Project>

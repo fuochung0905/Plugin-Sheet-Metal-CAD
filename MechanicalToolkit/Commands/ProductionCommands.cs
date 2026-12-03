@@ -127,6 +127,7 @@ namespace MechanicalToolkit
                 ParamFieldSpec.Num("kerf", "Mạch cưa", projectSettings.SawKerfMillimeters),
                 ParamFieldSpec.Num("trim", "Bỏ đầu thanh", projectSettings.TrimStartMillimeters),
                 ParamFieldSpec.Num("keep", "Giữ phôi dư từ", 300.0),
+                ParamFieldSpec.Check("inventory", "Dùng kho phôi dư chung (file CSV)", true),
                 ParamFieldSpec.Check("table", "Chèn phiếu cắt vào bản vẽ", true),
                 ParamFieldSpec.Check("excel", "Xuất Excel", true));
             if (dlg == null) return;
@@ -146,12 +147,17 @@ namespace MechanicalToolkit
                 MinUsefulRemnantMm = Math.Max(0, dlg.GetDouble("keep", 300))
             };
             var stock = ProductionReportService.ParseStock(dlg.GetString("stock", projectSettings.StockBarLengths), dlg.GetString("remnants", ""));
+            bool useInventory = dlg.GetBool("inventory", true);
+            string inventoryPath = ChangeManagementCommands.ResolveRemnantInventoryPath(projectSettings);
+            var inventory = useInventory ? ChangeManagementCommands.LoadRemnantInventory(inventoryPath, ed) : new List<RemnantItem>();
+            IReadOnlyList<StockBar> StockFor(CutListBuilder.SpecGroup group) =>
+                stock.Concat(RemnantInventory.ToStockBars(inventory, group.Spec, group.Material)).ToList();
 
             using (doc.LockDocument())
             using (var tr = doc.Database.TransactionManager.StartTransaction())
             {
                 var parts = ProductionReportService.CollectParts(doc.Database, tr, only, out _);
-                var cuts = ProductionReportService.OptimizeCuts(parts, stock, cutOpt);
+                var cuts = ProductionReportService.OptimizeCuts(parts, StockFor, cutOpt);
                 if (cuts.Count == 0)
                 {
                     ed.WriteMessage("\n[CUT_OPTIMIZE] Không tìm thấy thanh khung/ống có chiều dài cắt trong vùng chọn.");
@@ -183,6 +189,9 @@ namespace MechanicalToolkit
                         ProductionReportService.InsertCutTable(doc.Database, tr, pt.Value, cuts, ProductionReportService.SuggestTextHeight(doc.Database));
                 }
                 tr.Commit();
+
+                if (useInventory)
+                    ChangeManagementCommands.OfferInventoryUpdate(ed, inventoryPath, inventory, cuts);
 
                 if (dlg.GetBool("excel", true))
                     ExportExcel(ed, doc.Database, "PhieuCat", new List<XlsxSheet>

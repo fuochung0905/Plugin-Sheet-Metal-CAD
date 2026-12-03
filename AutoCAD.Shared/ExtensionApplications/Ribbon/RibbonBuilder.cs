@@ -101,6 +101,17 @@ namespace AutoCAD.Shared.Utils
                 }));
 
             tab.Panels.Add(BuildPanel(
+                "PANEL_SM_BRAKE", "Chấn thực tế",
+                null,
+                new[]
+                {
+                    SmallBtn("Trải từ khối 3D", "SHEET_UNFOLD3D", RibbonIconHelper.IcoUnfold16(),
+                        "Chọn chi tiết chấn dựng 3D (đùn theo bề rộng): tự đo chiều dày, lấy mặt cắt, trải phẳng nhiều đường chấn + kiểm tra máy chấn"),
+                    SmallBtn("Kiểm tra chấn", "BEND_CHECK", RibbonIconHelper.IcoCheck16(),
+                        "Khuôn V, lực chấn (tấn) từng đường chấn, cánh tối thiểu, lỗ quá gần đường chấn, chiều dài bàn chấn")
+                }));
+
+            tab.Panels.Add(BuildPanel(
                 "PANEL_SM_EXPORT", "Xuất & Tra lệnh",
                 null,
                 new[]
@@ -166,7 +177,7 @@ namespace AutoCAD.Shared.Utils
                 new[]
                 {
                     SmallBtn(T("Bảng lỗ", "Hole Chart"), "HOLE_CHART", RibbonIconHelper.IcoChart16(),
-                        T("Gắn tag lỗ (H1, H2...) và xuất bảng tọa độ X, Y, Ø", "Tag holes and create X, Y, Dia chart")),
+                        T("Gom lỗ theo đường kính (A1, A2… B1…), bảng toạ độ X, Y, Ø, ghi chú taro", "Hole table grouped by diameter")),
                     SmallBtn("Balloon", "AUTO_BALLOON", RibbonIconHelper.IcoBalloon16(),
                         T("Đánh số chi tiết theo đúng số dòng BOM (chọn liên tục nhiều chi tiết)", "Balloons numbered from BOM rows")),
                     SmallBtn(T("Hình chiếu 3D→2D", "Drawing Views"), "DRAWING_VIEWS", RibbonIconHelper.IcoCenter16(),
@@ -184,6 +195,50 @@ namespace AutoCAD.Shared.Utils
                         T("Tự động ghi kích thước cho biên dạng được chọn", "Auto dimension selected geometry")),
                     SmallBtn(T("Kiểm tra", "Check DWG"), "DRAWING_CHECK", RibbonIconHelper.IcoCheck16(),
                         T("Kiểm tra lỗi bản vẽ (nét trùng, biên dạng hở, đối tượng ở Layer 0)", "Check duplicate/open/Layer 0"))
+                }));
+
+            tab.Panels.Add(BuildPanel(
+                "PANEL_MECH_CALC", T("Tính toán chọn", "Design Calcs"),
+                null,
+                new[]
+                {
+                    SmallBtn(T("Động cơ", "Motor"), "CALC_MOTOR", RibbonIconHelper.IcoMotor16(),
+                        T("Chọn động cơ băng tải / vít me bi / bàn xoay: mô-men, tốc độ, công suất, tỉ số truyền", "Motor sizing: conveyor, ball screw, rotary table")),
+                    SmallBtn(T("Ổ lăn L10h", "Bearing Life"), "CALC_BEARING", RibbonIconHelper.IcoGear16(),
+                        T("Tuổi thọ ổ bi theo ISO 281 (tải hướng tâm + dọc trục), an toàn tĩnh", "ISO 281 bearing life")),
+                    SmallBtn(T("Siết bu lông", "Bolt Torque"), "CALC_BOLT", RibbonIconHelper.IcoBolt16(),
+                        T("Lực xiết & mô-men siết theo VDI 2230, khả năng chịu cắt; ghi mô-men vào BOM", "VDI 2230 preload & tightening torque"))
+                },
+                new[]
+                {
+                    SmallBtn(T("Trục & then", "Shaft & Key"), "CALC_SHAFT", RibbonIconHelper.IcoShaft16(),
+                        T("Ứng suất uốn + xoắn, an toàn tĩnh/mỏi, đường kính tối thiểu; áp suất dập then DIN 6885", "Shaft stress and key check")),
+                    SmallBtn(T("Xi lanh khí", "Cylinder"), "CALC_CYLINDER", RibbonIconHelper.IcoPneumatic16(),
+                        T("Chọn lòng xi lanh chuẩn theo lực & áp suất, lưu lượng khí Nl/phút", "Pneumatic cylinder sizing")),
+                    SmallBtn(T("Mối hàn góc", "Fillet Weld"), "CALC_WELD", RibbonIconHelper.IcoWeld16(),
+                        T("Kiểm tra bền mối hàn góc (EN 1993-1-8), khối lượng que hàn cho báo giá", "Fillet weld check"))
+                }));
+
+            tab.Panels.Add(BuildPanel(
+                "PANEL_MECH_SHOPDWG", T("Bản vẽ chế tạo", "Shop Drawings"),
+                null,
+                new[]
+                {
+                    SmallBtn(T("KT phôi phẳng", "Flat Dims"), "FLAT_DIM", RibbonIconHelper.IcoDim16(),
+                        T("Kích thước toạ độ từ góc chuẩn cho mép, tâm lỗ, đường chấn; gom lỗ theo Ø; bảng lỗ", "Ordinate dimensions for flat patterns")),
+                    SmallBtn(T("Phiếu thanh", "Bar Sheet"), "FRAME_CUT_SHEET", RibbonIconHelper.IcoSteel16(),
+                        T("Hình phác từng loại thanh: chiều dài cắt, góc vát, mã, SL", "Bar sketches with cut length, miters, qty")),
+                    SmallBtn(T("Đánh mã CT", "Part Numbers"), "PART_NUMBER", RibbonIconHelper.IcoBom16(),
+                        T("Cấp mã chi tiết theo quy tắc {DuAn}-{Nhom}-{STT}: cùng quy cách cùng mã, giữ mã đã phát hành", "Company part numbering"))
+                },
+                new[]
+                {
+                    SmallBtn(T("Thêm sửa đổi", "Add Revision"), "REV_ADD", RibbonIconHelper.IcoCheck16(),
+                        T("Ghi lần sửa đổi (ký hiệu, ngày, nội dung, người sửa), đặt tam giác △ và làm mới bảng", "Add revision, markers and table")),
+                    SmallBtn(T("Bảng sửa đổi", "Rev Table"), "REV_TABLE", RibbonIconHelper.IcoChart16(),
+                        T("Dựng lại bảng sửa đổi tại vị trí cũ trong layout hiện hành", "Refresh revision table")),
+                    SmallBtn(T("In bộ PDF", "Plot Set PDF"), "PLOT_SET", RibbonIconHelper.IcoDxf16(),
+                        T("In mọi layout theo thứ tự tab ra MỘT file PDF nhiều trang", "Plot all layouts to one multi-page PDF"))
                 }));
 
             tab.Panels.Add(BuildPanel(
