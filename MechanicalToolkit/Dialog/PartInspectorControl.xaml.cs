@@ -63,7 +63,7 @@ namespace MechanicalToolkit.UI
                         estLen = Math.Max(ext.MaxPoint.X - ext.MinPoint.X,
                             Math.Max(ext.MaxPoint.Y - ext.MinPoint.Y, ext.MaxPoint.Z - ext.MinPoint.Z));
                     }
-                    catch { }
+                    catch (System.Exception swallowedException) { AutoCAD.Shared.Utils.ErrorLog.Write("PartInspectorControl.xaml", swallowedException); }
                 }
 
                 return new MechanicalPartMeta

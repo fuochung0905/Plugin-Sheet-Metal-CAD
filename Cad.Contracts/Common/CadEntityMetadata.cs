@@ -79,6 +79,18 @@ namespace Cad.Contracts.Common
         /// <summary>Số lượng mà entity này đại diện (mặc định 1).</summary>
         public int Qty { get; set; } = 1;
 
+        // ---------- Dung sai / mua ngoài ----------
+        /// <summary>Kiểu lắp ISO 286 gắn bởi FIT_ASSIGN, vd "Ø30 H7/k6".</summary>
+        public string FitCode { get; set; } = string.Empty;
+        /// <summary>Sai lệch & ghi chú lắp ghép để in lên bản vẽ chi tiết.</summary>
+        public string FitNote { get; set; } = string.Empty;
+        /// <summary>Nhà cung cấp (hàng mua ngoài) — PART_TAG_VENDOR.</summary>
+        public string Vendor { get; set; } = string.Empty;
+        /// <summary>Mã hàng của nhà cung cấp.</summary>
+        public string VendorPartNumber { get; set; } = string.Empty;
+        /// <summary>Đơn giá mua (VNĐ) nếu có — MACHINE_QUOTE ưu tiên giá này.</summary>
+        public double UnitPrice { get; set; }
+
         // ---------- Không gian ----------
         public double AxisOriginX { get; set; }
         public double AxisOriginY { get; set; }
@@ -94,8 +106,36 @@ namespace Cad.Contracts.Common
         /// <summary>Lý do đánh dấu dirty (lệnh/cấu kiện cha đã thay đổi).</summary>
         public string DirtyReason { get; set; } = string.Empty;
 
+        /// <summary>Tham số lệnh sinh ra cụm (JSON) để dựng lại khi thay quy cách (PART_REPLACE).</summary>
+        public string RebuildJson { get; set; } = string.Empty;
+        /// <summary>Thứ tự cấu kiện trong phương án dựng — dùng giữ PartId khi dựng lại.</summary>
+        public int RebuildIndex { get; set; } = -1;
+        /// <summary>Ma trận đặt (16 số, hàng trước) từ toạ độ cục bộ khi dựng sang WCS.</summary>
+        public double[] PlacementMatrix { get; set; } = Array.Empty<double>();
+        /// <summary>Dấu vị trí lúc ghi metadata lần cuối (16 số): block/đường tròn = ma trận đầy đủ, solid = dời tâm bao.</summary>
+        public double[] GeometryFrame { get; set; } = Array.Empty<double>();
+        /// <summary>Kích thước bao (X, Y, Z) lúc ghi lần cuối — phân biệt "dời chỗ" với "đổi kích thước".</summary>
+        public double[] GeometrySize { get; set; } = Array.Empty<double>();
+        /// <summary>Dấu vị trí của cấu kiện CHA tại lần đồng bộ cuối (16 số). Khác GeometryFrame hiện tại của cha ⇒ con cần cập nhật.</summary>
+        public double[] ParentFrameAtSync { get; set; } = Array.Empty<double>();
+        /// <summary>Kích thước bao của cha tại lần đồng bộ cuối.</summary>
+        public double[] ParentSizeAtSync { get; set; } = Array.Empty<double>();
+        /// <summary>Dấu vị trí của CHÍNH chi tiết này tại lần đồng bộ cuối (đi cặp với ParentFrameAtSync).</summary>
+        public double[] OwnFrameAtSync { get; set; } = Array.Empty<double>();
+
         public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
         public DateTime ModifiedUtc { get; set; } = DateTime.UtcNow;
+
+        /// <summary>Trạng thái "cần cập nhật" suy ra lúc quét bản vẽ (so dấu vị trí với cha) — chỉ trong bộ nhớ, không lưu.</summary>
+        [JsonIgnore]
+        public bool DerivedDirty { get; set; }
+        [JsonIgnore]
+        public string DerivedDirtyReason { get; set; } = string.Empty;
+        /// <summary>Chi tiết cần cập nhật: cờ cũ lưu trong DWG (dữ liệu trước đây) hoặc suy ra từ dấu vị trí.</summary>
+        [JsonIgnore]
+        public bool NeedsUpdate => IsDirty || DerivedDirty;
+        [JsonIgnore]
+        public string UpdateReason => IsDirty && !string.IsNullOrEmpty(DirtyReason) ? DirtyReason : DerivedDirtyReason;
 
         /// <summary>Chiều dài dùng cho BOM/cắt: CutLengthMm nếu có, ngược lại LengthMm.</summary>
         [JsonIgnore]

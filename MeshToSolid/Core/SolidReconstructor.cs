@@ -77,8 +77,9 @@ namespace MeshToSolid.Core
                         result.BooleanUnions++;
                     }
                 }
-                catch
+                catch (System.Exception swallowedException)
                 {
+                    AutoCAD.Shared.Utils.ErrorLog.Write("SolidReconstructor", swallowedException);
                     // Skip degenerate overlap
                 }
             }
@@ -91,8 +92,9 @@ namespace MeshToSolid.Core
                 result.FinalVolume = baseSolid.MassProperties.Volume;
                 result.Centroid = baseSolid.MassProperties.Centroid;
             }
-            catch
+            catch (System.Exception swallowedException)
             {
+                AutoCAD.Shared.Utils.ErrorLog.Write("SolidReconstructor", swallowedException);
                 result.FinalVolume = w * h * d;
                 result.Centroid = center;
             }

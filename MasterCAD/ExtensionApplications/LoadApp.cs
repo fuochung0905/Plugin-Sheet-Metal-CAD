@@ -63,6 +63,7 @@ namespace MasterCAD.ExtensionApplications
             MeshToSolid.ScanToCadModule.RegisterUi();
             PressureVessel.PressureVesselModule.RegisterUi();
 
+            PaletteSetManager.RegisterTab("PartTree", "Cây cấu kiện", () => new PartTreeControl());
             PaletteSetManager.RegisterTab("ProjectBrowser", "DWG Tree", () => new ProjectBrowserControl());
         }
     }

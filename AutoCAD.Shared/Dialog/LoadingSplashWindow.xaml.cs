@@ -64,8 +64,9 @@ namespace AutoCAD.Shared.UI
                     null);
                 Dispatcher.PushFrame(frame);
             }
-            catch
+            catch (System.Exception swallowedException)
             {
+                AutoCAD.Shared.Utils.ErrorLog.Write("LoadingSplashWindow.xaml", swallowedException);
                 // Bỏ qua nếu Dispatcher đang tắt.
             }
         }
@@ -86,8 +87,9 @@ namespace AutoCAD.Shared.UI
                     Close();
                 }
             }
-            catch
+            catch (System.Exception swallowedException)
             {
+                AutoCAD.Shared.Utils.ErrorLog.Write("LoadingSplashWindow.xaml", swallowedException);
                 // AutoCAD đang đóng hoặc cửa sổ đã dispose.
             }
         }

@@ -42,8 +42,9 @@ namespace AutoCAD.Shared.Events
                 _attachedDb.ObjectModified += OnObjectModified;
                 _attachedDb.ObjectErased += OnObjectErased;
             }
-            catch
+            catch (System.Exception swallowedException)
             {
+                AutoCAD.Shared.Utils.ErrorLog.Write("ObjectChangeQueue", swallowedException);
                 Detach();
             }
         }
@@ -64,8 +65,9 @@ namespace AutoCAD.Shared.Events
                         db.ObjectErased -= OnObjectErased;
                     }
                 }
-                catch
+                catch (System.Exception swallowedException)
                 {
+                    AutoCAD.Shared.Utils.ErrorLog.Write("ObjectChangeQueue", swallowedException);
                     // Database đã bị giải phóng khi đóng bản vẽ / thoát AutoCAD
                 }
             }

@@ -69,7 +69,7 @@ namespace SheetMetalLaser
             });
             if (selPrompt.Status != PromptStatus.OK || selPrompt.Value == null) return;
 
-            var ptPrompt = ed.GetPoint("\nChọn điểm gốc đặt tấm tôn xếp phôi: ");
+            var ptPrompt = ed.GetPointWcs("\nChọn điểm gốc đặt tấm tôn xếp phôi: ");
             if (ptPrompt.Status != PromptStatus.OK) return;
 
             using (doc.LockDocument())
@@ -105,6 +105,7 @@ namespace SheetMetalLaser
             var doc = Application.DocumentManager.MdiActiveDocument;
             if (doc == null) return;
             var ed = doc.Editor;
+            if (!DrawingUnitsGuard.Confirm(doc)) return;
 
             // 1) Biên dạng
             Autodesk.AutoCAD.DatabaseServices.ObjectId profileId = Autodesk.AutoCAD.DatabaseServices.ObjectId.Null;
@@ -178,7 +179,11 @@ namespace SheetMetalLaser
             foreach (var bnd in res.Bends)
                 ed.WriteMessage($"\n   Chấn {bnd.Index}: {bnd.Direction} {Math.Abs(bnd.AngleDeg):0.##}° (góc trong {bnd.IncludedAngleDeg:0.##}°) R{bnd.InnerRadius:0.##} K={bnd.KFactor:0.###} BA={bnd.BendAllowance:0.###} | đường chấn cách đầu {bnd.LinePosition:0.##} mm");
             ed.WriteMessage($"\n   Cánh phẳng: {string.Join(" / ", res.FlatFlanges.Select(f => f.ToString("0.##")))} mm");
-            foreach (var w in res.Warnings) ed.WriteMessage($"\n   ! {w}");
+            foreach (var w in res.Warnings)
+            {
+                ed.WriteMessage($"\n   ! {w}");
+                AutoCAD.Shared.UI.WarningCenter.Add("LASER_UNFOLD", w.ToString() ?? string.Empty);
+            }
             if (res.FlatLength <= 0) return;
 
             var ptPrompt = ed.GetPoint("\nChọn điểm đặt phôi phẳng (góc dưới trái) <Enter = không vẽ>: ");

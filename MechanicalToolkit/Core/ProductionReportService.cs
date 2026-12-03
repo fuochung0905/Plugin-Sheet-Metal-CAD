@@ -54,8 +54,9 @@ namespace MechanicalToolkit.Core
                             massFromSolid++;
                         }
                     }
-                    catch
+                    catch (System.Exception swallowedException)
                     {
+                        AutoCAD.Shared.Utils.ErrorLog.Write("ProductionReportService", swallowedException);
                         // Solid lỗi hình học — bỏ qua khối lượng
                     }
                 }
@@ -116,8 +117,9 @@ namespace MechanicalToolkit.Core
                 dir = saved ? Path.GetDirectoryName(dwg)! : Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
                 name = saved ? Path.GetFileNameWithoutExtension(dwg) : "BanVe";
             }
-            catch
+            catch (System.Exception swallowedException)
             {
+                AutoCAD.Shared.Utils.ErrorLog.Write("ProductionReportService", swallowedException);
                 dir = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
                 name = "BanVe";
             }
@@ -142,7 +144,7 @@ namespace MechanicalToolkit.Core
         public static void TryOpenFile(string path)
         {
             try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); }
-            catch { /* không có Excel — bỏ qua */ }
+            catch (System.Exception swallowedException) { AutoCAD.Shared.Utils.ErrorLog.Write("ProductionReportService", swallowedException); /* không có Excel — bỏ qua */ }
         }
 
         public static XlsxSheet BomSheet(BomResult bom, string title)
@@ -151,8 +153,8 @@ namespace MechanicalToolkit.Core
             {
                 Name = "BOM",
                 Title = title,
-                Headers = new[] { "STT", "Nhóm", "Loại", "Quy cách", "Vật liệu", "Tiêu chuẩn", "Dài cắt (mm)", "Cắt đầu", "SL", "KL/chiếc (kg)", "Tổng KL (kg)", "Tổng dài (m)", "Cụm", "Ghi chú" },
-                ColumnWidths = new double[] { 6, 11, 16, 30, 18, 14, 12, 9, 6, 13, 13, 12, 18, 18 }
+                Headers = new[] { "STT", "Nhóm", "Loại", "Quy cách", "Vật liệu", "Tiêu chuẩn", "Dài cắt (mm)", "Cắt đầu", "SL", "KL/chiếc (kg)", "Tổng KL (kg)", "Tổng dài (m)", "Cụm", "Nhà cung cấp", "Mã hàng", "Lắp ghép", "Ghi chú" },
+                ColumnWidths = new double[] { 6, 11, 16, 30, 18, 14, 12, 9, 6, 13, 13, 12, 18, 16, 16, 14, 18 }
             };
             foreach (var r in bom.Rows)
             {
@@ -161,7 +163,7 @@ namespace MechanicalToolkit.Core
                     r.ItemNo, r.Procurement, r.Category, r.Spec, r.Material, r.Standard,
                     r.CutLengthMm > 0 ? r.CutLengthMm : null, r.EndCuts, r.Qty,
                     r.UnitMassKg > 0 ? r.UnitMassKg : null, r.UnitMassKg > 0 ? r.TotalMassKg : null,
-                    r.CutLengthMm > 0 ? r.TotalLengthM : null, r.Assemblies,
+                    r.CutLengthMm > 0 ? r.TotalLengthM : null, r.Assemblies, r.Vendor, r.VendorPartNumber, r.FitCode,
                     r.UnitMassKg <= 0 ? "Chưa có khối lượng" : r.MassEstimated ? "KL ước tính" : string.Empty
                 });
             }
@@ -265,8 +267,9 @@ namespace MechanicalToolkit.Core
                 if (double.IsNaN(diag) || diag <= 0 || diag > 1e8) return 3.5;
                 return Math.Max(2.5, Math.Round(diag / 150.0, 1));
             }
-            catch
+            catch (System.Exception swallowedException)
             {
+                AutoCAD.Shared.Utils.ErrorLog.Write("ProductionReportService", swallowedException);
                 return 3.5;
             }
         }

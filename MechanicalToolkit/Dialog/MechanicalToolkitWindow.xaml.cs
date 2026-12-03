@@ -9,6 +9,7 @@ using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Geometry;
 using Cad.Contracts.Mechanical;
 using MechanicalToolkit.Core;
+using AutoCAD.Shared.UI;
 
 namespace MechanicalToolkit.UI
 {
@@ -44,7 +45,7 @@ namespace MechanicalToolkit.UI
             this.Hide();
             try
             {
-                var ptPrompt = ed.GetPoint("\nChọn tâm đặt lỗ (Pick hole center point): ");
+                var ptPrompt = ed.GetPointWcs("\nChọn tâm đặt lỗ (Pick hole center point): ");
                 if (ptPrompt.Status != PromptStatus.OK)
                 {
                     this.Show();
@@ -87,7 +88,7 @@ namespace MechanicalToolkit.UI
             this.Hide();
             try
             {
-                var ptPrompt = ed.GetPoint("\nChọn điểm chèn cụm bu lông (Pick bolt insertion point): ");
+                var ptPrompt = ed.GetPointWcs("\nChọn điểm chèn cụm bu lông (Pick bolt insertion point): ");
                 if (ptPrompt.Status != PromptStatus.OK)
                 {
                     this.Show();
@@ -129,7 +130,7 @@ namespace MechanicalToolkit.UI
             this.Hide();
             try
             {
-                var ptPrompt = ed.GetPoint("\nChọn tâm đặt mặt bích (Pick flange center point): ");
+                var ptPrompt = ed.GetPointWcs("\nChọn tâm đặt mặt bích (Pick flange center point): ");
                 if (ptPrompt.Status != PromptStatus.OK)
                 {
                     this.Show();
@@ -173,7 +174,7 @@ namespace MechanicalToolkit.UI
             this.Hide();
             try
             {
-                var ptPrompt = ed.GetPoint("\nChọn điểm đầu trục bậc (Pick shaft starting point): ");
+                var ptPrompt = ed.GetPointWcs("\nChọn điểm đầu trục bậc (Pick shaft starting point): ");
                 if (ptPrompt.Status != PromptStatus.OK)
                 {
                     this.Show();

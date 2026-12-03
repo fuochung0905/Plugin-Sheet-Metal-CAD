@@ -41,8 +41,9 @@ namespace AutoCAD.Shared.Localization
             {
                 CultureInfo.CurrentUICulture = new CultureInfo(normalized == "en" ? "en-US" : "vi-VN");
             }
-            catch
+            catch (System.Exception swallowedException)
             {
+                AutoCAD.Shared.Utils.ErrorLog.Write("LocalizationService", swallowedException);
                 // Ignore culture fallback errors
             }
 
@@ -99,8 +100,9 @@ namespace AutoCAD.Shared.Localization
                 var uri = new Uri($"pack://application:,,,/AutoCAD.Shared;component/Localization/Strings.{lang}.xaml", UriKind.Absolute);
                 return new ResourceDictionary { Source = uri };
             }
-            catch
+            catch (System.Exception swallowedException)
             {
+                AutoCAD.Shared.Utils.ErrorLog.Write("LocalizationService", swallowedException);
                 return null;
             }
         }
@@ -113,8 +115,9 @@ namespace AutoCAD.Shared.Localization
                 string? val = key?.GetValue(RegValueName) as string;
                 return string.Equals(val, "en", StringComparison.OrdinalIgnoreCase) ? "en" : "vi";
             }
-            catch
+            catch (System.Exception swallowedException)
             {
+                AutoCAD.Shared.Utils.ErrorLog.Write("LocalizationService", swallowedException);
                 return "vi";
             }
         }
@@ -126,8 +129,9 @@ namespace AutoCAD.Shared.Localization
                 using var key = Registry.CurrentUser.CreateSubKey(RegKeyPath, writable: true);
                 key?.SetValue(RegValueName, lang, RegistryValueKind.String);
             }
-            catch
+            catch (System.Exception swallowedException)
             {
+                AutoCAD.Shared.Utils.ErrorLog.Write("LocalizationService", swallowedException);
                 // Ignore Registry write failure
             }
         }

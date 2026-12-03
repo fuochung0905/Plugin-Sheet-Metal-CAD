@@ -32,10 +32,10 @@ namespace AutoCAD.Shared
                     AppendNode(sb, tree, root, 1);
             }
 
-            var dirty = tree.All.Where(n => n.Meta.IsDirty).ToList();
+            var dirty = tree.All.Where(n => n.Meta.NeedsUpdate).ToList();
             sb.Append($"\n----- IsDirty: {dirty.Count} -----");
             foreach (var n in dirty.Take(50))
-                sb.Append($"\n  ! {Label(n.Meta)} [{n.Ref.Handle}] — {n.Meta.DirtyReason}");
+                sb.Append($"\n  ! {Label(n.Meta)} [{n.Ref.Handle}] — {n.Meta.UpdateReason}");
 
             if (tree.Orphans.Count > 0)
             {
@@ -91,11 +91,33 @@ namespace AutoCAD.Shared
                 int n = PartTreeService.ClearDirty(doc.Database, tr, ids);
                 ed.WriteMessage($"\n[PART_CLEARDIRTY] Đã xóa cờ dirty cho {n} cấu kiện.");
                 tr.Commit();
+                AutoCAD.Shared.UI.DirtyHighlighter.Refresh(doc);
             }
             finally
             {
                 PartDirtyTracker.Suspended = false;
             }
+        }
+
+        /// <summary>Mở palette "Cây cấu kiện": cây cụm → chi tiết, trạng thái cần cập nhật, cảnh báo, nút hành động.</summary>
+        [CommandMethod("PART_BROWSER")]
+        public void ShowPartBrowser()
+        {
+            AutoCAD.Shared.UI.PaletteSetManager.RegisterTab("PartTree", "Cây cấu kiện", () => new AutoCAD.Shared.UI.PartTreeControl());
+            AutoCAD.Shared.UI.PaletteSetManager.ShowTab("PartTree");
+        }
+
+        /// <summary>Bật/tắt viền đỏ quanh chi tiết cần cập nhật.</summary>
+        [CommandMethod("PART_DIRTY_SHOW")]
+        public void ToggleDirtyHighlight()
+        {
+            var document = Application.DocumentManager.MdiActiveDocument;
+            if (document == null) return;
+            AutoCAD.Shared.UI.DirtyHighlighter.Enabled = !AutoCAD.Shared.UI.DirtyHighlighter.Enabled;
+            int count = AutoCAD.Shared.UI.DirtyHighlighter.Refresh(document);
+            document.Editor.WriteMessage(AutoCAD.Shared.UI.DirtyHighlighter.Enabled
+                ? $"\n[PART_DIRTY_SHOW] Bật viền đỏ: {count} chi tiết cần cập nhật."
+                : "\n[PART_DIRTY_SHOW] Tắt viền đỏ.");
         }
 
         /// <summary>Cấp PartId mới cho các bản sao trùng mã (sau COPY/ARRAY), giữ nguyên bản gốc.</summary>
@@ -122,7 +144,7 @@ namespace AutoCAD.Shared
         {
             if (depth > 12) return;
             sb.Append('\n').Append(new string(' ', depth * 2))
-              .Append(node.Meta.IsDirty ? "! " : "- ")
+              .Append(node.Meta.NeedsUpdate ? "! " : "- ")
               .Append(Label(node.Meta))
               .Append($" [{node.Ref.Handle}]");
             if (!string.IsNullOrEmpty(node.Meta.AssemblyId)) sb.Append($" asm={Short(node.Meta.AssemblyId)}");

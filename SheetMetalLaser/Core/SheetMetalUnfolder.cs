@@ -176,12 +176,13 @@ namespace SheetMetalLaser.Core
                 if (!lt.Has(name))
                 {
                     try { db.LoadLineTypeFile(name, "acadiso.lin"); }
-                    catch { db.LoadLineTypeFile(name, "acad.lin"); }
+                    catch (System.Exception swallowedException) { AutoCAD.Shared.Utils.ErrorLog.Write("SheetMetalUnfolder", swallowedException); db.LoadLineTypeFile(name, "acad.lin"); }
                 }
                 return lt.Has(name) ? name : string.Empty;
             }
-            catch
+            catch (System.Exception swallowedException)
             {
+                AutoCAD.Shared.Utils.ErrorLog.Write("SheetMetalUnfolder", swallowedException);
                 return string.Empty;
             }
         }

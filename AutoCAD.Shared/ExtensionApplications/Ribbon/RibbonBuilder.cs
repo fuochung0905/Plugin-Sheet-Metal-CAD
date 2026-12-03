@@ -51,10 +51,11 @@ namespace AutoCAD.Shared.Utils
             RemoveExistingTab(ribbon, TabTransmissionId);
             RemoveExistingTab(ribbon, TabSystem3dId);
 
-            // 4 Tabs: ưu tiên phần móng & khung máy lên trước theo trình tự dựng máy
+            // Theo trình tự làm máy: Khung → Chi tiết máy → Truyền động & BOM → Tôn & Laser → Hệ thống & 3D
             var activeTab = AddMachineFrameTab(ribbon);
             AddMechanicalTab(ribbon);
             AddTransmissionTab(ribbon);
+            AddSheetMetalTab(ribbon);
             AddSystem3dTab(ribbon);
 
             // Chỉ kích hoạt duy nhất tab Khung máy (tránh lỗi 2 tab cùng IsActive = true)
@@ -78,7 +79,7 @@ namespace AutoCAD.Shared.Utils
         {
             var tab = new RibbonTab
             {
-                Title = "AI Sheet Metal",
+                Title = LocalizationService.Get("TabSheetMetal", "Tôn & Laser"),
                 Id = TabSheetMetalId
             };
             ribbon.Tabs.Add(tab);
@@ -94,7 +95,9 @@ namespace AutoCAD.Shared.Utils
                     SmallBtn("Trải phẳng", "LASER_UNFOLD", RibbonIconHelper.IcoUnfold16(),
                         "Trải phẳng chi tiết chấn NHIỀU đường chấn từ polyline biên dạng (kích thước ngoài/trong/tâm, góc nhọn hoặc bo cung). K theo DIN 6935 (R/T) hoặc nhập tay; vẽ phôi + đường chấn + chiều/góc"),
                     SmallBtn("Xếp phôi 2D", "LASER_NEST", RibbonIconHelper.IcoNest16(),
-                        "Xếp phôi 2D theo hình bao chữ nhật — dùng để ƯỚC số tấm & báo giá, không thay phần mềm nesting của máy cắt")
+                        "Xếp phôi 2D theo hình bao chữ nhật — dùng để ƯỚC số tấm & báo giá, không thay phần mềm nesting của máy cắt"),
+                    SmallBtn("Xuất DXF laser", "LASER_DXF_EXPORT", RibbonIconHelper.IcoDxf16(),
+                        "Mỗi phôi một file DXF R2000: layer CUT_OUTER / CUT_INNER / BEND / ENGRAVE, gốc về góc phôi, tên file Mã_VậtLiệu_tDày_SL + danh sách CSV")
                 }));
 
             tab.Panels.Add(BuildPanel(
@@ -152,7 +155,9 @@ namespace AutoCAD.Shared.Utils
                     SmallBtn(T("Ống SCH40", "Pipe SCH40"), "PIPE_GEN", RibbonIconHelper.IcoPipe16(),
                         T("Tạo đoạn ống công nghiệp DN25–DN200 SCH40", "Create SCH40 pipe DN25-DN200")),
                     SmallBtn(T("Co 90°", "Elbow 90°"), "ELBOW_GEN", RibbonIconHelper.IcoElbow16(),
-                        T("Tạo co hàn 90° R=1.5D", "Create 90° weld elbow R=1.5D"))
+                        T("Tạo co hàn 90° R=1.5D", "Create 90° weld elbow R=1.5D")),
+                    SmallBtn(T("Tuyến ống 3D", "Pipe Route"), "PIPE_ROUTE", RibbonIconHelper.IcoPipe16(),
+                        T("Pick các góc tuyến → ống thẳng cắt đúng chiều dài (trừ tâm-đầu co LR ASME B16.9, khe hàn) + co tự động + BOM", "Route pipe: straight cuts minus LR elbow center-to-end, auto elbows, BOM"))
                 }));
 
             tab.Panels.Add(BuildPanel(
@@ -163,7 +168,11 @@ namespace AutoCAD.Shared.Utils
                     SmallBtn(T("Bảng lỗ", "Hole Chart"), "HOLE_CHART", RibbonIconHelper.IcoChart16(),
                         T("Gắn tag lỗ (H1, H2...) và xuất bảng tọa độ X, Y, Ø", "Tag holes and create X, Y, Dia chart")),
                     SmallBtn("Balloon", "AUTO_BALLOON", RibbonIconHelper.IcoBalloon16(),
-                        T("Chèn bóng số Balloon đánh số chi tiết lắp ráp", "Insert assembly item balloon")),
+                        T("Đánh số chi tiết theo đúng số dòng BOM (chọn liên tục nhiều chi tiết)", "Balloons numbered from BOM rows")),
+                    SmallBtn(T("Hình chiếu 3D→2D", "Drawing Views"), "DRAWING_VIEWS", RibbonIconHelper.IcoCenter16(),
+                        T("Hình chiếu liên kết từ mô hình 3D (VIEWBASE) cho chi tiết/cụm, gợi ý tỷ lệ chuẩn", "Associative views from 3D via VIEWBASE")),
+                    SmallBtn(T("Bản vẽ chi tiết", "Detail Sheet"), "DETAIL_SHEET", RibbonIconHelper.IcoPlate16(),
+                        T("Tạo layout + khung tên A3 (tên, vật liệu, tỷ lệ) rồi đặt hình chiếu bằng VIEWBASE", "New layout + A3 title block + VIEWBASE")),
                     SmallBtn(T("Ký hiệu hàn", "Weld Symbol"), "WELD_SYMBOL", RibbonIconHelper.IcoWeld16(),
                         T("Chèn ký hiệu mối hàn theo đường chuẩn", "Insert weld symbol"))
                 },
@@ -205,7 +214,13 @@ namespace AutoCAD.Shared.Utils
                 new[]
                 {
                     SmallBtn(T("Dung sai ISO 286", "ISO 286 Fit"), "TOL_FIT_CHECK", RibbonIconHelper.IcoDim16(),
-                        T("Tra lắp ghép ISO 286 (H7/g6, H7/p6...) & chèn ký hiệu độ nhám Ra / GD&T", "ISO 286 fit lookup & Ra/GD&T symbol"))
+                        T("Tra lắp ghép ISO 286 (H7/g6, H7/p6...) & chèn ký hiệu độ nhám Ra / GD&T", "ISO 286 fit lookup & Ra/GD&T symbol")),
+                    SmallBtn(T("Gắn lắp ghép", "Assign Fit"), "FIT_ASSIGN", RibbonIconHelper.IcoDim16(),
+                        T("Chọn chi tiết → gợi ý kiểu lắp theo ứng dụng (ổ lăn, chốt, bạc ép…) → lưu vào metadata + ghi chú sai lệch", "Assign ISO 286 fit by application, store in part metadata")),
+                    SmallBtn(T("Kiểm tra dầm", "Beam Check"), "BEAM_CHECK", RibbonIconHelper.IcoSteel16(),
+                        T("Độ võng ≤ L/500 & ứng suất uốn của thanh khung chịu tải (SHS/RHS/nhôm định hình), tải tối đa còn đạt", "Deflection & bending stress check of frame members")),
+                    SmallBtn(T("Va chạm 3D", "Clash Check"), "CLASH_CHECK", RibbonIconHelper.IcoCheck16(),
+                        T("Tìm các khối 3D chồng lấn (kể cả trong block bu lông), vẽ khối giao lên layer MECH_CLASH", "Find interfering solids, mark intersections"))
                 }));
         }
 
@@ -217,12 +232,14 @@ namespace AutoCAD.Shared.Utils
             string title,
             RibbonButton? largeButton,
             RibbonButton[] stack1,
-            RibbonButton[]? stack2 = null)
+            RibbonButton[]? stack2 = null,
+            RibbonButton[]? stack3 = null)
         {
             var source = new RibbonPanelSource { Title = title, Id = id };
             if (largeButton != null) source.Items.Add(largeButton);
             AddRowStack(source, stack1);
             if (stack2 != null && stack2.Length > 0) AddRowStack(source, stack2);
+            if (stack3 != null && stack3.Length > 0) AddRowStack(source, stack3);
             return new RibbonPanel
             {
                 Source = source,

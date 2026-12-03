@@ -51,7 +51,7 @@ namespace MechanicalToolkit.Core
                 if (tr.GetObject(id, OpenMode.ForRead) is Entity e)
                 {
                     try { through = Math.Max(through, (e.GeometricExtents.MaxPoint - e.GeometricExtents.MinPoint).Length * 2.0 + 10.0); }
-                    catch { }
+                    catch (System.Exception swallowedException) { AutoCAD.Shared.Utils.ErrorLog.Write("HoleBoltEngine", swallowedException); }
                 }
             }
             double toolLen = depthMm > 0 ? depthMm : through;
@@ -137,43 +137,93 @@ namespace MechanicalToolkit.Core
         }
 
         // ------------------------------------------------------------------ BU LÔNG
-        /// <summary>Dựng cụm bu lông. Trả về ObjectId từng chi tiết (bu lông, vòng đệm, đai ốc).</summary>
+        /// <summary>
+        /// Dựng cụm bu lông dạng BLOCK: mỗi quy cách (bu lông/vòng đệm/đai ốc) một định nghĩa block dùng chung,
+        /// mỗi chi tiết một BlockReference mang metadata riêng (BOM đếm theo tham chiếu, file nhẹ, thay hàng loạt được).
+        /// </summary>
         public static List<ObjectId> InsertStack(
             Database db, Transaction tr, FastenerStack stack, Point3d entry, Vector3d axisOut, MechanicalPartMeta? holeMeta)
         {
             LayerHelper.EnsureLayer(db, tr, FastenerLayer, 7);
             var axis = axisOut.Length > 1e-9 ? axisOut.GetNormal() : Vector3d.ZAxis;
             var frame = AxisFrame(entry, axis);
-            var ids = new List<ObjectId>();
+            var insertedIds = new List<ObjectId>();
             MechanicalPartMeta? boltMeta = null;
+            var modelSpace = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForWrite);
 
-            // Bu lông trước để làm cha cho vòng đệm/đai ốc
-            foreach (var c in stack.Components.OrderBy(c => c.Kind == FastenerKind.Bolt ? 0 : 1))
+            foreach (var component in stack.Components.OrderBy(component => component.Kind == FastenerKind.Bolt ? 0 : 1))
             {
-                Solid3d? solid = c.Kind switch
-                {
-                    FastenerKind.Bolt => BuildBolt(c),
-                    FastenerKind.Nut => BuildNut(c),
-                    _ => BuildWasher(c)
-                };
-                if (solid == null) continue;
-                solid.TransformBy(frame);
-                solid.Layer = FastenerLayer;
-                var id = db.AppendToModelSpace(tr, solid);
+                var definitionId = EnsureFastenerBlock(db, tr, component);
+                if (definitionId.IsNull) continue;
 
-                var parent = c.Kind == FastenerKind.Bolt ? holeMeta : boltMeta;
-                var meta = MechanicalMetadataService.CreateMeta("Fastener", c.Spec, c.Material, parent,
-                    module: MechModule.MechPart, role: PartRole.Fastener, standard: c.Standard);
+                var reference = new BlockReference(Point3d.Origin, definitionId)
+                {
+                    Layer = FastenerLayer,
+                    BlockTransform = frame * Matrix3d.Displacement(new Vector3d(0, 0, component.TStart))
+                };
+                var referenceId = modelSpace.AppendEntity(reference);
+                tr.AddNewlyCreatedDBObject(reference, true);
+
+                var parent = component.Kind == FastenerKind.Bolt ? holeMeta : boltMeta;
+                var meta = MechanicalMetadataService.CreateMeta("Fastener", component.Spec, component.Material, parent,
+                    module: MechModule.MechPart, role: PartRole.Fastener, standard: component.Standard);
                 meta.DiameterMm = stack.Thread.Size;
-                meta.LengthMm = c.Kind == FastenerKind.Bolt ? c.ShankLength : c.TEnd - c.TStart;
-                meta.UnitMassKg = c.MassKg;
-                meta.StationMm = c.TStart;
+                meta.LengthMm = component.Kind == FastenerKind.Bolt ? component.ShankLength : component.TEnd - component.TStart;
+                meta.UnitMassKg = component.MassKg;
+                meta.StationMm = component.TStart;
                 SetAxis(meta, entry, axis);
-                MechanicalMetadataService.WritePartMeta(db, tr, id, meta);
-                if (c.Kind == FastenerKind.Bolt) boltMeta = meta;
-                ids.Add(id);
+                MechanicalMetadataService.WritePartMeta(db, tr, referenceId, meta);
+                if (component.Kind == FastenerKind.Bolt) boltMeta = meta;
+                insertedIds.Add(referenceId);
             }
-            return ids;
+            return insertedIds;
+        }
+
+        /// <summary>Định nghĩa block cho một chi tiết bu lông theo quy cách (tạo một lần, dùng lại).</summary>
+        private static ObjectId EnsureFastenerBlock(Database db, Transaction tr, FastenerComponent component)
+        {
+            string blockName = FastenerBlockName(component);
+            var blockTable = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+            if (blockTable.Has(blockName)) return blockTable[blockName];
+
+            // Dựng chi tiết với gốc tại mặt đáy (t = TStart) để mọi vị trí dùng chung một định nghĩa
+            var localComponent = new FastenerComponent
+            {
+                Kind = component.Kind, Spec = component.Spec, Standard = component.Standard, Material = component.Material,
+                TStart = 0, TEnd = component.TEnd - component.TStart,
+                HexAcrossFlats = component.HexAcrossFlats, OuterDiameter = component.OuterDiameter,
+                InnerDiameter = component.InnerDiameter, HeadHeight = component.HeadHeight,
+                ShankDiameter = component.ShankDiameter, ShankLength = component.ShankLength, MassKg = component.MassKg
+            };
+            Solid3d? solid = localComponent.Kind switch
+            {
+                FastenerKind.Bolt => BuildBolt(localComponent),
+                FastenerKind.Nut => BuildNut(localComponent),
+                _ => BuildWasher(localComponent)
+            };
+            if (solid == null) return ObjectId.Null;
+
+            var definition = new BlockTableRecord { Name = blockName, Origin = Point3d.Origin, Comments = component.Spec };
+            blockTable.UpgradeOpen();
+            var definitionId = blockTable.Add(definition);
+            tr.AddNewlyCreatedDBObject(definition, true);
+            solid.Layer = "0"; // chi tiết trong block lấy layer của tham chiếu
+            definition.AppendEntity(solid);
+            tr.AddNewlyCreatedDBObject(solid, true);
+            return definitionId;
+        }
+
+        public static string FastenerBlockName(FastenerComponent component)
+        {
+            string kind = component.Kind switch { FastenerKind.Bolt => "BOLT", FastenerKind.Nut => "NUT", _ => "WASHER" };
+            string standard = new string(component.Standard.TakeWhile(character => character != '/').Where(char.IsLetterOrDigit).ToArray());
+            string size = component.Kind == FastenerKind.Bolt
+                ? $"D{component.ShankDiameter:0.#}x{component.ShankLength:0}"
+                : $"D{(component.InnerDiameter > 0 ? component.InnerDiameter : component.ShankDiameter):0.#}";
+            string head = component.Kind == FastenerKind.Bolt ? (component.HexAcrossFlats > 0 ? "_HEX" : "_SOC") : string.Empty;
+            string raw = $"MC_{kind}_{standard}_{size}{head}";
+            var cleaned = new string(raw.Select(character => char.IsLetterOrDigit(character) || character == '_' ? character : '_').ToArray());
+            return cleaned.Length > 200 ? cleaned.Substring(0, 200) : cleaned;
         }
 
         private static Solid3d? BuildBolt(FastenerComponent c)
@@ -261,13 +311,13 @@ namespace MechanicalToolkit.Core
         private static void TryBool(Solid3d target, Solid3d tool, BooleanOperationType op)
         {
             try { target.BooleanOperation(op, tool); }
-            catch { /* giữ hình đơn giản nếu boolean lỗi */ }
+            catch (System.Exception swallowedException) { AutoCAD.Shared.Utils.ErrorLog.Write("HoleBoltEngine", swallowedException); /* giữ hình đơn giản nếu boolean lỗi */ }
         }
 
         private static double SafeVolume(Solid3d s)
         {
             try { return s.MassProperties.Volume; }
-            catch { return 0; }
+            catch (System.Exception swallowedException) { AutoCAD.Shared.Utils.ErrorLog.Write("HoleBoltEngine", swallowedException); return 0; }
         }
 
         private static void SetAxis(MechanicalPartMeta m, Point3d o, Vector3d d)

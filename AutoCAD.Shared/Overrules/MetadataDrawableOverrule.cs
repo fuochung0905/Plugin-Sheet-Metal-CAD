@@ -64,8 +64,9 @@ namespace AutoCAD.Shared.Overrules
                     wd.SubEntityTraits.Color = 4; // Cyan badge
                     wd.Geometry.Circle(center, markerSize, Vector3d.ZAxis);
                 }
-                catch
+                catch (System.Exception swallowedException)
                 {
+                    AutoCAD.Shared.Utils.ErrorLog.Write("MetadataDrawableOverrule", swallowedException);
                     // Ignore entities without valid GeometricExtents
                 }
             }

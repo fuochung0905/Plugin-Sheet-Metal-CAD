@@ -21,8 +21,9 @@ namespace AutoCAD.Shared.UI
                     var doc = Application.DocumentManager?.MdiActiveDocument;
                     return doc != null && !doc.IsDisposed ? doc : null;
                 }
-                catch
+                catch (System.Exception swallowedException)
                 {
+                    AutoCAD.Shared.Utils.ErrorLog.Write("CadInteractionHelper", swallowedException);
                     return null;
                 }
             }
@@ -35,8 +36,9 @@ namespace AutoCAD.Shared.UI
                 Application.MainWindow?.Focus();
                 ActiveDocument?.Window?.Focus();
             }
-            catch
+            catch (System.Exception swallowedException)
             {
+                AutoCAD.Shared.Utils.ErrorLog.Write("CadInteractionHelper", swallowedException);
                 // Best-effort focus handoff
             }
         }
@@ -51,7 +53,7 @@ namespace AutoCAD.Shared.UI
             var res = doc.Editor.GetPoint(message);
             if (res.Status != PromptStatus.OK) return false;
 
-            point = res.Value;
+            point = res.Value.TransformBy(doc.Editor.CurrentUserCoordinateSystem); // UCS → WCS
             return true;
         }
 

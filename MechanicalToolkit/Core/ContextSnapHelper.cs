@@ -160,8 +160,9 @@ namespace MechanicalToolkit.Core
                             (ext.MinPoint.Y + ext.MaxPoint.Y) * 0.5,
                             z);
                     }
-                    catch
+                    catch (System.Exception swallowedException)
                     {
+                        AutoCAD.Shared.Utils.ErrorLog.Write("ContextSnapHelper", swallowedException);
                         continue;
                     }
                 }

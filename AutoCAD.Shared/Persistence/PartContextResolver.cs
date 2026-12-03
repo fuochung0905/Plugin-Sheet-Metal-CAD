@@ -93,8 +93,9 @@ namespace AutoCAD.Shared.Persistence
                     if (ctx.Kind != PartContextKind.None) list.Add(ctx);
                 }
             }
-            catch
+            catch (System.Exception swallowedException)
             {
+                AutoCAD.Shared.Utils.ErrorLog.Write("PartContextResolver", swallowedException);
                 // Editor bận — coi như không có lựa chọn sẵn
             }
             return list;
@@ -220,7 +221,7 @@ namespace AutoCAD.Shared.Persistence
                 case Curve cv:
                 {
                     double len = 0;
-                    try { len = cv.GetDistanceAtParameter(cv.EndParam) - cv.GetDistanceAtParameter(cv.StartParam); } catch { }
+                    try { len = cv.GetDistanceAtParameter(cv.EndParam) - cv.GetDistanceAtParameter(cv.StartParam); } catch (System.Exception swallowedException) { AutoCAD.Shared.Utils.ErrorLog.Write("PartContextResolver", swallowedException); }
                     return new PartContext { Kind = PartContextKind.Curve, ObjectId = id, Anchor = cv.StartPoint, LengthMm = len };
                 }
                 default:
@@ -235,8 +236,9 @@ namespace AutoCAD.Shared.Persistence
                 var e = ent.GeometricExtents;
                 return new Point3d((e.MinPoint.X + e.MaxPoint.X) / 2, (e.MinPoint.Y + e.MaxPoint.Y) / 2, (e.MinPoint.Z + e.MaxPoint.Z) / 2);
             }
-            catch
+            catch (System.Exception swallowedException)
             {
+                AutoCAD.Shared.Utils.ErrorLog.Write("PartContextResolver", swallowedException);
                 return Point3d.Origin;
             }
         }

@@ -44,53 +44,16 @@ namespace MechanicalToolkit.Core
 
         public static IsoFitResult LookupIso286Fit(double nominalDia, string fitCode)
         {
-            // Standard IT7 & IT6 fundamental deviations (micrometers) by ISO 286 diameter step
-            double it7 = nominalDia switch
-            {
-                <= 6 => 12,
-                <= 10 => 15,
-                <= 18 => 18,
-                <= 30 => 21,
-                <= 50 => 25,
-                <= 80 => 30,
-                <= 120 => 35,
-                <= 180 => 40,
-                _ => 46
-            };
-            double it6 = nominalDia switch
-            {
-                <= 6 => 8,
-                <= 10 => 9,
-                <= 18 => 11,
-                <= 30 => 13,
-                <= 50 => 16,
-                <= 80 => 19,
-                <= 120 => 22,
-                <= 180 => 25,
-                _ => 29
-            };
-
-            // Shaft upper/lower deviations (um)
-            (double es, double ei) = fitCode.ToUpperInvariant() switch
-            {
-                "H7/G6" => (-7, -7 - it6),
-                "H7/H6" => (0, -it6),
-                "H7/JS6" => (it6 * 0.5, -it6 * 0.5),
-                "H7/K6" => (2 + it6, 2),
-                "H7/P6" => (22 + it6, 22),
-                "H8/F7" => (-20, -20 - it7),
-                _ => (-7, -7 - it6)
-            };
-
-            double holeUpper = fitCode.StartsWith("H8", StringComparison.OrdinalIgnoreCase) ? it7 * 1.5 : it7;
+            // Dùng bảng ISO 286 đầy đủ (theo mốc kích thước) trong Cad.Geometry
+            var fit = Cad.Geometry.Mechanical.Iso286FitCalculator.Calculate(nominalDia, fitCode);
             return new IsoFitResult
             {
-                FitCode = fitCode,
+                FitCode = fit.FitCode,
                 NominalDia = nominalDia,
-                HoleUpperUm = Math.Round(holeUpper, 1),
-                HoleLowerUm = 0.0,
-                ShaftUpperUm = Math.Round(es, 1),
-                ShaftLowerUm = Math.Round(ei, 1)
+                HoleUpperUm = fit.Hole.UpperDeviationMicrometers,
+                HoleLowerUm = fit.Hole.LowerDeviationMicrometers,
+                ShaftUpperUm = fit.Shaft.UpperDeviationMicrometers,
+                ShaftLowerUm = fit.Shaft.LowerDeviationMicrometers
             };
         }
 
@@ -273,7 +236,7 @@ namespace MechanicalToolkit.Core
                             sumWz += v * mp.Centroid.Z;
                         }
                     }
-                    catch { }
+                    catch (System.Exception swallowedException) { AutoCAD.Shared.Utils.ErrorLog.Write("EngineeringStandardsEngine", swallowedException); }
                 }
             }
 

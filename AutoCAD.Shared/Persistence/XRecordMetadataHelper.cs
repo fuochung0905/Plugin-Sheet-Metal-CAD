@@ -115,8 +115,9 @@ namespace AutoCAD.Shared.Persistence
                         metadata = JsonSerializer.Deserialize<CadEntityMetadata>(json, JsonOptions);
                         return metadata != null;
                     }
-                    catch
+                    catch (System.Exception swallowedException)
                     {
+                        AutoCAD.Shared.Utils.ErrorLog.Write("XRecordMetadataHelper", swallowedException);
                         return false;
                     }
                 }

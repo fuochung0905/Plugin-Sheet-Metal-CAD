@@ -25,12 +25,30 @@ namespace AutoCAD.Shared.Persistence
             WriteIndented = false
         };
 
-        public static void WritePartMeta(Database db, Transaction tr, ObjectId entityId, MechanicalPartMeta meta)
+        // Chỉ mục PartId → ObjectId theo từng bản vẽ (tìm cha nhanh khi ghi dấu đồng bộ)
+        private sealed class PartIndex
+        {
+            public readonly Dictionary<string, ObjectId> EntityByPartId = new(StringComparer.Ordinal);
+            public DateTime LastFullScanUtc = DateTime.MinValue;
+        }
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Database, PartIndex> PartIndexes = new();
+
+        /// <summary>
+        /// Ghi metadata. Đồng thời ghi dấu đồng bộ với cha (ParentFrameAtSync/OwnFrameAtSync) khi:
+        /// <paramref name="resyncParent"/> = true (lệnh vừa đặt/căn chỉnh chi tiết theo cha), chưa có dấu, hoặc chi tiết đang khớp cha.
+        /// Chi tiết đang lệch cha (cần cập nhật) giữ dấu cũ để PART_UPDATE tính được độ dời.
+        /// </summary>
+        public static void WritePartMeta(Database db, Transaction tr, ObjectId entityId, MechanicalPartMeta meta, bool resyncParent = false)
         {
             if (entityId.IsNull || entityId.IsErased || meta == null) return;
             if (tr.GetObject(entityId, OpenMode.ForRead) is not Entity ent) return;
 
             NormalizeBeforeWrite(meta);
+            var (geometryFrame, geometrySize) = ComputeGeometryFrame(ent);
+            meta.GeometryFrame = geometryFrame.ToArray();
+            meta.GeometrySize = new[] { geometrySize.X, geometrySize.Y, geometrySize.Z };
+            CaptureParentSync(db, tr, meta, meta.GeometryFrame, resyncParent);
+            PartIndexes.GetOrCreateValue(db).EntityByPartId[meta.PartId] = entityId;
 
             if (ent.ExtensionDictionary.IsNull)
             {
@@ -58,12 +76,89 @@ namespace AutoCAD.Shared.Persistence
             }
         }
 
+        private static void CaptureParentSync(Database db, Transaction tr, MechanicalPartMeta meta, double[] ownFrame, bool resyncParent)
+        {
+            if (string.IsNullOrEmpty(meta.ParentId) || meta.ParentId == meta.PartId)
+            {
+                meta.ParentFrameAtSync = Array.Empty<double>();
+                meta.ParentSizeAtSync = Array.Empty<double>();
+                meta.OwnFrameAtSync = Array.Empty<double>();
+                return;
+            }
+            var parentId = FindPartEntity(db, tr, meta.ParentId);
+            if (parentId.IsNull || tr.GetObject(parentId, OpenMode.ForRead) is not Entity parentEntity) return;
+
+            var (parentFrame, parentSize) = ComputeGeometryFrame(parentEntity);
+            double[] parentFrameValues = parentFrame.ToArray();
+            double[] parentSizeValues = { parentSize.X, parentSize.Y, parentSize.Z };
+            bool hasSync = PartSyncEvaluator.IsMatrix(meta.ParentFrameAtSync) && PartSyncEvaluator.IsMatrix(meta.OwnFrameAtSync);
+            bool stillInSync = !hasSync || PartSyncEvaluator.Evaluate(parentFrameValues, parentSizeValues,
+                meta.ParentFrameAtSync, meta.ParentSizeAtSync, ownFrame, meta.OwnFrameAtSync) == null;
+            if (!resyncParent && !stillInSync) return;
+
+            meta.ParentFrameAtSync = parentFrameValues;
+            meta.ParentSizeAtSync = parentSizeValues;
+            meta.OwnFrameAtSync = (double[])ownFrame.Clone();
+        }
+
+        /// <summary>Tìm entity mang PartId (chỉ mục trong bộ nhớ; thiếu thì quét lại bản vẽ, tối đa 1 lần / 5 giây).</summary>
+        public static ObjectId FindPartEntity(Database db, Transaction tr, string partId)
+        {
+            if (string.IsNullOrEmpty(partId)) return ObjectId.Null;
+            var index = PartIndexes.GetOrCreateValue(db);
+            if (index.EntityByPartId.TryGetValue(partId, out var cachedId) && !cachedId.IsNull && !cachedId.IsErased && cachedId.Database == db)
+                return cachedId;
+            if ((DateTime.UtcNow - index.LastFullScanUtc).TotalSeconds < 5) return ObjectId.Null;
+
+            index.EntityByPartId.Clear();
+            foreach (var part in ScanAllPartMeta(db, tr))
+                if (!string.IsNullOrEmpty(part.Meta.PartId)) index.EntityByPartId[part.Meta.PartId] = part.ObjectId;
+            index.LastFullScanUtc = DateTime.UtcNow;
+            return index.EntityByPartId.TryGetValue(partId, out var foundId) ? foundId : ObjectId.Null;
+        }
+
+        /// <summary>
+        /// Dấu vị trí của entity: BlockReference → BlockTransform; Circle → hệ trục tại tâm theo pháp tuyến;
+        /// entity khác → phép dời tới tâm hộp bao (không chứa góc xoay). Kèm kích thước hộp bao.
+        /// </summary>
+        public static (Matrix3d Frame, Vector3d Size) ComputeGeometryFrame(Entity entity)
+        {
+            var size = new Vector3d();
+            Point3d center = Point3d.Origin;
+            try
+            {
+                var extents = entity.GeometricExtents;
+                size = extents.MaxPoint - extents.MinPoint;
+                center = extents.MinPoint + size * 0.5;
+            }
+            catch (System.Exception swallowedException)
+            {
+                AutoCAD.Shared.Utils.ErrorLog.Write("MechanicalMetadataService", swallowedException);
+            }
+
+            switch (entity)
+            {
+                case BlockReference reference:
+                    return (reference.BlockTransform, size);
+                case Circle circle:
+                {
+                    var zAxis = circle.Normal.GetNormal();
+                    var xAxis = zAxis.GetPerpendicularVector().GetNormal();
+                    var yAxis = zAxis.CrossProduct(xAxis).GetNormal();
+                    return (Matrix3d.AlignCoordinateSystem(Point3d.Origin, Vector3d.XAxis, Vector3d.YAxis, Vector3d.ZAxis,
+                        circle.Center, xAxis, yAxis, zAxis), size);
+                }
+                default:
+                    return (Matrix3d.Displacement(center.GetAsVector()), size);
+            }
+        }
+
         /// <summary>Đọc - sửa - ghi metadata trong một bước. Trả về false nếu entity chưa có metadata.</summary>
-        public static bool UpdatePartMeta(Database db, Transaction tr, ObjectId entityId, Action<MechanicalPartMeta> mutate)
+        public static bool UpdatePartMeta(Database db, Transaction tr, ObjectId entityId, Action<MechanicalPartMeta> mutate, bool resyncParent = false)
         {
             if (!TryReadPartMeta(tr, entityId, out var meta) || meta == null) return false;
             mutate(meta);
-            WritePartMeta(db, tr, entityId, meta);
+            WritePartMeta(db, tr, entityId, meta, resyncParent);
             return true;
         }
         public static MechanicalPartMeta CreateMeta(
@@ -119,8 +214,9 @@ namespace AutoCAD.Shared.Persistence
                 int idx = cmds.IndexOfAny(new[] { '\'', ' ' });
                 return (idx > 0 ? cmds.Substring(0, idx) : cmds).Trim();
             }
-            catch
+            catch (System.Exception swallowedException)
             {
+                AutoCAD.Shared.Utils.ErrorLog.Write("MechanicalMetadataService", swallowedException);
                 return string.Empty;
             }
         }
@@ -146,7 +242,7 @@ namespace AutoCAD.Shared.Persistence
                                 meta = JsonSerializer.Deserialize<MechanicalPartMeta>(json, JsonOptions);
                                 if (meta != null) return true;
                             }
-                            catch { }
+                            catch (System.Exception swallowedException) { AutoCAD.Shared.Utils.ErrorLog.Write("MechanicalMetadataService", swallowedException); }
                         }
                     }
                 }
@@ -180,7 +276,9 @@ namespace AutoCAD.Shared.Persistence
                     }
                 }
             }
-            catch
+            catch (System.Exception swallowedException)
+            {
+                AutoCAD.Shared.Utils.ErrorLog.Write("MechanicalMetadataService", swallowedException);
             }
             return false;
         }
@@ -255,7 +353,7 @@ namespace AutoCAD.Shared.Persistence
                     (ext.MinPoint.Z + ext.MaxPoint.Z) * 0.5);
                 len = Math.Max(ext.MaxPoint.X - ext.MinPoint.X, Math.Max(ext.MaxPoint.Y - ext.MinPoint.Y, ext.MaxPoint.Z - ext.MinPoint.Z));
             }
-            catch { }
+            catch (System.Exception swallowedException) { AutoCAD.Shared.Utils.ErrorLog.Write("MechanicalMetadataService", swallowedException); }
 
             return new MechanicalPartMeta
             {

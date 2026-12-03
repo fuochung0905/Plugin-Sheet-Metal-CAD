@@ -15,6 +15,7 @@ using AutoCAD.Shared.Extensions;
 using MechanicalToolkit.Core;
 using MechanicalToolkit.UI;
 using ParamFieldSpec = MechanicalToolkit.UI.ParamFieldSpec;
+using AutoCAD.Shared.UI;
 
 namespace MechanicalToolkit
 {
@@ -30,7 +31,9 @@ namespace MechanicalToolkit
             var doc = Application.DocumentManager.MdiActiveDocument;
             if (doc == null) return;
             var ed = doc.Editor;
+            if (!DrawingUnitsGuard.Confirm(doc)) return;
 
+            var projectSettings = ProjectSettingsService.Read(doc.Database);
             var dlg = ComponentParamsDialog.Prompt(
                 "MACHINE_BOM",
                 "Bảng Kê Vật Tư (MACHINE_BOM)",
@@ -39,9 +42,9 @@ namespace MechanicalToolkit
                 ParamFieldSpec.Check("byAsm", "Tách dòng theo cụm (AssemblyId)", false),
                 ParamFieldSpec.Check("table", "Chèn bảng BOM vào bản vẽ", true),
                 ParamFieldSpec.Check("excel", "Xuất Excel (BOM + phiếu cắt + tổng hợp mua)", true),
-                ParamFieldSpec.Str("stock", "Cây phôi mới (mm, vd 6000 hoặc 6000,5800)", "6000"),
-                ParamFieldSpec.Num("kerf", "Mạch cưa", 3.0),
-                ParamFieldSpec.Num("trim", "Bỏ đầu thanh", 10.0));
+                ParamFieldSpec.Str("stock", "Cây phôi mới (mm, vd 6000 hoặc 6000,5800)", projectSettings.StockBarLengths),
+                ParamFieldSpec.Num("kerf", "Mạch cưa", projectSettings.SawKerfMillimeters),
+                ParamFieldSpec.Num("trim", "Bỏ đầu thanh", projectSettings.TrimStartMillimeters));
             if (dlg == null) return;
 
             IEnumerable<ObjectId>? only = null;
@@ -64,19 +67,23 @@ namespace MechanicalToolkit
                 }
 
                 var bom = BomBuilder.Build(parts, new BomOptions { SplitByAssembly = dlg.GetBool("byAsm", false) });
-                var cutOpt = new CutOptions { KerfMm = dlg.GetDouble("kerf", 3), TrimStartMm = dlg.GetDouble("trim", 10) };
-                var cuts = ProductionReportService.OptimizeCuts(parts, ProductionReportService.ParseStock(dlg.GetString("stock", "6000"), ""), cutOpt);
+                var cutOpt = new CutOptions { KerfMm = dlg.GetDouble("kerf", projectSettings.SawKerfMillimeters), TrimStartMm = dlg.GetDouble("trim", projectSettings.TrimStartMillimeters) };
+                var cuts = ProductionReportService.OptimizeCuts(parts, ProductionReportService.ParseStock(dlg.GetString("stock", projectSettings.StockBarLengths), ""), cutOpt);
 
                 ed.WriteMessage($"\n[MACHINE_BOM] {bom.Rows.Count} dòng vật tư, {bom.TotalQty} chi tiết, tổng ≈ {bom.TotalMassKg:0.##} kg " +
                                 $"(bỏ qua {bom.SkippedFeatures} lỗ/nút cụm; {massFromSolid} khối lượng tính từ khối 3D).");
                 if (bom.UnknownMassRows > 0)
+                {
                     ed.WriteMessage($"\n  ! {bom.UnknownMassRows} dòng chưa xác định được khối lượng (xem cột Ghi chú trong Excel).");
+                    foreach (var row in bom.Rows.Where(row => row.UnitMassKg <= 0).Take(20))
+                        AutoCAD.Shared.UI.WarningCenter.Add("MACHINE_BOM", $"Chưa có khối lượng: {row.Category} {row.Spec} ({row.Material})");
+                }
                 foreach (var c in cuts)
                     ed.WriteMessage($"\n  Thanh {c.Group.Spec}: {c.Group.PieceCount} đoạn → {string.Join(", ", c.Plan.NewBarsByLength.Select(kv => $"{kv.Value} cây {kv.Key:0}"))}, phế {c.Plan.ScrapPercent:0.0}%");
 
                 if (dlg.GetBool("table", true))
                 {
-                    var pt = ed.GetPoint("\nChọn điểm đặt bảng BOM <Enter = bỏ qua>: ");
+                    var pt = ed.GetPointWcs("\nChọn điểm đặt bảng BOM <Enter = bỏ qua>: ");
                     if (pt.Status == PromptStatus.OK)
                         ProductionReportService.InsertBomTable(doc.Database, tr, pt.Value, bom, ProductionReportService.SuggestTextHeight(doc.Database));
                 }
@@ -102,6 +109,7 @@ namespace MechanicalToolkit
             var doc = Application.DocumentManager.MdiActiveDocument;
             if (doc == null) return;
             var ed = doc.Editor;
+            if (!DrawingUnitsGuard.Confirm(doc)) return;
 
             // Lấy lựa chọn sẵn trước khi mở hộp thoại (hộp thoại làm mất pickfirst)
             ObjectId[]? preselected = null;
@@ -109,14 +117,15 @@ namespace MechanicalToolkit
             if (implied.Status == PromptStatus.OK && implied.Value != null && implied.Value.Count > 0)
                 preselected = implied.Value.GetObjectIds();
 
+            var projectSettings = ProjectSettingsService.Read(doc.Database);
             var dlg = ComponentParamsDialog.Prompt(
                 "CUT_OPTIMIZE",
                 "Tối Ưu Cắt Thanh (CUT_OPTIMIZE)",
                 "Xếp các đoạn cần cắt vào cây phôi sao cho ít cây và ít phế nhất. Dùng phôi dư tồn kho trước.",
-                ParamFieldSpec.Str("stock", "Cây phôi mới (mm, vd 6000 hoặc 6000,5800)", "6000"),
+                ParamFieldSpec.Str("stock", "Cây phôi mới (mm, vd 6000 hoặc 6000,5800)", projectSettings.StockBarLengths),
                 ParamFieldSpec.Str("remnants", "Phôi dư tồn kho (vd 2500x2; 1800x1)", ""),
-                ParamFieldSpec.Num("kerf", "Mạch cưa", 3.0),
-                ParamFieldSpec.Num("trim", "Bỏ đầu thanh", 10.0),
+                ParamFieldSpec.Num("kerf", "Mạch cưa", projectSettings.SawKerfMillimeters),
+                ParamFieldSpec.Num("trim", "Bỏ đầu thanh", projectSettings.TrimStartMillimeters),
                 ParamFieldSpec.Num("keep", "Giữ phôi dư từ", 300.0),
                 ParamFieldSpec.Check("table", "Chèn phiếu cắt vào bản vẽ", true),
                 ParamFieldSpec.Check("excel", "Xuất Excel", true));
@@ -132,11 +141,11 @@ namespace MechanicalToolkit
 
             var cutOpt = new CutOptions
             {
-                KerfMm = Math.Max(0, dlg.GetDouble("kerf", 3)),
-                TrimStartMm = Math.Max(0, dlg.GetDouble("trim", 10)),
+                KerfMm = Math.Max(0, dlg.GetDouble("kerf", projectSettings.SawKerfMillimeters)),
+                TrimStartMm = Math.Max(0, dlg.GetDouble("trim", projectSettings.TrimStartMillimeters)),
                 MinUsefulRemnantMm = Math.Max(0, dlg.GetDouble("keep", 300))
             };
-            var stock = ProductionReportService.ParseStock(dlg.GetString("stock", "6000"), dlg.GetString("remnants", ""));
+            var stock = ProductionReportService.ParseStock(dlg.GetString("stock", projectSettings.StockBarLengths), dlg.GetString("remnants", ""));
 
             using (doc.LockDocument())
             using (var tr = doc.Database.TransactionManager.StartTransaction())
@@ -161,12 +170,15 @@ namespace MechanicalToolkit
                         ed.WriteMessage($"\n  #{b.Index,-3} {(b.FromRemnant ? "dư " : "")}{b.StockLengthMm:0}: {b.Pattern}");
                     if (c.Plan.Bars.Count > 40) ed.WriteMessage($"\n  ... ({c.Plan.Bars.Count - 40} cây nữa — xem Excel)");
                     foreach (var u in c.Plan.Unplaced)
+                    {
                         ed.WriteMessage($"\n  ! Đoạn {u.LengthMm:0} dài hơn cây phôi — cần nối hoặc đặt thanh dài hơn.");
+                        AutoCAD.Shared.UI.WarningCenter.Add("CUT_OPTIMIZE", $"{c.Group.Spec}: đoạn {u.LengthMm:0} mm dài hơn cây phôi — cần nối hoặc đặt thanh dài hơn.");
+                    }
                 }
 
                 if (dlg.GetBool("table", true))
                 {
-                    var pt = ed.GetPoint("\nChọn điểm đặt phiếu cắt <Enter = bỏ qua>: ");
+                    var pt = ed.GetPointWcs("\nChọn điểm đặt phiếu cắt <Enter = bỏ qua>: ");
                     if (pt.Status == PromptStatus.OK)
                         ProductionReportService.InsertCutTable(doc.Database, tr, pt.Value, cuts, ProductionReportService.SuggestTextHeight(doc.Database));
                 }
@@ -191,6 +203,7 @@ namespace MechanicalToolkit
             var doc = Application.DocumentManager.MdiActiveDocument;
             if (doc == null) return;
             var ed = doc.Editor;
+            if (!DrawingUnitsGuard.Confirm(doc)) return;
 
             ObjectId[]? ids = null;
             var implied = ed.SelectImplied();
@@ -232,17 +245,20 @@ namespace MechanicalToolkit
                 }
 
                 var items = new List<MassItem>();
+                var supportPoints = new List<(double X, double Y)>();
                 int skippedBlocks = 0;
                 foreach (var id in ids)
                 {
                     if (id.IsErased || tr.GetObject(id, OpenMode.ForRead) is not Entity ent) continue;
                     MechanicalPartMeta? meta = null;
                     MechanicalMetadataService.TryReadPartMeta(tr, id, out meta);
+                    if (meta != null && (meta.Category == "FrameFoot" || meta.Category.IndexOf("Caster", StringComparison.OrdinalIgnoreCase) >= 0))
+                        supportPoints.Add((meta.AxisOriginX, meta.AxisOriginY));
 
                     if (ent is Solid3d solid)
                     {
                         Solid3dMassProperties mp;
-                        try { mp = solid.MassProperties; } catch { continue; }
+                        try { mp = solid.MassProperties; } catch (System.Exception swallowedException) { AutoCAD.Shared.Utils.ErrorLog.Write("ProductionCommands", swallowedException); continue; }
                         if (mp.Volume <= 0) continue;
                         double density = meta?.DensityKgM3 > 0 ? meta.DensityKgM3 : MechanicalStandardsCatalog.FindMaterial(meta?.Material)?.DensityKgM3 ?? 0;
                         bool assumed = density <= 0;
@@ -257,16 +273,16 @@ namespace MechanicalToolkit
                             DensityAssumed = assumed
                         });
                     }
-                    else if (meta != null && meta.Role == PartRole.Purchased && meta.UnitMassKg > 0)
+                    else if (meta != null && meta.UnitMassKg > 0 && meta.Role != PartRole.Feature && meta.Category != "SheetPart")
                     {
-                        // Linh kiện mua ngoài không phải Solid3d: dùng khối lượng khai báo, đặt tại tâm bao
+                        // Block bu lông, linh kiện mua ngoài...: dùng khối lượng khai báo, đặt tại tâm bao
                         Point3d c;
                         try
                         {
                             var e = ent.GeometricExtents;
                             c = new Point3d((e.MinPoint.X + e.MaxPoint.X) / 2, (e.MinPoint.Y + e.MaxPoint.Y) / 2, (e.MinPoint.Z + e.MaxPoint.Z) / 2);
                         }
-                        catch { c = MechanicalMetadataService.GetAxisOrigin(meta); }
+                        catch (System.Exception swallowedException) { AutoCAD.Shared.Utils.ErrorLog.Write("ProductionCommands", swallowedException); c = MechanicalMetadataService.GetAxisOrigin(meta); }
                         items.Add(new MassItem { Label = meta.Spec, Material = meta.Material, GivenMassKg = meta.UnitMassKg * Math.Max(1, meta.Qty), Cx = c.X, Cy = c.Y, Cz = c.Z });
                     }
                     else if (ent is BlockReference)
@@ -287,11 +303,30 @@ namespace MechanicalToolkit
                 foreach (var r in sum.ByMaterial)
                     ed.WriteMessage($"\n   {r.Material,-28} {r.Count,4} ct  {r.MassKg,10:0.###} kg  ({r.Percent:0.#}%)");
                 if (sum.AssumedDensityCount > 0)
+                {
                     ed.WriteMessage($"\n   ! {sum.AssumedDensityCount} khối chưa khai báo vật liệu → tính theo {defMat.Name}.");
+                    AutoCAD.Shared.UI.WarningCenter.Add("MASS_CALC", $"{sum.AssumedDensityCount} khối chưa khai báo vật liệu → tạm tính theo {defMat.Name}.");
+                }
                 if (skippedBlocks > 0)
                     ed.WriteMessage($"\n   ! Bỏ qua {skippedBlocks} block (chưa tính khối bên trong block).");
                 if (supports > 0)
                     ed.WriteMessage($"\n   Tải mỗi chân/bánh xe (chia đều {supports} điểm, hệ số {sf:0.##}): ≈ {sum.LoadPerSupportKg(supports, sf):0.#} kg — trọng tâm lệch thì điểm gần CG chịu nhiều hơn.");
+
+                // Phân bố theo vị trí trọng tâm khi trong vùng chọn có chân tăng chỉnh/bánh xe thật
+                if (supportPoints.Count >= 3)
+                {
+                    var reactions = BeamCalculator.DistributeToSupports(supportPoints, sum.TotalMassKg, sum.Cx, sum.Cy);
+                    ed.WriteMessage($"\n   Tải từng chân theo trọng tâm ({supportPoints.Count} chân, hệ số {sf:0.##}):");
+                    foreach (var reaction in reactions)
+                        ed.WriteMessage($"\n     chân ({reaction.X:0}, {reaction.Y:0}): {reaction.LoadKg * sf:0.#} kg");
+                    double heaviestLoad = reactions.Max(reaction => reaction.LoadKg) * sf;
+                    ed.WriteMessage($"\n   → Chọn chân/bánh xe tải định mức ≥ {heaviestLoad:0} kg.");
+                    if (reactions.Any(reaction => reaction.LoadKg < 0))
+                    {
+                        ed.WriteMessage("\n   ! Có chân chịu lực âm: trọng tâm nằm ngoài đa giác chân — máy có nguy cơ lật, cần mở rộng chân hoặc neo sàn.");
+                        AutoCAD.Shared.UI.WarningCenter.Add("MASS_CALC", "Trọng tâm nằm ngoài đa giác chân đế — nguy cơ lật máy.");
+                    }
+                }
 
                 if (dlg.GetBool("mark", true))
                 {
@@ -311,7 +346,7 @@ namespace MechanicalToolkit
 
                 if (dlg.GetBool("table", false))
                 {
-                    var pt = ed.GetPoint("\nChọn điểm đặt bảng khối lượng <Enter = bỏ qua>: ");
+                    var pt = ed.GetPointWcs("\nChọn điểm đặt bảng khối lượng <Enter = bỏ qua>: ");
                     if (pt.Status == PromptStatus.OK)
                     {
                         var rows = sum.ByMaterial.Select(r => new[] { r.Material, r.Count.ToString(), r.MassKg.ToString("0.###"), r.Percent.ToString("0.#") + "%" }).ToList();

@@ -8,6 +8,7 @@ using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Geometry;
 using Cad.Contracts.PressureVessel;
 using PressureVessel.Core;
+using AutoCAD.Shared.UI;
 
 namespace PressureVessel.UI
 {
@@ -48,7 +49,7 @@ namespace PressureVessel.UI
             this.Hide();
             try
             {
-                var ptPrompt = ed.GetPoint("\nChọn điểm đặt bồn áp lực 3D (Insertion Point): ");
+                var ptPrompt = ed.GetPointWcs("\nChọn điểm đặt bồn áp lực 3D (Insertion Point): ");
                 if (ptPrompt.Status != PromptStatus.OK)
                 {
                     this.Show();
@@ -104,7 +105,7 @@ namespace PressureVessel.UI
             this.Hide();
             try
             {
-                var ptPrompt = ed.GetPoint("\nChọn điểm đặt Bản vẽ 2D (Front View & Dimensions): ");
+                var ptPrompt = ed.GetPointWcs("\nChọn điểm đặt Bản vẽ 2D (Front View & Dimensions): ");
                 if (ptPrompt.Status != PromptStatus.OK)
                 {
                     this.Show();
@@ -146,7 +147,7 @@ namespace PressureVessel.UI
             this.Hide();
             try
             {
-                var ptPrompt = ed.GetPoint("\nChọn điểm đặt Bảng Bóc Tách Vật Tư (BOM Table) trong CAD: ");
+                var ptPrompt = ed.GetPointWcs("\nChọn điểm đặt Bảng Bóc Tách Vật Tư (BOM Table) trong CAD: ");
                 if (ptPrompt.Status != PromptStatus.OK)
                 {
                     this.Show();

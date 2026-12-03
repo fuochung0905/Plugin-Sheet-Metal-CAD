@@ -58,6 +58,27 @@ namespace MechanicalToolkit.Core
         public CutLine2d? MiterEnd { get; init; }
     }
 
+    /// <summary>Tham số FRAME_GEN lưu trong metadata để PART_REPLACE dựng lại khung với quy cách khác.</summary>
+    public sealed class FrameRebuildParameters
+    {
+        public double Length { get; set; }
+        public double Width { get; set; }
+        public double Height { get; set; }
+        public string ProfileKey { get; set; } = "Nhôm 4040";
+        public FrameJointStyle JointStyle { get; set; } = FrameJointStyle.ButtTrim;
+        public double GapMillimeters { get; set; }
+        public double MaxSpanMillimeters { get; set; } = 1000.0;
+        public double BottomBeamHeightMillimeters { get; set; }
+        public bool IncludeFeet { get; set; } = true;
+        public bool IncludeTopPlate { get; set; }
+        public string? SteelMaterial { get; set; }
+        public string? AluminumMaterial { get; set; }
+        /// <summary>Số tầng giằng trung gian giữa giằng đáy và khung trên.</summary>
+        public int IntermediateTierCount { get; set; }
+        /// <summary>Khoảng cách cột tối đa theo chiều dài L; vượt quá thì thêm cột giữa (0 = chỉ 4 cột góc).</summary>
+        public double MaxPostSpanMillimeters { get; set; }
+    }
+
     public sealed class FrameCutPlan
     {
         public string FrameId { get; init; } = Guid.NewGuid().ToString("N");
@@ -162,9 +183,25 @@ namespace MechanicalToolkit.Core
             double originY = 0,
             double originZ = 0,
             double maxSpanMm = 1000.0,
-            double bottomBeamHeightMm = 0.0)
+            double bottomBeamHeightMm = 0.0,
+            string? steelMaterial = null,
+            string? aluminumMaterial = null,
+            int intermediateTierCount = 0,
+            double maxPostSpanMm = 0.0)
         {
             var profile = ResolveProfile(profileKey);
+            string? materialOverride = profile.IsAluminum ? aluminumMaterial : steelMaterial;
+            if (!string.IsNullOrWhiteSpace(materialOverride) && materialOverride != profile.Material)
+            {
+                profile = new FrameProfileSpec
+                {
+                    SpecCode = profile.SpecCode, Material = materialOverride!, IsAluminum = profile.IsAluminum, AluSeries = profile.AluSeries,
+                    WidthMm = profile.WidthMm, HeightMm = profile.HeightMm, WallMm = profile.WallMm,
+                    UnitWeightKgPerM = profile.IsAluminum
+                        ? profile.UnitWeightKgPerM
+                        : Math.Round(profile.UnitWeightKgPerM / 7850.0 * MechanicalStandardsCatalog.ResolveDensity(materialOverride), 3)
+                };
+            }
             double b = profile.WidthMm;   // cạnh ngang
             double h = profile.HeightMm;  // cạnh đứng
             double gap = Math.Max(0.0, gapMm);
@@ -197,64 +234,106 @@ namespace MechanicalToolkit.Core
             if (topRingBottomZ - (bottomZ + h) < 100.0)
                 plan.Warnings.Add("Khoảng hở giữa giằng đáy và khung trên < 100 mm — kiểm tra lại chiều cao H.");
 
-            // ---------------- 1. CỘT ĐỨNG ----------------
+            // ---------------- 1. CỘT ĐỨNG (4 cột góc + cột giữa khi khung dài) ----------------
             // Cột tiết diện b (X) × h (Y), tâm tại (b/2, h/2) các góc.
             double legTopZ = jointStyle == FrameJointStyle.Miter45 ? topRingBottomZ - gap : H;
             double legLen = legTopZ - footH;
-            var legCenters = new[]
+            var cornerCenters = new[]
             {
                 (b / 2, h / 2), (L - b / 2, h / 2), (b / 2, W - h / 2), (L - b / 2, W - h / 2)
             };
-            foreach (var (cx, cy) in legCenters)
-                AddMember(plan, "Cột đứng", cx, cy, footH, legLen, ExtrudeAxis.Z, b, h, originX, originY, originZ, "0°/0°");
+            foreach (var (centerX, centerY) in cornerCenters)
+                AddMember(plan, "Cột đứng", centerX, centerY, footH, legLen, ExtrudeAxis.Z, b, h, originX, originY, originZ, "0°/0°");
+
+            // Tâm X của mọi cột theo chiều dài (góc trái → cột giữa → góc phải)
+            var postCentersX = new List<double> { b / 2 };
+            if (maxPostSpanMm > 0)
+            {
+                int postBayCount = (int)Math.Ceiling((L - b) / maxPostSpanMm);
+                for (int bayIndex = 1; bayIndex < postBayCount; bayIndex++)
+                    postCentersX.Add(b / 2 + (L - b) * bayIndex / postBayCount);
+            }
+            postCentersX.Add(L - b / 2);
+            var middlePostCentersX = postCentersX.Skip(1).Take(postCentersX.Count - 2).ToList();
+            foreach (double postCenterX in middlePostCentersX)
+                foreach (double postCenterY in new[] { h / 2, W - h / 2 })
+                    AddMember(plan, "Cột giữa", postCenterX, postCenterY, footH, legLen, ExtrudeAxis.Z, b, h, originX, originY, originZ, "0°/0°");
 
             // ---------------- 2. GIẰNG ĐÁY (luôn cắt thẳng giữa cột) ----------------
             double zBottom = bottomZ + h / 2;
-            AddButtRing(plan, "Giằng đáy", zBottom, L, W, b, h, gap, originX, originY, originZ);
+            AddButtRing(plan, "Giằng đáy", zBottom, postCentersX, W, b, h, gap, originX, originY, originZ);
 
             // ---------------- 3. KHUNG VÀNH TRÊN ----------------
             double zTop = H - h / 2;
             if (jointStyle == FrameJointStyle.Miter45)
                 AddMiterRing(plan, "Khung trên", zTop, L, W, b, h, gap, originX, originY, originZ);
             else
-                AddButtRing(plan, "Khung trên", zTop, L, W, b, h, gap, originX, originY, originZ);
+                AddButtRing(plan, "Khung trên", zTop, postCentersX, W, b, h, gap, originX, originY, originZ);
 
-            // ---------------- 4. THANH GIẰNG GIỮA (theo Y) ----------------
+            // ---------------- 3b. TẦNG GIẰNG TRUNG GIAN ----------------
+            var tierLevels = new List<double>();
+            if (intermediateTierCount > 0)
+            {
+                double tierPitch = (zTop - zBottom) / (intermediateTierCount + 1);
+                if (tierPitch < h + 100.0)
+                    plan.Warnings.Add($"Không đủ chiều cao cho {intermediateTierCount} tầng giằng trung gian (bước tầng {tierPitch:0} mm) — bỏ qua.");
+                else
+                    for (int tierIndex = 1; tierIndex <= intermediateTierCount; tierIndex++)
+                    {
+                        double tierZ = zBottom + tierPitch * tierIndex;
+                        tierLevels.Add(tierZ);
+                        AddButtRing(plan, $"Giằng tầng {tierIndex}", tierZ, postCentersX, W, b, h, gap, originX, originY, originZ);
+                    }
+            }
+
+            // ---------------- 4. THANH GIẰNG NGANG Y (tại cột giữa + chia nhịp) ----------------
+            var crossPositionsX = new List<double>(middlePostCentersX);
             if (maxSpanMm > 0)
             {
-                // Mép trong của thanh X (theo Y) và mép trong của cột/khung theo X
-                double innerX0 = b, innerX1 = L - b;
-                int bays = (int)Math.Ceiling((innerX1 - innerX0) / maxSpanMm);
-                if (bays > 1)
+                for (int postIndex = 0; postIndex < postCentersX.Count - 1; postIndex++)
                 {
-                    // Thanh X của vành butt: chiếm y∈[h/2-b/2, h/2+b/2]; vành miter: y∈[0,b]
-                    double yInnerBottom = h / 2 + b / 2;
-                    double yInnerTop = jointStyle == FrameJointStyle.Miter45 ? b : h / 2 + b / 2;
-                    for (int i = 1; i < bays; i++)
-                    {
-                        double x = innerX0 + (innerX1 - innerX0) * i / bays;
-                        AddCross(plan, "Giằng giữa đáy", x, zBottom, yInnerBottom, W - yInnerBottom, b, h, gap, originX, originY, originZ);
-                        AddCross(plan, "Giằng giữa trên", x, zTop, yInnerTop, W - yInnerTop, b, h, gap, originX, originY, originZ);
-                    }
+                    double bayStartX = postCentersX[postIndex] + b / 2, bayEndX = postCentersX[postIndex + 1] - b / 2;
+                    int subBayCount = (int)Math.Ceiling((bayEndX - bayStartX) / maxSpanMm);
+                    for (int subIndex = 1; subIndex < subBayCount; subIndex++)
+                        crossPositionsX.Add(bayStartX + (bayEndX - bayStartX) * subIndex / subBayCount);
                 }
+            }
+            crossPositionsX.Sort();
+            // Thanh X của vành butt: chiếm y∈[h/2-b/2, h/2+b/2]; vành miter: y∈[0,b]
+            double yInnerBottom = h / 2 + b / 2;
+            double yInnerTop = jointStyle == FrameJointStyle.Miter45 ? b : h / 2 + b / 2;
+            foreach (double crossX in crossPositionsX)
+            {
+                // Tại cột giữa: thanh Y lọt giữa mặt trong hai cột (cột sâu h theo Y, có thể lồi hơn thanh X)
+                bool atMiddlePost = middlePostCentersX.Contains(crossX);
+                double yStartBottom = atMiddlePost ? Math.Max(yInnerBottom, h) : yInnerBottom;
+                double yStartTop = atMiddlePost && jointStyle != FrameJointStyle.Miter45 ? Math.Max(yInnerTop, h) : yInnerTop;
+                AddCross(plan, "Giằng giữa đáy", crossX, zBottom, yStartBottom, W - yStartBottom, b, h, gap, originX, originY, originZ);
+                AddCross(plan, "Giằng giữa trên", crossX, zTop, yStartTop, W - yStartTop, b, h, gap, originX, originY, originZ);
+                if (atMiddlePost)
+                    foreach (double tierZ in tierLevels)
+                        AddCross(plan, "Giằng giữa tầng", crossX, tierZ, yStartBottom, W - yStartBottom, b, h, gap, originX, originY, originZ);
             }
 
             return plan;
         }
 
-        /// <summary>Vành 4 thanh cắt thẳng lọt giữa 4 cột.</summary>
-        private static void AddButtRing(FrameCutPlan plan, string role, double z, double L, double W, double b, double h, double gap,
+        /// <summary>Vành thanh cắt thẳng lọt giữa các cột: thanh X chia đoạn giữa từng cặp cột liền kề, thanh Y ở hai đầu.</summary>
+        private static void AddButtRing(FrameCutPlan plan, string role, double z, IReadOnlyList<double> postCentersX, double W, double b, double h, double gap,
             double ox, double oy, double oz)
         {
-            // Thanh X: lọt giữa 2 cột (cột chiếm x∈[0,b] và [L-b,L]); tâm Y trùng tâm cột (h/2)
-            double lenX = L - 2 * b - 2 * gap;
-            foreach (double yc in new[] { h / 2, W - h / 2 })
-                AddMember(plan, $"{role} dọc X", b + gap, yc, z, lenX, ExtrudeAxis.X, b, h, ox, oy, oz, "0°/0°");
+            for (int postIndex = 0; postIndex < postCentersX.Count - 1; postIndex++)
+            {
+                double segmentStartX = postCentersX[postIndex] + b / 2 + gap;
+                double segmentLength = postCentersX[postIndex + 1] - b / 2 - gap - segmentStartX;
+                foreach (double centerY in new[] { h / 2, W - h / 2 })
+                    AddMember(plan, $"{role} dọc X", segmentStartX, centerY, z, segmentLength, ExtrudeAxis.X, b, h, ox, oy, oz, "0°/0°");
+            }
 
-            // Thanh Y: lọt giữa 2 cột (cột chiếm y∈[0,h] và [W-h,W]); tâm X trùng tâm cột (b/2)
-            double lenY = W - 2 * h - 2 * gap;
-            foreach (double xc in new[] { b / 2, L - b / 2 })
-                AddMember(plan, $"{role} ngang Y", xc, h + gap, z, lenY, ExtrudeAxis.Y, b, h, ox, oy, oz, "0°/0°");
+            // Thanh Y: lọt giữa 2 cột góc (cột chiếm y∈[0,h] và [W-h,W]); tâm X trùng tâm cột (b/2)
+            double lengthY = W - 2 * h - 2 * gap;
+            foreach (double centerX in new[] { postCentersX[0], postCentersX[postCentersX.Count - 1] })
+                AddMember(plan, $"{role} ngang Y", centerX, h + gap, z, lengthY, ExtrudeAxis.Y, b, h, ox, oy, oz, "0°/0°");
         }
 
         /// <summary>Vành 4 thanh cắt vát 45° (khung hình chữ nhật bao ngoài L×W), chiều dài theo mũi nhọn.</summary>

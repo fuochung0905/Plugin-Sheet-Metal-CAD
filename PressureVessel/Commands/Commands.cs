@@ -36,7 +36,7 @@ namespace PressureVessel
             if (doc == null) return;
             var ed = doc.Editor;
 
-            var ptPrompt = ed.GetPoint("\nChọn điểm đặt bồn áp lực 3D: ");
+            var ptPrompt = ed.GetPointWcs("\nChọn điểm đặt bồn áp lực 3D: ");
             if (ptPrompt.Status != PromptStatus.OK) return;
 
             var p = new VesselInputParams();

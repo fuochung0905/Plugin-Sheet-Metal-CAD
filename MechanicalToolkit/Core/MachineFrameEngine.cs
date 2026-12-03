@@ -233,12 +233,21 @@ namespace MechanicalToolkit.Core
         /// Supports Miter 45° (slicing ends at 45°) and Butt/Trim cut-back, saving FrameId, SpecCode, Material, CutLengthMm, UnitMassKg.
         /// </summary>
         public static List<ObjectId> GenerateParametricCutFrame(
-            Database db, Transaction tr, FrameCutPlan plan, Point3d origin)
+            Database db, Transaction tr, FrameCutPlan plan, Point3d origin,
+            string rebuildJson = "", string? reuseAssemblyId = null, IReadOnlyDictionary<int, string>? reusePartIds = null)
         {
             var ids = new List<ObjectId>();
             string frameTag = $"FRAME_{plan.FrameId[..6]}";
             // Mã cụm khung: mọi thanh/chân/tấm cùng AssemblyId để BOM, tối ưu cắt, cây cấu kiện gom đúng
-            string assemblyId = $"FRM-{plan.FrameId[..12]}";
+            string assemblyId = string.IsNullOrEmpty(reuseAssemblyId) ? $"FRM-{plan.FrameId[..12]}" : reuseAssemblyId;
+            void StampRebuild(MechanicalPartMeta partMeta, int rebuildIndex)
+            {
+                partMeta.RebuildJson = rebuildJson;
+                partMeta.RebuildIndex = rebuildIndex;
+                if (reusePartIds != null && reusePartIds.TryGetValue(rebuildIndex, out var existingPartId))
+                    partMeta.PartId = existingPartId;
+            }
+            int memberIndex = 0;
             var legMetas = new List<(FrameMemberPlan Plan, MechanicalPartMeta Meta)>();
 
             // 1. Các thanh theo phương án cắt
@@ -292,6 +301,7 @@ namespace MechanicalToolkit.Core
                 meta.LengthMm = m.CutLengthMm;
                 meta.CutLengthMm = m.CutLengthMm;
                 meta.EndCuts = m.EndCuts;
+                StampRebuild(meta, memberIndex++);
                 meta.SectionSizeMm = Math.Max(m.SectionWidthMm, m.SectionHeightMm);
                 meta.UnitMassKg = m.UnitMassKg;
                 meta.AxisOriginX = startPt.X;
@@ -328,6 +338,7 @@ namespace MechanicalToolkit.Core
                     footMeta.AxisOriginY = leg.OriginY;
                     footMeta.AxisOriginZ = origin.Z;
                     footMeta.AxisDirX = 0; footMeta.AxisDirY = 0; footMeta.AxisDirZ = 1;
+                    StampRebuild(footMeta, 1000 + legMetas.IndexOf((leg, legMeta)));
                     MechanicalMetadataService.WritePartMeta(db, tr, footId, footMeta);
                     ids.Add(footId);
                 }
@@ -350,6 +361,7 @@ namespace MechanicalToolkit.Core
                 plateMeta.LengthMm = plan.OverallL;
                 plateMeta.SectionSizeMm = plan.OverallW;
                 plateMeta.UnitMassKg = Math.Round(plan.OverallL / 1000.0 * (plan.OverallW / 1000.0) * (t / 1000.0) * 7850.0, 2);
+                StampRebuild(plateMeta, 2000);
                 MechanicalMetadataService.WritePartMeta(db, tr, plateId, plateMeta);
                 ids.Add(plateId);
             }
@@ -388,8 +400,9 @@ namespace MechanicalToolkit.Core
                     }
                 }
             }
-            catch
+            catch (System.Exception swallowedException)
             {
+                AutoCAD.Shared.Utils.ErrorLog.Write("MachineFrameEngine", swallowedException);
                 // Giữ thanh chưa vát nếu mặt cắt lỗi
             }
         }

@@ -3,82 +3,47 @@ using System.Collections.Generic;
 using System.Linq;
 using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.DatabaseServices;
+using System.Runtime.CompilerServices;
 using AutoCAD.Shared.Persistence;
 using Cad.Contracts.Common;
 
 namespace AutoCAD.Shared.Events
 {
+    /// <summary>
+    /// Theo dõi thay đổi cấu kiện cha sau mỗi lệnh. CHỈ ĐỌC: trạng thái "cần cập nhật" được suy ra từ dấu vị trí
+    /// (PartTreeService.ScanDrawing) nên không ghi gì vào bản vẽ → UNDO một lần là đủ, UNDO việc dời cha tự xoá viền đỏ.
+    /// </summary>
     public static class PartDirtyTracker
     {
         public static bool Suspended { get; set; }
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Database, StrongBox<int>> LastDirtyCount = new();
 
+        /// <summary>Trả về số chi tiết MỚI chuyển sang "cần cập nhật" do lệnh vừa xong.</summary>
         public static int Process(Document? doc, FlushSummary summary)
         {
             if (Suspended || doc == null || doc.IsDisposed) return 0;
             if (summary.ModifiedHandles.Count == 0 && summary.ErasedHandles.Count == 0) return 0;
 
             var db = doc.Database;
-            using var docLock = doc.LockDocument();
-            using var tr = db.TransactionManager.StartTransaction();
+            using var tr = db.TransactionManager.StartOpenCloseTransaction();
+            bool touchesPart = false;
+            foreach (var id in ToIds(db, summary.ModifiedHandles))
+                if (!id.IsErased && MechanicalMetadataService.TryReadPartMeta(tr, id, out var meta) && meta != null) { touchesPart = true; break; }
+            if (!touchesPart)
+                foreach (var id in ToIds(db, summary.ErasedHandles))
+                    if (MechanicalMetadataService.TryReadPartMetaIncludingErased(tr, id, out var meta) && meta != null) { touchesPart = true; break; }
 
-            var modifiedIds = ToIds(db, summary.ModifiedHandles);
-            var erasedIds = ToIds(db, summary.ErasedHandles);
-            var touched = new HashSet<ObjectId>(modifiedIds);
-            touched.UnionWith(ToIds(db, summary.AppendedHandles));
-
-            var changedParents = new List<MechanicalPartMeta>();
-            foreach (var id in modifiedIds)
-            {
-                if (id.IsErased) continue;
-                if (MechanicalMetadataService.TryReadPartMeta(tr, id, out var meta) && meta != null)
-                    changedParents.Add(meta);
-            }
-
-            var erasedParents = new List<MechanicalPartMeta>();
-            foreach (var id in erasedIds)
-            {
-                if (MechanicalMetadataService.TryReadPartMetaIncludingErased(tr, id, out var meta) && meta != null)
-                    erasedParents.Add(meta);
-            }
-
-            if (changedParents.Count == 0 && erasedParents.Count == 0)
+            var lastCount = LastDirtyCount.GetOrCreateValue(db);
+            if (!touchesPart)
             {
                 tr.Commit();
                 return 0;
             }
-
-            // Chỉ quét bản vẽ khi thật sự có cấu kiện cha liên quan
-            var tree = PartTreeService.ScanDrawing(db, tr);
-            int marked = 0;
-            string cmd = string.IsNullOrEmpty(summary.CommandName) ? "?" : summary.CommandName;
-
-            foreach (var p in changedParents)
-            {
-                if (tree.GetDirectChildren(p.PartId).Count == 0) continue;
-                marked += PartTreeService.MarkDescendantsDirty(db, tr, p.PartId,
-                    $"{cmd}: cha '{Label(p)}' đã thay đổi", tree: tree, skip: touched);
-            }
-
-            foreach (var p in erasedParents)
-            {
-                // Entity bị xóa rồi tạo lại với cùng PartId (vd EDIT_PART_PARAMS dựng lại hình) = cha đã thay đổi
-                if (tree.TryGet(p.PartId, out _))
-                {
-                    marked += PartTreeService.MarkDescendantsDirty(db, tr, p.PartId,
-                        $"{cmd}: cha '{Label(p)}' đã được dựng lại", tree: tree, skip: touched);
-                    continue;
-                }
-
-                // Cha đã xóa hẳn nên không còn trong cây: duyệt từ các con trỏ ParentId tới nó
-                foreach (var orphan in tree.Orphans.Where(o => o.Meta.ParentId == p.PartId))
-                {
-                    marked += PartTreeService.MarkDescendantsDirty(db, tr, orphan.Meta.PartId,
-                        $"{cmd}: cha '{Label(p)}' đã bị xóa", includeSelf: true, tree: tree, skip: touched);
-                }
-            }
-
+            int dirtyCount = PartTreeService.GetDirtyParts(db, tr).Count;
             tr.Commit();
-            return marked;
+            int newlyDirty = Math.Max(0, dirtyCount - lastCount.Value);
+            lastCount.Value = dirtyCount;
+            return newlyDirty;
         }
 
         private static string Label(MechanicalPartMeta m) =>
@@ -94,8 +59,9 @@ namespace AutoCAD.Shared.Events
                     if (db.TryGetObjectId(new Handle(h), out var id) && !id.IsNull)
                         list.Add(id);
                 }
-                catch
+                catch (System.Exception swallowedException)
                 {
+                    AutoCAD.Shared.Utils.ErrorLog.Write("PartDirtyTracker", swallowedException);
                     // handle không còn hợp lệ
                 }
             }

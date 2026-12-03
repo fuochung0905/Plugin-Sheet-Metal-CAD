@@ -70,8 +70,9 @@ namespace MechanicalToolkit.Core
             {
                 target.BooleanOperation(BooleanOperationType.BoolUnite, part);
             }
-            catch
+            catch (System.Exception swallowedException)
             {
+                AutoCAD.Shared.Utils.ErrorLog.Write("CadSolidPrimitives", swallowedException);
                 part.Dispose();
             }
         }
@@ -82,8 +83,9 @@ namespace MechanicalToolkit.Core
             {
                 target.BooleanOperation(BooleanOperationType.BoolSubtract, cutter);
             }
-            catch
+            catch (System.Exception swallowedException)
             {
+                AutoCAD.Shared.Utils.ErrorLog.Write("CadSolidPrimitives", swallowedException);
                 cutter.Dispose();
             }
         }

@@ -8,10 +8,54 @@ namespace AutoCAD.Shared.Persistence
 {
     public static class PartTreeService
     {
+        /// <summary>Dựng cây cấu kiện và SUY RA trạng thái cần cập nhật (Meta.DerivedDirty) từ dấu vị trí — không ghi gì vào bản vẽ.</summary>
         public static PartTree<ObjectId> ScanDrawing(Database db, Transaction tr)
         {
             var parts = MechanicalMetadataService.ScanAllPartMeta(db, tr);
-            return new PartTree<ObjectId>(parts.Select(p => (p.ObjectId, p.Meta)));
+            var tree = new PartTree<ObjectId>(parts.Select(p => (p.ObjectId, p.Meta)));
+            ApplyDerivedDirtyState(tr, tree);
+            return tree;
+        }
+
+        private static void ApplyDerivedDirtyState(Transaction tr, PartTree<ObjectId> tree)
+        {
+            var liveFrames = new Dictionary<ObjectId, (double[] Frame, double[] Size)?>();
+            (double[] Frame, double[] Size)? LiveFrame(ObjectId entityId)
+            {
+                if (liveFrames.TryGetValue(entityId, out var cached)) return cached;
+                (double[] Frame, double[] Size)? computed = null;
+                if (!entityId.IsErased && tr.GetObject(entityId, OpenMode.ForRead) is Entity entity)
+                {
+                    var (frame, size) = MechanicalMetadataService.ComputeGeometryFrame(entity);
+                    computed = (frame.ToArray(), new[] { size.X, size.Y, size.Z });
+                }
+                liveFrames[entityId] = computed;
+                return computed;
+            }
+
+            foreach (var node in tree.All)
+            {
+                var meta = node.Meta;
+                meta.DerivedDirty = false;
+                meta.DerivedDirtyReason = string.Empty;
+                if (string.IsNullOrEmpty(meta.ParentId) || meta.ParentId == meta.PartId) continue;
+                if (!tree.TryGet(meta.ParentId, out var parentNode) || parentNode.Ref.IsErased)
+                {
+                    meta.DerivedDirty = true;
+                    meta.DerivedDirtyReason = "cấu kiện cha không còn trong bản vẽ";
+                    continue;
+                }
+                if (!PartSyncEvaluator.IsMatrix(meta.ParentFrameAtSync) || !PartSyncEvaluator.IsMatrix(meta.OwnFrameAtSync)) continue; // dữ liệu cũ
+                var parentLive = LiveFrame(parentNode.Ref);
+                var childLive = LiveFrame(node.Ref);
+                if (parentLive == null || childLive == null) continue;
+                string? reason = PartSyncEvaluator.Evaluate(parentLive.Value.Frame, parentLive.Value.Size,
+                    meta.ParentFrameAtSync, meta.ParentSizeAtSync, childLive.Value.Frame, meta.OwnFrameAtSync);
+                if (reason == null) continue;
+                meta.DerivedDirty = true;
+                string parentLabel = string.IsNullOrWhiteSpace(parentNode.Meta.Spec) ? parentNode.Meta.Category : parentNode.Meta.Spec;
+                meta.DerivedDirtyReason = $"{reason} ('{parentLabel}')";
+            }
         }
 
         public static List<TrackedMechanicalPart> GetDirectChildren(Database db, Transaction tr, string partId, PartTree<ObjectId>? tree = null)
@@ -27,7 +71,7 @@ namespace AutoCAD.Shared.Persistence
         }
 
         public static List<TrackedMechanicalPart> GetDirtyParts(Database db, Transaction tr) =>
-            MechanicalMetadataService.ScanAllPartMeta(db, tr).Where(p => p.Meta.IsDirty).ToList();
+            ScanDrawing(db, tr).All.Where(node => node.Meta.NeedsUpdate && !node.Ref.IsErased).Select(ToTracked).ToList();
 
         public static int MarkDescendantsDirty(
             Database db,
@@ -68,7 +112,7 @@ namespace AutoCAD.Shared.Persistence
                 {
                     m.IsDirty = false;
                     m.DirtyReason = string.Empty;
-                }))
+                }, resyncParent: true))
                 {
                     count++;
                 }
@@ -109,7 +153,7 @@ namespace AutoCAD.Shared.Persistence
 
             string oldRoot = child.RootAssemblyId;
             PartHierarchy.Inherit(child, parent, parent == null ? child.AssemblyId : null);
-            MechanicalMetadataService.WritePartMeta(db, tr, childId, child);
+            MechanicalMetadataService.WritePartMeta(db, tr, childId, child, resyncParent: true);
 
             foreach (var node in tree.GetDescendants(child.PartId))
             {

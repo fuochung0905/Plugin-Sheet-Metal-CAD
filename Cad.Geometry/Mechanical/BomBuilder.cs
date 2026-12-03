@@ -26,6 +26,13 @@ namespace Cad.Geometry.Mechanical
         public bool MassEstimated { get; init; }
         /// <summary>Danh sách cụm chứa vật tư này.</summary>
         public string Assemblies { get; set; } = string.Empty;
+        /// <summary>Nhà cung cấp & mã hàng (hàng mua ngoài gắn bởi PART_TAG_VENDOR).</summary>
+        public string Vendor { get; init; } = string.Empty;
+        public string VendorPartNumber { get; init; } = string.Empty;
+        /// <summary>Đơn giá khai báo trong metadata (0 = chưa có).</summary>
+        public double UnitPrice { get; init; }
+        /// <summary>Kiểu lắp ISO 286 đã gắn (FIT_ASSIGN), nếu có.</summary>
+        public string FitCode { get; init; } = string.Empty;
     }
 
     public sealed class BomOptions
@@ -79,6 +86,7 @@ namespace Cad.Geometry.Mechanical
                 Spec = Norm(i.Meta.Spec, "-"),
                 Material = Norm(i.Meta.Material, "-"),
                 i.Len,
+                VendorCode = i.Meta.VendorPartNumber ?? string.Empty,
                 Asm = options.SplitByAssembly ? i.Meta.AssemblyId ?? string.Empty : string.Empty
             });
 
@@ -97,7 +105,11 @@ namespace Cad.Geometry.Mechanical
                     Qty = g.Sum(x => Math.Max(1, x.Meta.Qty)),
                     UnitMassKg = Math.Round(g.Average(x => x.UnitMass), 3),
                     MassEstimated = g.Any(x => x.Est),
-                    Assemblies = string.Join(", ", g.Select(x => x.Meta.AssemblyId).Where(a => !string.IsNullOrEmpty(a)).Distinct().OrderBy(a => a))
+                    Assemblies = string.Join(", ", g.Select(x => x.Meta.AssemblyId).Where(a => !string.IsNullOrEmpty(a)).Distinct().OrderBy(a => a)),
+                    Vendor = g.Select(x => x.Meta.Vendor).FirstOrDefault(s => !string.IsNullOrEmpty(s)) ?? string.Empty,
+                    VendorPartNumber = g.Key.VendorCode,
+                    UnitPrice = g.Select(x => x.Meta.UnitPrice).FirstOrDefault(price => price > 0),
+                    FitCode = string.Join(", ", g.Select(x => x.Meta.FitCode).Where(s => !string.IsNullOrEmpty(s)).Distinct())
                 };
                 result.Rows.Add(row);
             }
@@ -113,6 +125,26 @@ namespace Cad.Geometry.Mechanical
             int no = 1;
             foreach (var r in sorted) { r.ItemNo = no++; result.Rows.Add(r); }
             return result;
+        }
+
+        /// <summary>
+        /// Số thứ tự dòng BOM chứa cấu kiện này (dùng cho balloon) — cùng khóa gom nhóm với <see cref="Build"/>.
+        /// 0 nếu cấu kiện không phải vật tư (lỗ, nút cụm) hoặc không có trong BOM.
+        /// </summary>
+        public static int FindItemNumber(BomResult bom, MechanicalPartMeta part)
+        {
+            string role = string.IsNullOrEmpty(part.Role) ? PartRole.FromCategory(part.Category) : part.Role;
+            if (!PartRole.IsBomItem(role)) return 0;
+            string procurement = Procurement(role, part.Category);
+            string category = CategoryLabel(Norm(part.Category, "Khác"));
+            string spec = Norm(part.Spec, "-");
+            string material = Norm(part.Material, "-");
+            double length = IsLengthItem(part.Category, role) ? Math.Round(part.EffectiveCutLengthMm, 1) : 0;
+            var row = bom.Rows.FirstOrDefault(candidate =>
+                candidate.Procurement == procurement && candidate.Category == category && candidate.Spec == spec &&
+                candidate.Material == material && Math.Abs(candidate.CutLengthMm - length) < 0.05 &&
+                candidate.VendorPartNumber == (part.VendorPartNumber ?? string.Empty));
+            return row?.ItemNo ?? 0;
         }
 
         /// <summary>Khối lượng 1 chiếc: metadata → kg/m từ bảng tra × chiều dài cắt → 0 (chưa biết).</summary>

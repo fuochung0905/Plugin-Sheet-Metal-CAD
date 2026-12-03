@@ -29,14 +29,20 @@ namespace MechanicalToolkit
             var doc = Application.DocumentManager.MdiActiveDocument;
             if (doc == null) return;
             var ed = doc.Editor;
-
-            var ptPrompt = ed.GetPoint(promptMsg);
-            if (ptPrompt.Status != PromptStatus.OK) return;
+            if (!DrawingUnitsGuard.Confirm(doc)) return;
 
             using (doc.LockDocument())
             using (var tr = doc.Database.TransactionManager.StartTransaction())
             {
-                string summary = work(doc.Database, tr, ptPrompt.Value);
+                // Dựng tại gốc → xem trước bám con trỏ (Xoay90) → đặt theo UCS. Esc = hủy, không commit.
+                string summary = string.Empty;
+                bool placed = PreviewPlacement.BuildAndPlace(doc, tr, promptMsg,
+                    () => summary = work(doc.Database, tr, Point3d.Origin), out _);
+                if (!placed)
+                {
+                    ed.WriteMessage($"\n[{cmdTag}] Đã hủy.");
+                    return;
+                }
                 tr.Commit();
                 ed.WriteMessage($"\n[{cmdTag}] {summary}");
             }
@@ -59,18 +65,22 @@ namespace MechanicalToolkit
             var doc = Application.DocumentManager.MdiActiveDocument;
             if (doc == null) return;
             var ed = doc.Editor;
+            if (!DrawingUnitsGuard.Confirm(doc)) return;
 
-            var ptPrompt = ed.GetPoint(promptMsg);
+            var ptPrompt = ed.GetPoint(promptMsg); // toạ độ UCS
             if (ptPrompt.Status != PromptStatus.OK) return;
 
+            // Có cấu kiện cha: hướng theo trục cha (WCS). Không có: đặt theo UCS.
             var pt = parentMeta != null
-                ? MechanicalMetadataService.ProjectPointOntoAxis(ptPrompt.Value, parentMeta)
+                ? MechanicalMetadataService.ProjectPointOntoAxis(ptPrompt.Value.TransformBy(ed.CurrentUserCoordinateSystem), parentMeta)
                 : ptPrompt.Value;
 
             using (doc.LockDocument())
             using (var tr = doc.Database.TransactionManager.StartTransaction())
             {
+                using var ucsScope = parentMeta == null ? new UcsPlacementScope(doc.Database, ed) : null;
                 string summary = work(doc.Database, tr, pt);
+                ucsScope?.Apply(tr);
                 tr.Commit();
                 ed.WriteMessage($"\n[{cmdTag}] {summary}");
             }
@@ -91,6 +101,7 @@ namespace MechanicalToolkit
             var doc = Application.DocumentManager.MdiActiveDocument;
             if (doc == null) return;
             var ed = doc.Editor;
+            if (!DrawingUnitsGuard.Confirm(doc)) return;
 
             if (bySelection)
             {
@@ -125,17 +136,19 @@ namespace MechanicalToolkit
             }
             else
             {
-                var ptPrompt = ed.GetPoint(ptPromptMsg);
+                var ptPrompt = ed.GetPoint(ptPromptMsg); // toạ độ UCS
                 if (ptPrompt.Status != PromptStatus.OK) return;
 
                 var pt = parentMeta != null
-                    ? MechanicalMetadataService.ProjectPointOntoAxis(ptPrompt.Value, parentMeta)
+                    ? MechanicalMetadataService.ProjectPointOntoAxis(ptPrompt.Value.TransformBy(ed.CurrentUserCoordinateSystem), parentMeta)
                     : ptPrompt.Value;
 
                 using (doc.LockDocument())
                 using (var tr = doc.Database.TransactionManager.StartTransaction())
                 {
+                    using var ucsScope = parentMeta == null ? new UcsPlacementScope(doc.Database, ed) : null;
                     string summary = work(doc.Database, tr, pt, parentMeta);
+                    ucsScope?.Apply(tr);
                     tr.Commit();
                     ed.WriteMessage($"\n[{cmdTag}] {summary}");
                 }
@@ -173,8 +186,9 @@ namespace MechanicalToolkit
                 }
                 doc.SendStringToExecute("_.ZOOM _E ", true, false, false);
             }
-            catch
+            catch (System.Exception swallowedException)
             {
+                AutoCAD.Shared.Utils.ErrorLog.Write("ComponentCommands", swallowedException);
                 // Không chặn lệnh nếu viewport đang khóa
             }
         }
@@ -285,9 +299,9 @@ namespace MechanicalToolkit
             var doc = Application.DocumentManager.MdiActiveDocument;
             if (doc == null) return;
             var ed = doc.Editor;
-            var arrowPrompt = ed.GetPoint("\nChọn điểm chỉ vào mối hàn khung: ");
+            var arrowPrompt = ed.GetPointWcs("\nChọn điểm chỉ vào mối hàn khung: ");
             if (arrowPrompt.Status != PromptStatus.OK) return;
-            var refPrompt = ed.GetPoint("\nChọn điểm đặt đường chuẩn ký hiệu hàn: ");
+            var refPrompt = ed.GetPointWcs("\nChọn điểm đặt đường chuẩn ký hiệu hàn: ");
             if (refPrompt.Status != PromptStatus.OK) return;
 
             using (doc.LockDocument())
@@ -616,6 +630,8 @@ namespace MechanicalToolkit
                 ParamFieldSpec.Num("gap", "Khe hở lắp ghép mỗi đầu", 0.5),
                 ParamFieldSpec.Num("span", "Nhịp tối đa (thêm giằng giữa), 0 = không", 1000.0),
                 ParamFieldSpec.Num("bottom", "Cao độ giằng đáy, 0 = tự động", 0.0),
+                ParamFieldSpec.Num("tiers", "Số tầng giằng trung gian", 0.0, "tầng"),
+                ParamFieldSpec.Num("postSpan", "Khoảng cột tối đa (thêm cột giữa), 0 = 4 cột", 0.0),
                 ParamFieldSpec.Check("feet", "Gắn 4 chân tăng chỉnh", true),
                 ParamFieldSpec.Check("top", "Thêm tấm mặt bàn", false));
             if (dlg == null) return;
@@ -632,14 +648,30 @@ namespace MechanicalToolkit
             double bottom = dlg.GetDouble("bottom", 0.0);
             bool feet = dlg.GetBool("feet", true);
             bool top = dlg.GetBool("top", false);
+            int tierCount = Math.Max(0, Math.Min(5, dlg.GetInt("tiers", 0)));
+            double postSpan = Math.Max(0, dlg.GetDouble("postSpan", 0.0));
+            var projectSettings = ProjectSettingsService.Read(Application.DocumentManager.MdiActiveDocument.Database);
 
             RunAtPoint("\nChọn góc gốc đặt khung máy 3D: ", "FRAME_GEN", (db, tr, pt) =>
             {
-                var plan = FrameCutPlanCalculator.CalculatePlan(L, W, H, profileKey, jointStyle, gap, feet, top, pt.X, pt.Y, pt.Z, span, bottom);
-                var ids = MachineFrameEngine.GenerateParametricCutFrame(db, tr, plan, pt);
+                var plan = FrameCutPlanCalculator.CalculatePlan(L, W, H, profileKey, jointStyle, gap, feet, top, pt.X, pt.Y, pt.Z, span, bottom,
+                    projectSettings.StructuralSteelMaterial, projectSettings.AluminumMaterial, tierCount, postSpan);
+                string rebuildJson = System.Text.Json.JsonSerializer.Serialize(new FrameRebuildParameters
+                {
+                    Length = L, Width = W, Height = H, ProfileKey = profileKey, JointStyle = jointStyle,
+                    GapMillimeters = gap, MaxSpanMillimeters = span, BottomBeamHeightMillimeters = bottom,
+                    IncludeFeet = feet, IncludeTopPlate = top,
+                    SteelMaterial = projectSettings.StructuralSteelMaterial, AluminumMaterial = projectSettings.AluminumMaterial,
+                    IntermediateTierCount = tierCount, MaxPostSpanMillimeters = postSpan
+                });
+                var ids = MachineFrameEngine.GenerateParametricCutFrame(db, tr, plan, pt, rebuildJson);
 
                 var ed = Application.DocumentManager.MdiActiveDocument.Editor;
-                foreach (var w in plan.Warnings) ed.WriteMessage($"\n  ! {w}");
+                foreach (var w in plan.Warnings)
+                {
+                    ed.WriteMessage($"\n  ! {w}");
+                    AutoCAD.Shared.UI.WarningCenter.Add("FRAME_GEN", w.ToString() ?? string.Empty);
+                }
                 ed.WriteMessage("\n  Phiếu cắt sơ bộ:");
                 foreach (var g in plan.Members.GroupBy(m => (m.CutLengthMm, m.EndCuts)).OrderByDescending(g => g.Key.CutLengthMm))
                     ed.WriteMessage($"\n   {g.Count(),2} × L={g.Key.CutLengthMm:0.#} mm  cắt {g.Key.EndCuts}  ({string.Join(", ", g.Select(m => m.Role).Distinct())})");
@@ -1416,23 +1448,25 @@ namespace MechanicalToolkit
             }
             else
             {
-                var p1Res = ed.GetPoint("\nChọn điểm đầu thanh nối (Snap Point): ");
+                var p1Res = ed.GetPointWcs("\nChọn điểm đầu thanh nối (Snap Point): ");
                 if (p1Res.Status != PromptStatus.OK) return;
 
-                var prevPt = p1Res.Value;
+                var prevPt = p1Res.Value;       // WCS cho dựng thanh
+                var prevUcs = p1Res.UcsValue;   // UCS cho BasePoint (đường kéo theo con trỏ)
                 while (true)
                 {
                     var opt = new PromptPointOptions("\nChọn điểm tiếp theo (Enter để kết thúc): ")
                     {
                         UseBasePoint = true,
-                        BasePoint = prevPt,
+                        BasePoint = prevUcs,
                         AllowNone = true
                     };
-                    var pNextRes = ed.GetPoint(opt);
+                    var pNextRes = ed.GetPointWcs(opt);
                     if (pNextRes.Status != PromptStatus.OK) break;
 
                     segments.Add((prevPt, pNextRes.Value));
                     prevPt = pNextRes.Value;
+                    prevUcs = pNextRes.UcsValue;
                 }
 
                 if (segments.Count == 0) return;
@@ -1557,7 +1591,7 @@ namespace MechanicalToolkit
 
             if (!place) return;
 
-            var ptRes = ed.GetPoint("\nChọn vị trí đặt ký hiệu độ nhám & khung GD&T: ");
+            var ptRes = ed.GetPointWcs("\nChọn vị trí đặt ký hiệu độ nhám & khung GD&T: ");
             if (ptRes.Status != PromptStatus.OK) return;
 
             using (doc.LockDocument())

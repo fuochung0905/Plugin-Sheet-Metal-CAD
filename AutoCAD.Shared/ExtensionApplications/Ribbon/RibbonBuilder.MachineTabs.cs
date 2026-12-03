@@ -145,7 +145,30 @@ namespace AutoCAD.Shared.Utils
                 new[]
                 {
                     SmallBtn(T("Băng tải", "Conveyor"), "CONVEYOR_ASSY", RibbonIconHelper.IcoFrame16(), T("Lắp ghép hoàn chỉnh cụm Máy Băng Tải từ 6 nhóm linh kiện", "Full conveyor assembly")),
-                    SmallBtn(T("Bảng BOM", "BOM Table"), "MACHINE_BOM", RibbonIconHelper.IcoBom16(), T("BOM chuẩn xưởng (gia công / mua ngoài, chiều dài cắt, khối lượng) + phiếu cắt thanh + tổng hợp mua → bảng bản vẽ & Excel", "Shop BOM + bar cut list + purchase summary → drawing table & Excel"))
+                    SmallBtn(T("Bảng BOM", "BOM Table"), "MACHINE_BOM", RibbonIconHelper.IcoBom16(), T("BOM chuẩn xưởng (gia công / mua ngoài, chiều dài cắt, khối lượng) + phiếu cắt thanh + tổng hợp mua → bảng bản vẽ & Excel", "Shop BOM + bar cut list + purchase summary → drawing table & Excel")),
+                    SmallBtn(T("Báo giá máy", "Machine Quote"), "MACHINE_QUOTE", RibbonIconHelper.IcoChart16(), T("Báo giá từ BOM + bảng giá xưởng (price-list.json): vật tư, hàng mua, công cắt/hàn/sơn, lắp ráp, quản lý, lợi nhuận, VAT → Excel", "Quote from BOM + shop price list → Excel"))
+                }));
+
+            tab.Panels.Add(BuildPanel(
+                "PANEL_TR_PARTS", T("Cấu kiện & Cập nhật", "Parts & Update"),
+                LargeBtn(T("Cây cấu kiện", "Part Tree"), "PART_BROWSER", RibbonIconHelper.IcoMech32(),
+                    T("Palette cây Cụm → Chi tiết: chi tiết cần cập nhật (⚠), cảnh báo, chọn & zoom, cô lập cụm, BOM cụm", "Assembly tree palette: dirty parts, warnings, select & zoom, isolate, BOM per assembly")),
+                new[]
+                {
+                    SmallBtn(T("Cập nhật theo cha", "Update"), "PART_UPDATE", RibbonIconHelper.IcoCheck16(), T("Chi tiết con đi theo cấu kiện cha đã dời/xoay; bu lông tính lại theo lỗ", "Children follow moved parent; bolts re-planned from holes")),
+                    SmallBtn(T("Thay quy cách", "Replace Spec"), "PART_REPLACE", RibbonIconHelper.IcoBolt16(), T("Đổi cỡ bu lông hàng loạt, đổi quy cách thanh cả khung (giữ vị trí & mã cấu kiện)", "Bulk bolt resize, whole-frame profile change")),
+                    SmallBtn(T("Viền cần cập nhật", "Show Dirty"), "PART_DIRTY_SHOW", RibbonIconHelper.IcoCheck16(), T("Bật/tắt viền đỏ quanh chi tiết cần cập nhật", "Toggle red outline on parts needing update"))
+                },
+                new[]
+                {
+                    SmallBtn(T("Sao chép cụm", "Copy Assembly"), "PART_COPY", RibbonIconHelper.IcoFrame16(), T("Sao chép cả cụm và cấp lại toàn bộ mã cấu kiện/mã cụm (COPY thường làm trùng mã → BOM rối)", "Copy assembly with fresh part/assembly IDs")),
+                    SmallBtn(T("Nhập STEP NCC", "Import STEP"), "PART_IMPORT_STEP", RibbonIconHelper.IcoMesh3d16(), T("Nhập file STEP của nhà cung cấp rồi gắn thông tin hàng mua", "Import vendor STEP and tag as purchased")),
+                    SmallBtn(T("Gắn hàng mua", "Tag Vendor"), "PART_TAG_VENDOR", RibbonIconHelper.IcoMotor16(), T("Gắn nhà cung cấp, mã hàng, khối lượng, đơn giá cho linh kiện mua ngoài (vào BOM & báo giá)", "Tag vendor, part number, mass, price"))
+                },
+                new[]
+                {
+                    SmallBtn(T("Khối lượng & CG", "Mass & CG"), "MASS_CALC", RibbonIconHelper.IcoChart16(), T("Khối lượng theo vật liệu từng chi tiết, trọng tâm, tải mỗi chân", "Per-material mass, CG, load per support")),
+                    SmallBtn(T("In cây (dòng lệnh)", "Print Tree"), "PART_TREE", RibbonIconHelper.IcoChart16(), T("In cây cấu kiện, chi tiết mồ côi, PartId trùng ra dòng lệnh", "Print part tree to command line"))
                 }));
         }
 
@@ -167,11 +190,14 @@ namespace AutoCAD.Shared.Utils
                 new[]
                 {
                     SmallBtn("MasterCAD", "MASTERCAD", RibbonIconHelper.IcoAi16(), T("Mở bảng điều khiển MasterCAD", "Open MasterCAD Palette")),
-                    SmallBtn(T("Làm mới", "Refresh"), "INITRIBBON", RibbonIconHelper.IcoPurge16(), T("Làm mới lại toàn bộ Ribbon", "Rebuild all Ribbon tabs"))
+                    SmallBtn(T("Làm mới", "Refresh"), "INITRIBBON", RibbonIconHelper.IcoPurge16(), T("Làm mới lại toàn bộ Ribbon", "Rebuild all Ribbon tabs")),
+                    SmallBtn(T("Hỏi nhanh thông số", "Quick Params"), "PARAM_MODE", RibbonIconHelper.IcoCheck16(), T("Bật/tắt: lệnh đã có thông số lần trước hỏi [LanTruoc/HopThoai] — Enter để chạy ngay", "Toggle reuse-last-parameters prompt"))
                 },
                 new[]
                 {
                     SmallBtn("Shortcut", "MAKESHORTCUT", RibbonIconHelper.IcoDxf16(), T("Tạo shortcut Desktop khởi chạy AutoCAD nạp sẵn plugin", "Create Desktop shortcut")),
+                    SmallBtn(T("Chuẩn layer", "Layer Standard"), "LAYER_STANDARD", RibbonIconHelper.IcoCheck16(), T("Áp chuẩn layer công ty (màu, kiểu nét, độ dày) từ layer-standard.json", "Apply company layer standard")),
+                    SmallBtn(T("Cấu hình dự án", "Project Settings"), "PROJECT_SETTINGS", RibbonIconHelper.IcoCheck16(), T("Vật liệu, cấp bền bu lông, cây phôi, mạch cưa, giới hạn võng — lưu trong DWG, dùng làm mặc định cho các lệnh", "Project defaults stored in the DWG")),
                     SmallBtn(LocalizationService.Get("BtnLanguage", "Ngôn ngữ"), "CAD_LANG", RibbonIconHelper.IcoCheck16(),
                         T("Đổi ngôn ngữ giao diện Tiếng Việt / English (CAD_LANG)", "Switch UI language VI / EN (CAD_LANG)"))
                 }));

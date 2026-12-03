@@ -10,6 +10,7 @@ using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Geometry;
 using Cad.Contracts.SheetMetal;
 using SheetMetalLaser.Core;
+using AutoCAD.Shared.UI;
 
 namespace SheetMetalLaser.UI
 {
@@ -109,7 +110,7 @@ namespace SheetMetalLaser.UI
             this.Hide();
             try
             {
-                var ptPrompt = ed.GetPoint("\nChọn điểm gốc đặt tấm phôi xếp hình (Sheet Origin): ");
+                var ptPrompt = ed.GetPointWcs("\nChọn điểm gốc đặt tấm phôi xếp hình (Sheet Origin): ");
                 if (ptPrompt.Status != PromptStatus.OK)
                 {
                     this.Show();
@@ -168,7 +169,7 @@ namespace SheetMetalLaser.UI
             this.Hide();
             try
             {
-                var ptPrompt = ed.GetPoint("\nChọn điểm đặt Bảng Báo Giá trên bản vẽ: ");
+                var ptPrompt = ed.GetPointWcs("\nChọn điểm đặt Bảng Báo Giá trên bản vẽ: ");
                 if (ptPrompt.Status != PromptStatus.OK)
                 {
                     this.Show();
@@ -234,7 +235,7 @@ namespace SheetMetalLaser.UI
             this.Hide();
             try
             {
-                var ptPrompt = ed.GetPoint("\nChọn điểm đặt hình trải phẳng chi tiết chấn: ");
+                var ptPrompt = ed.GetPointWcs("\nChọn điểm đặt hình trải phẳng chi tiết chấn: ");
                 if (ptPrompt.Status != PromptStatus.OK)
                 {
                     this.Show();

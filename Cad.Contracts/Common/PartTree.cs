@@ -170,6 +170,56 @@ namespace Cad.Contracts.Common
             if (string.IsNullOrEmpty(child.Module)) child.Module = parent.Module;
         }
 
+        /// <summary>
+        /// Cấp lại định danh cho bản sao một cụm (PART_COPY): mọi PartId mới, mọi AssemblyId trong cụm đổi theo CÙNG một ánh xạ,
+        /// quan hệ cha–con trong cụm giữ nguyên; cha nằm ngoài cụm bị cắt (bản sao là cụm độc lập).
+        /// Trả về bản sao metadata theo đúng thứ tự đầu vào.
+        /// </summary>
+        public static List<MechanicalPartMeta> RemapForCopy(IReadOnlyList<MechanicalPartMeta> originals, string copiedRootPartId)
+        {
+            var partIdMap = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var original in originals)
+                if (!string.IsNullOrEmpty(original.PartId) && !partIdMap.ContainsKey(original.PartId))
+                    partIdMap[original.PartId] = Guid.NewGuid().ToString("N");
+
+            var assemblyIdMap = new Dictionary<string, string>(StringComparer.Ordinal);
+            string MapAssembly(string assemblyId)
+            {
+                if (string.IsNullOrEmpty(assemblyId)) return assemblyId;
+                if (partIdMap.TryGetValue(assemblyId, out var mappedPartId)) return mappedPartId;   // cụm đặt tên theo PartId của cha
+                if (!assemblyIdMap.TryGetValue(assemblyId, out var mappedAssemblyId))
+                {
+                    int dashIndex = assemblyId.IndexOf('-');
+                    string prefix = dashIndex > 0 && dashIndex <= 6 ? assemblyId.Substring(0, dashIndex) : "CPY";
+                    mappedAssemblyId = NewAssemblyId(prefix);
+                    assemblyIdMap[assemblyId] = mappedAssemblyId;
+                }
+                return mappedAssemblyId;
+            }
+
+            var copiedRoot = originals.FirstOrDefault(original => original.PartId == copiedRootPartId);
+            string newRootAssemblyId = copiedRoot != null ? MapAssembly(copiedRoot.AssemblyId) : string.Empty;
+
+            var copies = new List<MechanicalPartMeta>(originals.Count);
+            foreach (var original in originals)
+            {
+                var copy = original.Clone();
+                copy.PartId = partIdMap.TryGetValue(original.PartId ?? string.Empty, out var newPartId) ? newPartId : Guid.NewGuid().ToString("N");
+                copy.ParentId = partIdMap.TryGetValue(original.ParentId ?? string.Empty, out var newParentId) ? newParentId : string.Empty;
+                copy.AssemblyId = MapAssembly(original.AssemblyId);
+                copy.RootAssemblyId = !string.IsNullOrEmpty(newRootAssemblyId) ? newRootAssemblyId : copy.AssemblyId;
+                copy.IsDirty = false;
+                copy.DirtyReason = string.Empty;
+                copy.ParentFrameAtSync = Array.Empty<double>();
+                copy.ParentSizeAtSync = Array.Empty<double>();
+                copy.OwnFrameAtSync = Array.Empty<double>();
+                copy.CreatedUtc = DateTime.UtcNow;
+                copy.ModifiedUtc = DateTime.UtcNow;
+                copies.Add(copy);
+            }
+            return copies;
+        }
+
         /// <summary>Tạo mã cụm mới, có tiền tố dễ đọc (vd "FRM-1a2b3c4d").</summary>
         public static string NewAssemblyId(string prefix)
         {

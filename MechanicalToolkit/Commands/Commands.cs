@@ -46,6 +46,7 @@ namespace MechanicalToolkit
             var doc = Application.DocumentManager.MdiActiveDocument;
             if (doc == null) return;
             var ed = doc.Editor;
+            if (!DrawingUnitsGuard.Confirm(doc)) return;
 
             var dlg = ComponentParamsDialog.Prompt(
                 "HOLE_GEN",
@@ -125,7 +126,11 @@ namespace MechanicalToolkit
                 {
                     var axis = flip ? axis0.Negate() : axis0;
                     var res = HoleBoltEngine.CutHole(doc.Database, tr, targets, pt, axis, spec, depth, spec.Label);
-                    foreach (var w in res.Warnings) ed.WriteMessage($"\n  ! {w}");
+                    foreach (var w in res.Warnings)
+                    {
+                        ed.WriteMessage($"\n  ! {w}");
+                        AutoCAD.Shared.UI.WarningCenter.Add("HOLE_GEN", w.ToString() ?? string.Empty);
+                    }
                     if (targets.Count > 0 && res.SolidsCut == 0) continue;
                     ok++;
                     grips.Add(res.GripMm);
@@ -148,18 +153,20 @@ namespace MechanicalToolkit
             var doc = Application.DocumentManager.MdiActiveDocument;
             if (doc == null) return;
             var ed = doc.Editor;
+            if (!DrawingUnitsGuard.Confirm(doc)) return;
 
             ObjectId[]? holes = null;
             var implied = ed.SelectImplied();
             if (implied.Status == PromptStatus.OK && implied.Value != null) holes = implied.Value.GetObjectIds();
 
+            var projectSettings = ProjectSettingsService.Read(doc.Database);
             var dlg = ComponentParamsDialog.Prompt(
                 "BOLT_GEN",
                 "Lắp Bu Lông Tự Động (BOLT_GEN)",
                 "Chọn đường tròn đánh dấu lỗ (từ HOLE_GEN) hoặc đường tròn bất kỳ: cỡ ren lấy theo đường kính lỗ, chiều dài theo chiều dày kẹp.",
                 ParamFieldSpec.Combo("size", "Cỡ ren", new[] { "Tự động theo lỗ" }.Concat(ThreadSizes).ToArray(), "Tự động theo lỗ"),
                 ParamFieldSpec.Combo("head", "Kiểu bu lông", new[] { "Lục giác ngoài DIN 933", "Lục giác chìm DIN 912" }, "Lục giác ngoài DIN 933"),
-                ParamFieldSpec.Combo("grade", "Cấp bền / vật liệu", new[] { "8.8", "10.9", "12.9", "A2-70", "A4-80" }, "8.8"),
+                ParamFieldSpec.Combo("grade", "Cấp bền / vật liệu", new[] { "8.8", "10.9", "12.9", "A2-70", "A4-80" }, projectSettings.FastenerGrade),
                 ParamFieldSpec.Check("wHead", "Vòng đệm dưới đầu", true),
                 ParamFieldSpec.Check("wNut", "Vòng đệm dưới đai ốc", true),
                 ParamFieldSpec.Num("grip", "Chiều dày kẹp (0 = lấy từ lỗ)", 0.0),
@@ -178,7 +185,7 @@ namespace MechanicalToolkit
             string sizeText = dlg.GetString("size", "Tự động theo lỗ");
             var forcedThread = sizeText.StartsWith("M") ? Cad.Geometry.Mechanical.MechanicalStandardsCatalog.ParseThread(sizeText) : null;
             var head = dlg.GetString("head").Contains("912") ? Cad.Geometry.Mechanical.BoltHeadKind.Socket : Cad.Geometry.Mechanical.BoltHeadKind.Hex;
-            string grade = dlg.GetString("grade", "8.8");
+            string grade = dlg.GetString("grade", projectSettings.FastenerGrade);
             double gripOverride = Math.Max(0, dlg.GetDouble("grip", 0));
             double lenOverride = Math.Max(0, dlg.GetDouble("len", 0));
             double engage = dlg.GetString("tapMat").StartsWith("Nhôm") ? 1.5 : dlg.GetString("tapMat").StartsWith("Gang") ? 1.25 : 1.0;
@@ -223,7 +230,11 @@ namespace MechanicalToolkit
                     var seat = circle.Center - axis * (isHoleMarker ? holeMeta!.StationMm : 0);
                     HoleBoltEngine.InsertStack(doc.Database, tr, stack, seat, axis, isHoleMarker ? holeMeta : null);
 
-                    foreach (var w in stack.Warnings) ed.WriteMessage($"\n  ! [{id.Handle}] {w}");
+                    foreach (var w in stack.Warnings)
+                    {
+                        ed.WriteMessage($"\n  ! [{id.Handle}] {w}");
+                        AutoCAD.Shared.UI.WarningCenter.Add("BOLT_GEN", w.ToString() ?? string.Empty);
+                    }
                     foreach (var c in stack.Components)
                         summary[c.Spec] = summary.TryGetValue(c.Spec, out int n) ? n + 1 : 1;
                     placed++;
@@ -242,6 +253,8 @@ namespace MechanicalToolkit
             var doc = Application.DocumentManager.MdiActiveDocument;
             if (doc == null) return;
             var ed = doc.Editor;
+            if (!DrawingUnitsGuard.Confirm(doc)) return;
+            bool ucsPlace = false;
 
             var parentMeta = ContextSnapHelper.TryPickParent(ed, doc.Database, "\nChọn ống/trục nối mặt bích (hoặc Enter để bỏ qua): ");
             double defId = parentMeta?.DiameterMm > 0 ? parentMeta.DiameterMm : 100.0;
@@ -270,6 +283,7 @@ namespace MechanicalToolkit
                 var ptPrompt = ed.GetPoint("\nChọn tâm mặt bích (Pick flange center): ");
                 if (ptPrompt.Status != PromptStatus.OK) return;
                 insertPt = ptPrompt.Value;
+                ucsPlace = true;
             }
 
             var p = new FlangePatternParams
@@ -285,10 +299,12 @@ namespace MechanicalToolkit
             using (doc.LockDocument())
             using (var tr = doc.Database.TransactionManager.StartTransaction())
             {
+                using var ucsScope = ucsPlace ? new UcsPlacementScope(doc.Database, ed) : null;
                 var ids = FlangePatternEngine.GenerateFlangeWithHoles(doc.Database, tr, p, insertPt);
                 var axisDir = parentMeta != null ? MechanicalMetadataService.GetAxisDir(parentMeta) : Autodesk.AutoCAD.Geometry.Vector3d.ZAxis;
                 ContextSnapHelper.AttachMetaToList(doc.Database, tr, ids, "Flange", $"OD{p.OuterDiameter:F0}/ID{p.InnerDiameter:F0} PCD{p.PCD:F0}", "Thép SS400 / A105",
                     insertPt, axisDir, p.Thickness, p.InnerDiameter, 0, "", parentMeta: parentMeta);
+                ucsScope?.Apply(tr);
                 tr.Commit();
                 ed.WriteMessage($"\n[FLANGE_GEN] Đã tạo mặt bích PCD={p.PCD}mm với {p.HoleCount} lỗ.");
             }
@@ -335,19 +351,26 @@ namespace MechanicalToolkit
             var doc = Application.DocumentManager.MdiActiveDocument;
             if (doc == null) return;
             var ed = doc.Editor;
+            if (!DrawingUnitsGuard.Confirm(doc)) return;
 
-            var ptPrompt = ed.GetPoint("\nChọn điểm đầu trục bậc (Pick shaft starting point): ");
-            if (ptPrompt.Status != PromptStatus.OK) return;
+            // Vị trí chọn bằng xem trước (jig) sau khi dựng tại gốc
+            var ptPrompt = new { Value = Autodesk.AutoCAD.Geometry.Point3d.Origin };
 
             bool is3d = dlg.GetBool("is3d", true);
             using (doc.LockDocument())
             using (var tr = doc.Database.TransactionManager.StartTransaction())
             {
+                using var placeTracker = new AppendTracker(doc.Database);
                 var id = ShaftGenerator.GenerateShaft(doc.Database, tr, segs, ptPrompt.Value, is3d);
                 double totalLen = segs.Sum(s => s.Length);
                 double maxDia = segs.Max(s => s.Diameter);
                 ContextSnapHelper.AttachMeta(doc.Database, tr, id, "Shaft", dlg.GetString("cfg"), "Thép 45# / C45",
                     ptPrompt.Value, Autodesk.AutoCAD.Geometry.Vector3d.XAxis, totalLen, maxDia);
+                if (!PreviewPlacement.Place(doc, tr, placeTracker, "Chọn điểm đầu trục bậc", out _))
+                {
+                    ed.WriteMessage("\n[SHAFT_GEN] Đã hủy.");
+                    return;
+                }
                 tr.Commit();
                 ed.WriteMessage($"\n[SHAFT_GEN] Đã tạo trục bậc {segs.Count} đoạn (Dmax={maxDia:F0}, L={totalLen:F0}mm).");
             }
@@ -381,9 +404,10 @@ namespace MechanicalToolkit
             var doc = Application.DocumentManager.MdiActiveDocument;
             if (doc == null) return;
             var ed = doc.Editor;
+            if (!DrawingUnitsGuard.Confirm(doc)) return;
 
-            var ptPrompt = ed.GetPoint("\nChọn điểm đặt dầm thép (Pick steel beam origin): ");
-            if (ptPrompt.Status != PromptStatus.OK) return;
+            // Vị trí chọn bằng xem trước (jig) sau khi dựng tại gốc
+            var ptPrompt = new { Value = Autodesk.AutoCAD.Geometry.Point3d.Origin };
 
             var p = new SteelSectionParams
             {
@@ -400,9 +424,15 @@ namespace MechanicalToolkit
             using (doc.LockDocument())
             using (var tr = doc.Database.TransactionManager.StartTransaction())
             {
+                using var placeTracker = new AppendTracker(doc.Database);
                 var id = StructuralSteelEngine.GenerateSteelBeam(doc.Database, tr, p, ptPrompt.Value);
                 ContextSnapHelper.AttachMeta(doc.Database, tr, id, "FrameMember", p.StandardName, "Thép SS400",
                     ptPrompt.Value, Autodesk.AutoCAD.Geometry.Vector3d.ZAxis, p.Length, 0, Math.Max(p.Height, p.Width));
+                if (!PreviewPlacement.Place(doc, tr, placeTracker, "Chọn điểm đặt dầm thép", out _))
+                {
+                    ed.WriteMessage("\n[STEEL_GEN] Đã hủy.");
+                    return;
+                }
                 tr.Commit();
                 ed.WriteMessage($"\n[STEEL_GEN] Đã tạo {p.StandardName} L={p.Length:F0}mm.");
             }
@@ -415,6 +445,7 @@ namespace MechanicalToolkit
             var doc = Application.DocumentManager.MdiActiveDocument;
             if (doc == null) return;
             var ed = doc.Editor;
+            if (!DrawingUnitsGuard.Confirm(doc)) return;
 
             var parentMeta = ContextSnapHelper.TryPickParent(ed, doc.Database, "\nChọn dầm/cột cha cần gắn bản mã (hoặc Enter để bỏ qua): ");
 
@@ -431,8 +462,8 @@ namespace MechanicalToolkit
                 ParamFieldSpec.Check("is3d", "Tạo khối 3D Solid", true));
             if (dlg == null) return;
 
-            var ptPrompt = ed.GetPoint("\nChọn góc đặt bản mã liên kết (Pick gusset plate origin): ");
-            if (ptPrompt.Status != PromptStatus.OK) return;
+            // Vị trí chọn bằng xem trước (jig) sau khi dựng tại gốc
+            var ptPrompt = new { Value = Autodesk.AutoCAD.Geometry.Point3d.Origin };
 
             var p = new GussetPlateParams
             {
@@ -447,9 +478,15 @@ namespace MechanicalToolkit
             using (doc.LockDocument())
             using (var tr = doc.Database.TransactionManager.StartTransaction())
             {
+                using var placeTracker = new AppendTracker(doc.Database);
                 var id = StructuralSteelEngine.GenerateGussetPlate(doc.Database, tr, p, ptPrompt.Value);
                 ContextSnapHelper.AttachMeta(doc.Database, tr, id, "Plate", $"Bản mã {p.Width:F0}x{p.Height:F0}xt{p.Thickness:F0}", "Thép SS400",
                     ptPrompt.Value, Autodesk.AutoCAD.Geometry.Vector3d.ZAxis, p.Thickness, 0, p.Width, "", parentMeta: parentMeta);
+                if (!PreviewPlacement.Place(doc, tr, placeTracker, "Chọn góc đặt bản mã liên kết", out _))
+                {
+                    ed.WriteMessage("\n[GUSSET_PLATE] Đã hủy.");
+                    return;
+                }
                 tr.Commit();
                 ed.WriteMessage($"\n[GUSSET_PLATE] Đã tạo bản mã liên kết {p.Width}x{p.Height}xt={p.Thickness}mm.");
             }
@@ -462,6 +499,8 @@ namespace MechanicalToolkit
             var doc = Application.DocumentManager.MdiActiveDocument;
             if (doc == null) return;
             var ed = doc.Editor;
+            if (!DrawingUnitsGuard.Confirm(doc)) return;
+            bool ucsPlace = false;
 
             var parentMeta = ContextSnapHelper.TryPickParent(ed, doc.Database, "\nChọn ống/co trước để nối tiếp (hoặc Enter để chọn điểm mới): ");
             string defDn = "DN100";
@@ -493,15 +532,18 @@ namespace MechanicalToolkit
                 var ptPrompt = ed.GetPoint("\nChọn điểm đầu đoạn ống (Pick pipe start point): ");
                 if (ptPrompt.Status != PromptStatus.OK) return;
                 startPt = ptPrompt.Value;
+                ucsPlace = true;
             }
 
             using (doc.LockDocument())
             using (var tr = doc.Database.TransactionManager.StartTransaction())
             {
+                using var ucsScope = ucsPlace ? new UcsPlacementScope(doc.Database, ed) : null;
                 var id = PipingEngine.GeneratePipeSegment(doc.Database, tr, dn, len, startPt, is3d);
                 double od = PipingEngine.StandardPipes.TryGetValue(dn, out var spec) ? spec.OD : 114.3;
                 ContextSnapHelper.AttachMeta(doc.Database, tr, id, "Pipe", $"{dn} SCH40", "Thép A106B / Inox",
                     startPt, Autodesk.AutoCAD.Geometry.Vector3d.XAxis, len, od, 0, "", parentMeta: parentMeta);
+                ucsScope?.Apply(tr);
                 tr.Commit();
                 ed.WriteMessage($"\n[PIPE_GEN] Đã tạo đoạn ống {dn} SCH40 chiều dài {len:F0}mm.");
             }
@@ -514,6 +556,8 @@ namespace MechanicalToolkit
             var doc = Application.DocumentManager.MdiActiveDocument;
             if (doc == null) return;
             var ed = doc.Editor;
+            if (!DrawingUnitsGuard.Confirm(doc)) return;
+            bool ucsPlace = false;
 
             var parentMeta = ContextSnapHelper.TryPickParent(ed, doc.Database, "\nChọn đoạn ống trước để nối co 90° (hoặc Enter để chọn điểm mới): ");
             string defDn = "DN100";
@@ -543,15 +587,18 @@ namespace MechanicalToolkit
                 var ptPrompt = ed.GetPoint("\nChọn điểm góc co ống 90 độ (Pick 90 deg elbow point): ");
                 if (ptPrompt.Status != PromptStatus.OK) return;
                 cornerPt = ptPrompt.Value;
+                ucsPlace = true;
             }
 
             using (doc.LockDocument())
             using (var tr = doc.Database.TransactionManager.StartTransaction())
             {
+                using var ucsScope = ucsPlace ? new UcsPlacementScope(doc.Database, ed) : null;
                 var id = PipingEngine.GenerateElbow90(doc.Database, tr, dn, cornerPt, is3d);
                 double od = PipingEngine.StandardPipes.TryGetValue(dn, out var spec) ? spec.OD : 114.3;
                 ContextSnapHelper.AttachMeta(doc.Database, tr, id, "PipeFitting", $"Co 90° {dn} R=1.5D", "Thép A234 WPB",
                     cornerPt, Autodesk.AutoCAD.Geometry.Vector3d.YAxis, od * 1.5, od, 0, "", parentMeta: parentMeta);
+                ucsScope?.Apply(tr);
                 tr.Commit();
                 ed.WriteMessage($"\n[ELBOW_GEN] Đã tạo cút/co hàn 90 độ {dn} R=1.5D.");
             }
@@ -565,14 +612,14 @@ namespace MechanicalToolkit
             if (doc == null) return;
             var ed = doc.Editor;
 
-            var originPrompt = ed.GetPoint("\nChọn điểm mốc tọa độ gốc (0,0) cho Bảng Lỗ (Pick Datum Origin): ");
+            var originPrompt = ed.GetPointWcs("\nChọn điểm mốc tọa độ gốc (0,0) cho Bảng Lỗ (Pick Datum Origin): ");
             if (originPrompt.Status != PromptStatus.OK) return;
 
             var circleFilter = new SelectionFilter(new[] { new TypedValue((int)DxfCode.Start, "CIRCLE") });
             var selPrompt = ed.GetSelection(new PromptSelectionOptions { MessageForAdding = "\nChọn các đường tròn lỗ cần lập bảng thống kê tọa độ: " }, circleFilter);
             if (selPrompt.Status != PromptStatus.OK || selPrompt.Value == null) return;
 
-            var tablePrompt = ed.GetPoint("\nChọn vị trí đặt Bảng Tọa Độ Lỗ (Pick Table location): ");
+            var tablePrompt = ed.GetPointWcs("\nChọn vị trí đặt Bảng Tọa Độ Lỗ (Pick Table location): ");
             if (tablePrompt.Status != PromptStatus.OK) return;
 
             using (doc.LockDocument())
@@ -584,30 +631,7 @@ namespace MechanicalToolkit
             }
         }
 
-        [CommandMethod("AUTO_BALLOON")]
-        public void AutoBalloonCommand()
-        {
-            var doc = Application.DocumentManager.MdiActiveDocument;
-            if (doc == null) return;
-            var ed = doc.Editor;
-
-            var targetPrompt = ed.GetPoint("\nChọn điểm chỉ vào chi tiết (Pick target point on part): ");
-            if (targetPrompt.Status != PromptStatus.OK) return;
-
-            var balloonPrompt = ed.GetPoint("\nChọn vị trí đặt bóng số Balloon: ");
-            if (balloonPrompt.Status != PromptStatus.OK) return;
-
-            var strPrompt = ed.GetString(new PromptStringOptions("\nNhập số thứ tự chi tiết (Item Number) <1>: ") { DefaultValue = "1" });
-            string itemNum = string.IsNullOrEmpty(strPrompt.StringResult) ? "1" : strPrompt.StringResult;
-
-            using (doc.LockDocument())
-            using (var tr = doc.Database.TransactionManager.StartTransaction())
-            {
-                SymbolDraftingEngine.CreateBalloon(doc.Database, tr, targetPrompt.Value, balloonPrompt.Value, itemNum);
-                tr.Commit();
-                ed.WriteMessage($"\n[AUTO_BALLOON] Đã tạo Balloon số [{itemNum}].");
-            }
-        }
+        // AUTO_BALLOON đã chuyển sang DraftingCommands (số balloon lấy theo dòng BOM).
 
         [CommandMethod("WELD_SYMBOL")]
         public void WeldSymbolCommand()
@@ -616,10 +640,10 @@ namespace MechanicalToolkit
             if (doc == null) return;
             var ed = doc.Editor;
 
-            var arrowPrompt = ed.GetPoint("\nChọn điểm mũi tên chỉ vào mối hàn (Pick weld joint): ");
+            var arrowPrompt = ed.GetPointWcs("\nChọn điểm mũi tên chỉ vào mối hàn (Pick weld joint): ");
             if (arrowPrompt.Status != PromptStatus.OK) return;
 
-            var refPrompt = ed.GetPoint("\nChọn điểm bắt đầu đường chuẩn (Pick reference line start): ");
+            var refPrompt = ed.GetPointWcs("\nChọn điểm bắt đầu đường chuẩn (Pick reference line start): ");
             if (refPrompt.Status != PromptStatus.OK) return;
 
             using (doc.LockDocument())

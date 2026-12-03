@@ -100,6 +100,7 @@
 
     <!-- Ribbon Tabs -->
     <sys:String x:Key="TabMachineFrame">Machine Frame</sys:String>
+    <sys:String x:Key="TabSheetMetal">Sheet Metal &amp; Laser</sys:String>
     <sys:String x:Key="TabMechanical">Mechanical</sys:String>
     <sys:String x:Key="TabTransmission">Drive &amp; BOM</sys:String>
     <sys:String x:Key="TabSystem3D">System &amp; 3D</sys:String>

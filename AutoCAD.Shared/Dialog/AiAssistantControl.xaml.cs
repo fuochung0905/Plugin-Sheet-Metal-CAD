@@ -31,8 +31,9 @@ namespace AutoCAD.Shared.UI
                     $"Bản vẽ hiện tại: [{docName}] | PaletteSet & EventHub đang hoạt động.",
                     $"Active drawing: [{docName}] | PaletteSet & EventHub active.");
             }
-            catch
+            catch (System.Exception swallowedException)
             {
+                AutoCAD.Shared.Utils.ErrorLog.Write("AiAssistantControl.xaml", swallowedException);
                 TxtStatus.Text = LocalizationService.T("Chưa mở bản vẽ", "No drawing open");
             }
         }

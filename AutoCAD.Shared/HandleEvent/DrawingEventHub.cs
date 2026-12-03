@@ -44,8 +44,9 @@ namespace AutoCAD.Shared.Events
                     docMgr.DocumentDestroyed -= OnDocumentDestroyed;
                 }
             }
-            catch
+            catch (System.Exception swallowedException)
             {
+                AutoCAD.Shared.Utils.ErrorLog.Write("DrawingEventHub", swallowedException);
                 // AutoCAD đang đóng, DocumentManager có thể đã giải phóng
             }
 
@@ -82,7 +83,7 @@ namespace AutoCAD.Shared.Events
             if (_activeDoc == null) return;
 
             bool isDisposed = false;
-            try { isDisposed = _activeDoc.IsDisposed; } catch { isDisposed = true; }
+            try { isDisposed = _activeDoc.IsDisposed; } catch (System.Exception swallowedException) { AutoCAD.Shared.Utils.ErrorLog.Write("DrawingEventHub", swallowedException); isDisposed = true; }
 
             if (isDisposed ||
                 string.IsNullOrEmpty(_activeDocName) ||
@@ -111,15 +112,19 @@ namespace AutoCAD.Shared.Events
                 _activeDoc.CommandFailed += OnCommandAborted;
                 _activeDoc.ImpliedSelectionChanged += OnImpliedSelectionChanged;
                 Queue.Attach(_activeDoc.Database);
+                AutoCAD.Shared.UI.DirtyHighlighter.Refresh(_activeDoc);
+                AutoCAD.Shared.UI.DrawingUnitsGuard.Notify(_activeDoc);
             }
-            catch
+            catch (System.Exception swallowedException)
             {
+                AutoCAD.Shared.Utils.ErrorLog.Write("DrawingEventHub", swallowedException);
                 DetachDocument();
             }
         }
 
         private static void DetachDocument()
         {
+            AutoCAD.Shared.UI.DirtyHighlighter.Clear();
             Queue.Detach();
             var doc = _activeDoc;
             _activeDoc = null;
@@ -138,8 +143,9 @@ namespace AutoCAD.Shared.Events
                     doc.ImpliedSelectionChanged -= OnImpliedSelectionChanged;
                 }
             }
-            catch
+            catch (System.Exception swallowedException)
             {
+                AutoCAD.Shared.Utils.ErrorLog.Write("DrawingEventHub", swallowedException);
                 // Bỏ qua khi native Document đã bị hủy trong lúc đóng bản vẽ / thoát AutoCAD
             }
         }
@@ -157,6 +163,7 @@ namespace AutoCAD.Shared.Events
             if (IsUndoOrRedo(e.GlobalCommandName))
             {
                 Queue.Clear();
+                if (AutoCAD.Shared.UI.DirtyHighlighter.HasMarkers) AutoCAD.Shared.UI.DirtyHighlighter.Refresh(_activeDoc);
                 ModelChanged?.Invoke(null, new FlushSummary { CommandName = e.GlobalCommandName, ModifiedCount = 1 });
                 return;
             }
@@ -168,10 +175,13 @@ namespace AutoCAD.Shared.Events
                 {
                     var marked = PartDirtyTracker.Process(_activeDoc, summary);
                     if (marked > 0)
-                        _activeDoc?.Editor.WriteMessage($"\n[MasterCAD] {marked} cấu kiện con cần cập nhật (IsDirty) do cấu kiện cha thay đổi. Dùng EDIT_PART_PARAMS để xem.");
+                        _activeDoc?.Editor.WriteMessage($"\n[MasterCAD] {marked} cấu kiện con cần cập nhật (viền đỏ). Chạy PART_UPDATE để cập nhật theo cấu kiện cha.");
+                    if (marked > 0 || AutoCAD.Shared.UI.DirtyHighlighter.HasMarkers)
+                        AutoCAD.Shared.UI.DirtyHighlighter.Refresh(_activeDoc);
                 }
-                catch
+                catch (System.Exception swallowedException)
                 {
+                    AutoCAD.Shared.Utils.ErrorLog.Write("DrawingEventHub", swallowedException);
                    
                 }
 
@@ -206,8 +216,9 @@ namespace AutoCAD.Shared.Events
                     }
                 }
             }
-            catch
+            catch (System.Exception swallowedException)
             {
+                AutoCAD.Shared.Utils.ErrorLog.Write("DrawingEventHub", swallowedException);
                 // Ignore if editor is busy or document is closing
             }
         }

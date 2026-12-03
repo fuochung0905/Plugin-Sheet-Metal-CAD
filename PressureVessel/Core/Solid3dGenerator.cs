@@ -75,8 +75,9 @@ namespace PressureVessel.Core
                 shellOuter.BooleanOperation(BooleanOperationType.BoolUnite, head1Outer);
                 shellOuter.BooleanOperation(BooleanOperationType.BoolUnite, head2Outer);
             }
-            catch
+            catch (System.Exception swallowedException)
             {
+                AutoCAD.Shared.Utils.ErrorLog.Write("Solid3dGenerator", swallowedException);
                 head1Outer.Layer = "VESSEL_SHELL";
                 db.AppendToModelSpace(tr, head1Outer);
                 head2Outer.Layer = "VESSEL_SHELL";

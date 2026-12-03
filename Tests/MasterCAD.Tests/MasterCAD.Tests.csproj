@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Kiểm thử phần tính toán thuần .NET (không cần AutoCAD): cây cấu kiện, bảng tra, tối ưu cắt, trải phẳng,
+    ISO 286, kiểm tra dầm, tuyến ống, phương án khung, báo giá.
+    Chạy:  dotnet test Tests\MasterCAD.Tests   (hoặc RunTests.bat ở thư mục gốc)
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Configurations>Debug;Release;Acad2024_Debug;Acad2024_Release;Acad2025_Debug;Acad2025_Release;Acad2026_Debug;Acad2026_Release</Configurations>
+    <Platforms>AnyCPU;x64</Platforms>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Directory.Build.props thêm tham chiếu DLL AutoCAD cho mọi project: bỏ qua ở đây -->
+    <NoWarn>$(NoWarn);MSB3245;MSB3277</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Remove="AcCoreMgd;AcDbMgd;AcMgd;AdWindows;AcWindows" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Cad.Contracts\Cad.Contracts.csproj" />
+    <ProjectReference Include="..\..\Cad.Geometry\Cad.Geometry.csproj" />
+    <!-- Bộ tính phương án khung nằm trong MechanicalToolkit nhưng không phụ thuộc AutoCAD -->
+    <Compile Include="..\..\MechanicalToolkit\Core\FrameCutPlanCalculator.cs" Link="Linked\FrameCutPlanCalculator.cs" />
+  </ItemGroup>
+</Project>

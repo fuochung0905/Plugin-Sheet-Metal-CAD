@@ -100,6 +100,7 @@
 
     <!-- Ribbon Tabs -->
     <sys:String x:Key="TabMachineFrame">Khung máy</sys:String>
+    <sys:String x:Key="TabSheetMetal">Tôn &amp; Laser</sys:String>
     <sys:String x:Key="TabMechanical">Cơ khí</sys:String>
     <sys:String x:Key="TabTransmission">Truyền động &amp; BOM</sys:String>
     <sys:String x:Key="TabSystem3D">Hệ thống &amp; 3D</sys:String>

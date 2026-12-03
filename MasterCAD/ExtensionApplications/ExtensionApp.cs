@@ -31,7 +31,7 @@ namespace MasterCAD.ExtensionApplications
                 splash.Show();
                 splash.UpdateProgress(5, "Đang khởi động Master CAD...", "Kiểm tra cấu hình Trusted Paths & môi trường AutoCAD");
 
-                try { DesktopShortcutHelper.EnsureTrustedPaths(); } catch { /* Không chặn khởi động nếu Registry bị hạn chế */ }
+                try { DesktopShortcutHelper.EnsureTrustedPaths(); } catch (System.Exception swallowedException) { AutoCAD.Shared.Utils.ErrorLog.Write("ExtensionApp", swallowedException); /* Không chặn khởi động nếu Registry bị hạn chế */ }
 
                 // 1. Nạp các assembly plugin để AutoCAD đăng ký [CommandMethod] của chúng.
                 LoadApp.LoadPluginAssemblies(ed, (pct, status, detail) =>
@@ -82,7 +82,7 @@ namespace MasterCAD.ExtensionApplications
 
         public void Terminate()
         {
-            try { DrawingEventHub.Shutdown(); } catch { /* AutoCAD đang đóng */ }
+            try { DrawingEventHub.Shutdown(); } catch (System.Exception swallowedException) { AutoCAD.Shared.Utils.ErrorLog.Write("ExtensionApp", swallowedException); /* AutoCAD đang đóng */ }
         }
 
         private static void Run(Autodesk.AutoCAD.EditorInput.Editor? ed, string step, Action action)

@@ -62,7 +62,7 @@ namespace MechanicalToolkit.Core
                     obj.Erase();
                     purgedCount++;
                 }
-                catch { }
+                catch (System.Exception swallowedException) { AutoCAD.Shared.Utils.ErrorLog.Write("ManufacturingExportEngine", swallowedException); }
             }
 
             return purgedCount;

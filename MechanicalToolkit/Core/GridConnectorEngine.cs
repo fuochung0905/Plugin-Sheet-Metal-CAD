@@ -122,8 +122,9 @@ namespace MechanicalToolkit.Core
                             (ext.MinPoint.Y + ext.MaxPoint.Y) * 0.5,
                             ext.MaxPoint.Z);
                     }
-                    catch
+                    catch (System.Exception swallowedException)
                     {
+                        AutoCAD.Shared.Utils.ErrorLog.Write("GridConnectorEngine", swallowedException);
                         continue;
                     }
                 }

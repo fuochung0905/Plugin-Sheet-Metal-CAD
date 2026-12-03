@@ -72,8 +72,9 @@ namespace AutoCAD.Shared.UI
                         _paletteSet.Activate(tab.PaletteIndex);
                     }
                 }
-                catch
+                catch (System.Exception swallowedException)
                 {
+                    AutoCAD.Shared.Utils.ErrorLog.Write("PaletteSetManager", swallowedException);
                     // Bỏ qua nếu host chưa sẵn sàng
                 }
             }
@@ -97,8 +98,9 @@ namespace AutoCAD.Shared.UI
                     _paletteSet.Dock = DockSides.Left;
                 }
             }
-            catch
+            catch (System.Exception swallowedException)
             {
+                AutoCAD.Shared.Utils.ErrorLog.Write("PaletteSetManager", swallowedException);
                 // Best-effort dock
             }
 
@@ -173,8 +175,9 @@ namespace AutoCAD.Shared.UI
                     _rightPaletteSet.Dock = DockSides.Right;
                 }
             }
-            catch
+            catch (System.Exception swallowedException)
             {
+                AutoCAD.Shared.Utils.ErrorLog.Write("PaletteSetManager", swallowedException);
                 // Best-effort dock
             }
 

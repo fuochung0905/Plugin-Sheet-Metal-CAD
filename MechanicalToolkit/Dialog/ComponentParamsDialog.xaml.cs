@@ -84,11 +84,120 @@ namespace MechanicalToolkit.UI
             BuildFieldRows(cached);
         }
 
+        /// <summary>true: khi lệnh đã có thông số lần trước, hỏi trên dòng lệnh [LanTruoc/HopThoai] thay vì mở hộp thoại ngay.</summary>
+        public static bool QuickRepeatEnabled { get; set; } = true;
+
         public static ComponentParamsDialog? Prompt(string cacheKey, string title, string subtitle, params ParamFieldSpec[] fields)
         {
-            var dlg = new ComponentParamsDialog(cacheKey, title, subtitle, new List<ParamFieldSpec>(fields));
-            bool? ok = AcadApp.ShowModalWindow(dlg);
-            return ok == true ? dlg : null;
+            EnsureCacheLoaded();
+            var dialog = new ComponentParamsDialog(cacheKey, title, subtitle, new List<ParamFieldSpec>(fields));
+
+            if (QuickRepeatEnabled && MemoryCache.TryGetValue(cacheKey, out var cachedValues) && cachedValues.Count > 0)
+            {
+                var editor = AcadApp.DocumentManager.MdiActiveDocument?.Editor;
+                if (editor != null)
+                {
+                    var options = new Autodesk.AutoCAD.EditorInput.PromptKeywordOptions(
+                        $"\n{title} — lần trước: {dialog.SummarizeCachedValues(cachedValues)}\nDùng thông số [LanTruoc/HopThoai] <LanTruoc>: ")
+                    {
+                        AllowNone = true
+                    };
+                    options.Keywords.Add("LanTruoc");
+                    options.Keywords.Add("HopThoai");
+                    options.Keywords.Default = "LanTruoc";
+                    var answer = editor.GetKeywords(options);
+                    if (answer.Status == Autodesk.AutoCAD.EditorInput.PromptStatus.Cancel) return null;
+                    bool reuse = answer.Status == Autodesk.AutoCAD.EditorInput.PromptStatus.None
+                                 || (answer.Status == Autodesk.AutoCAD.EditorInput.PromptStatus.OK && answer.StringResult == "LanTruoc");
+                    if (reuse)
+                    {
+                        dialog.LoadValuesFromCache(cachedValues);
+                        dialog.Close();
+                        return dialog;
+                    }
+                }
+            }
+
+            bool? confirmed = AcadApp.ShowModalWindow(dialog);
+            return confirmed == true ? dialog : null;
+        }
+
+        /// <summary>Quên giá trị nhớ của một ô (để giá trị mặc định mới — vd từ cấu hình dự án — có hiệu lực).</summary>
+        public static void ForgetCachedField(string cacheKey, string fieldKey)
+        {
+            EnsureCacheLoaded();
+            if (MemoryCache.TryGetValue(cacheKey, out var cachedValues) && cachedValues.Remove(fieldKey)) SaveCache();
+        }
+
+        private void LoadValuesFromCache(Dictionary<string, string> cachedValues)
+        {
+            foreach (var spec in _specs)
+            {
+                if (cachedValues.TryGetValue(spec.Key, out var cachedValue))
+                {
+                    if (spec.Kind == ParamFieldKind.Combo && spec.Options.Length > 0 && Array.IndexOf(spec.Options, cachedValue) < 0)
+                        cachedValue = spec.DefaultValue; // danh sách lựa chọn đã đổi
+                    _values[spec.Key] = cachedValue;
+                }
+                else
+                {
+                    _values[spec.Key] = spec.Kind == ParamFieldKind.Bool ? spec.DefaultBool.ToString() : spec.DefaultValue;
+                }
+            }
+        }
+
+        private string SummarizeCachedValues(Dictionary<string, string> cachedValues)
+        {
+            var parts = new List<string>();
+            foreach (var spec in _specs)
+            {
+                if (!cachedValues.TryGetValue(spec.Key, out var value)) continue;
+                string shown = spec.Kind == ParamFieldKind.Bool ? (value == bool.TrueString ? "có" : "không") : value + (spec.Kind == ParamFieldKind.Number ? spec.Unit : string.Empty);
+                parts.Add($"{spec.Label}={shown}");
+                if (parts.Count >= 5) break;
+            }
+            string summary = string.Join("; ", parts);
+            return summary.Length > 160 ? summary.Substring(0, 157) + "..." : summary;
+        }
+
+        // ---------- Lưu thông số giữa các phiên AutoCAD (%AppData%\MasterCAD\component-params.json)
+        private static bool _cacheLoaded;
+
+        private static string CacheFilePath =>
+            System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MasterCAD", "component-params.json");
+
+        private static void EnsureCacheLoaded()
+        {
+            if (_cacheLoaded) return;
+            _cacheLoaded = true;
+            try
+            {
+                if (!System.IO.File.Exists(CacheFilePath)) return;
+                var loaded = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, string>>>(System.IO.File.ReadAllText(CacheFilePath));
+                if (loaded == null) return;
+                foreach (var pair in loaded)
+                    MemoryCache[pair.Key] = new Dictionary<string, string>(pair.Value, StringComparer.OrdinalIgnoreCase);
+            }
+            catch (System.Exception swallowedException)
+            {
+                AutoCAD.Shared.Utils.ErrorLog.Write("ComponentParamsDialog.xaml", swallowedException);
+                // file hỏng → bỏ qua, dùng mặc định
+            }
+        }
+
+        private static void SaveCache()
+        {
+            try
+            {
+                System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(CacheFilePath)!);
+                System.IO.File.WriteAllText(CacheFilePath, System.Text.Json.JsonSerializer.Serialize(MemoryCache,
+                    new System.Text.Json.JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
+            }
+            catch (System.Exception swallowedException)
+            {
+                AutoCAD.Shared.Utils.ErrorLog.Write("ComponentParamsDialog.xaml", swallowedException);
+                // không ghi được → chỉ nhớ trong phiên
+            }
         }
 
         public double GetDouble(string key, double fallback = 0.0)
@@ -243,6 +352,7 @@ namespace MechanicalToolkit.UI
             }
 
             MemoryCache[_cacheKey] = saved;
+            SaveCache();
             DialogResult = true;
             Close();
         }
