@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AcadVersion>2025</AcadVersion>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <ReferenceAutoCAD>false</ReferenceAutoCAD>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationIcon>Assets\MasterCAD.ico</ApplicationIcon>
+    <AssemblyName>MasterCADSuite_Setup</AssemblyName>
+    <Product>Master CAD Suite 2025 Installer</Product>
+    <Version>1.0.0</Version>
+    <PublishSingleFile>true</PublishSingleFile>
+    <SelfContained>false</SelfContained>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\Cad.Contracts\Common\AccountLicenseService.cs" Link="AccountLicenseService.cs" />
+    <Compile Include="..\..\Cad.Contracts\Common\SupabaseLicenseClient.cs" Link="SupabaseLicenseClient.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\MasterCADSuite.bundle.zip" LogicalName="MasterCADSuite.bundle.zip" />
+    <EmbeddedResource Include="Assets\MasterCAD.ico" LogicalName="MasterCAD.ico" />
+    <Resource Include="Assets\MasterCAD.ico" />
+  </ItemGroup>
+</Project>

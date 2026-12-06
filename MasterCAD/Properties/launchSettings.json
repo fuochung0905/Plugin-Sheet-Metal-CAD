@@ -11,6 +11,21 @@
       "executablePath": "C:\\Program Files\\Autodesk\\AutoCAD 2025\\acad.exe",
       "commandLineArgs": "/nologo /b \"$(SolutionDir)LoadAllPlugins_2025.scr\"",
       "workingDirectory": "$(SolutionDir)"
+    },
+    "MyCAD": {
+      "commandName": "Executable",
+      "executablePath": "D:\\Admin\\Projects\\CAD\\MyCAD\\MyCAD.CSharp\\bin\\x64\\Debug\\net8.0-windows\\MyCAD.CSharp.exe",
+      "workingDirectory": "D:\\Admin\\Projects\\CAD\\MyCAD"
+    },
+    "MyCAD (Python)": {
+      "commandName": "Executable",
+      "executablePath": "D:\\packman-repo\\python\\3.12.14-nv3-windows-x86_64\\python.exe",
+      "commandLineArgs": "main.py",
+      "workingDirectory": "D:\\Admin\\Projects\\CAD\\MyCAD",
+      "environmentVariables": {
+        "QT_LOGGING_RULES": "qt.core.font.warning=false;*.warning=false",
+        "MYCAD_AUTO_BRIDGE": "1"
+      }
     }
   }
 }

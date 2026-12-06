@@ -484,7 +484,6 @@ namespace MechanicalToolkit
                 Is3D = dlg.GetBool("is3d", true)
             };
             bool withBolts = dlg.GetBool("withBolts", true);
-
             bool pickTwoBars = dlg.GetString("placeMode").StartsWith("Chọn 2");
             bool placeInside = dlg.GetString("faceSide").Contains("trong");
             if (pickTwoBars)

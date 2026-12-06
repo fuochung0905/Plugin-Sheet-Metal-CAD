@@ -217,8 +217,7 @@ namespace AutoCAD.Shared.Utils
                 new[]
                 {
                     SmallBtn("MasterCAD", "MASTERCAD", RibbonIconHelper.IcoAi16(), T("Mở bảng điều khiển MasterCAD", "Open MasterCAD Palette")),
-                    SmallBtn(T("Làm mới", "Refresh"), "INITRIBBON", RibbonIconHelper.IcoPurge16(), T("Làm mới lại toàn bộ Ribbon", "Rebuild all Ribbon tabs")),
-                    SmallBtn(T("Hỏi nhanh thông số", "Quick Params"), "PARAM_MODE", RibbonIconHelper.IcoCheck16(), T("Bật/tắt: lệnh đã có thông số lần trước hỏi [LanTruoc/HopThoai] — Enter để chạy ngay", "Toggle reuse-last-parameters prompt"))
+                    SmallBtn(T("Làm mới", "Refresh"), "INITRIBBON", RibbonIconHelper.IcoPurge16(), T("Làm mới lại toàn bộ Ribbon", "Rebuild all Ribbon tabs"))
                 },
                 new[]
                 {

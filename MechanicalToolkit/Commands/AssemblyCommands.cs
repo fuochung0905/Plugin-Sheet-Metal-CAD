@@ -166,30 +166,35 @@ namespace MechanicalToolkit
             var picked = SelectParts(editor, "\nChọn chi tiết mẫu (vd đường tròn lỗ từ HOLE_GEN — bu lông con đi kèm): ");
             if (picked == null) return;
 
-            var modeOptions = new PromptKeywordOptions("\nKiểu mảng [Tron/ChuNhat] <Tron>: ") { AllowNone = true };
-            modeOptions.Keywords.Add("Tron");
-            modeOptions.Keywords.Add("ChuNhat");
-            modeOptions.Keywords.Default = "Tron";
-            var mode = editor.GetKeywords(modeOptions);
-            if (mode.Status == PromptStatus.Cancel) return;
-            var ucs = editor.CurrentUserCoordinateSystem;
+            var dlg = MechanicalToolkit.UI.ComponentParamsDialog.Prompt("PART_ARRAY",
+                "Nhân bản cụm chi tiết (PART_ARRAY)",
+                "Chọn kiểu mảng tròn hoặc chữ nhật và nhập thông số trên một hộp thoại",
+                MechanicalToolkit.UI.ParamFieldSpec.Combo("arrayMode", "Kiểu mảng", new[] { "Mảng tròn (Polar)", "Mảng chữ nhật (Rectangular)" }, "Mảng tròn (Polar)"),
+                MechanicalToolkit.UI.ParamFieldSpec.Num("count", "Tổng số vị trí (kể cả mẫu)", 4, "cái"),
+                MechanicalToolkit.UI.ParamFieldSpec.Num("totalAngle", "Góc rải (360 = đều kín vòng)", 360, "°"),
+                MechanicalToolkit.UI.ParamFieldSpec.Num("cols", "Số cột (theo trục X UCS)", 2, "cột"),
+                MechanicalToolkit.UI.ParamFieldSpec.Num("rows", "Số hàng (theo trục Y UCS)", 1, "hàng"),
+                MechanicalToolkit.UI.ParamFieldSpec.Num("colSpacing", "Khoảng cách cột", 100),
+                MechanicalToolkit.UI.ParamFieldSpec.Num("rowSpacing", "Khoảng cách hàng", 100));
+            if (dlg == null) return;
 
+            var ucs = editor.CurrentUserCoordinateSystem;
             List<double[]> transforms;
-            if (mode.Status == PromptStatus.OK && mode.StringResult == "ChuNhat")
+            if (dlg.GetString("arrayMode").Contains("chữ nhật"))
             {
-                int columns = AskCount(editor, "\nSố cột (theo X của UCS)", 2);
-                int rows = AskCount(editor, "\nSố hàng (theo Y của UCS)", 1);
-                double columnSpacing = AskDistance(editor, "\nKhoảng cách cột", 100);
-                double rowSpacing = rows > 1 ? AskDistance(editor, "\nKhoảng cách hàng", 100) : 0;
+                int columns = Math.Max(1, dlg.GetInt("cols", 2));
+                int rows = Math.Max(1, dlg.GetInt("rows", 1));
+                double columnSpacing = dlg.GetDouble("colSpacing", 100);
+                double rowSpacing = dlg.GetDouble("rowSpacing", 100);
                 transforms = AssemblyTransforms.RectangularArray(ToRoute(Vector3d.XAxis.TransformBy(ucs)), columns, columnSpacing,
                     ToRoute(Vector3d.YAxis.TransformBy(ucs)), rows, rowSpacing);
             }
             else
             {
-                var center = editor.GetPointWcs("\nTâm mảng (tâm bích): ");
+                var center = editor.GetPointWcs("\nChọn tâm mảng (tâm bích): ");
                 if (center.Status != PromptStatus.OK) return;
-                int count = AskCount(editor, "\nTổng số vị trí (kể cả mẫu)", 4);
-                double totalAngle = AskDistance(editor, "\nGóc rải (360 = đều kín vòng)", 360);
+                int count = Math.Max(2, dlg.GetInt("count", 4));
+                double totalAngle = dlg.GetDouble("totalAngle", 360);
                 transforms = AssemblyTransforms.PolarArray(ToRoute(center.Value), ToRoute(UcsHelper.UcsZ(editor)), count, totalAngle);
             }
             if (transforms.Count == 0) return;

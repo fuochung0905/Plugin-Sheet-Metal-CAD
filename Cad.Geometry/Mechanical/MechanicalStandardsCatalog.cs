@@ -49,6 +49,17 @@ namespace Cad.Geometry.Mechanical
         public double MassKgPerM(double densityKgM3 = 7850.0) => Math.PI / 4.0 * (OuterD * OuterD - InnerD * InnerD) * 1e-6 * densityKgM3;
     }
 
+    public sealed record SheetMetalRulesSpec(
+        string MaterialCode,
+        double MinBendRadiusFactor,
+        double DefaultKFactor,
+        double MinHoleToBendFactor,
+        double CornerSeamGapMm);
+
+    public sealed record SmacnaGaugeSpec(int Gauge, double NominalThicknessMm, double MaxDuctSideMm);
+
+    public sealed record BendReliefSpec(double WidthMm, double DepthMm, double CornerSeamGapMm);
+
     public enum HoleFit { Fine, Medium, Coarse }
 
     public sealed class BoltLengthResult
@@ -382,6 +393,63 @@ namespace Cad.Geometry.Mechanical
 
         public static PipeSpec? MatchPipeFromOuterDiameter(double od) =>
             Pipes.Where(p => Math.Abs(p.OuterD - od) <= 1.0).OrderBy(p => Math.Abs(p.OuterD - od)).FirstOrDefault();
+
+        // ---------------------------------------------------------------
+        // KIM LOẠI TẤM (DIN 6935 / INVENTOR SHEET METAL / SMACNA / ISO 2768-m)
+        // ---------------------------------------------------------------
+        public static readonly IReadOnlyList<SheetMetalRulesSpec> SheetMetalRules = new[]
+        {
+            new SheetMetalRulesSpec("SPCC",      0.8, 0.42, 2.5, 0.5),
+            new SheetMetalRulesSpec("SS400",     1.0, 0.44, 2.5, 0.5),
+            new SheetMetalRulesSpec("SUS304",    1.2, 0.45, 3.0, 0.6),
+            new SheetMetalRulesSpec("SUS316",    1.3, 0.45, 3.0, 0.6),
+            new SheetMetalRulesSpec("AL5052",    1.0, 0.43, 2.5, 0.5),
+            new SheetMetalRulesSpec("AL6061-T6", 2.0, 0.44, 3.0, 0.8),
+        };
+
+        /// <summary>Bảng tôn mạ kẽm theo SMACNA (Section 1.2 Sheet Metal Work).</summary>
+        public static readonly IReadOnlyList<SmacnaGaugeSpec> SmacnaGauges = new[]
+        {
+            new SmacnaGaugeSpec(26, 0.55, 300),
+            new SmacnaGaugeSpec(24, 0.70, 750),
+            new SmacnaGaugeSpec(22, 0.85, 1050),
+            new SmacnaGaugeSpec(20, 1.00, 1350),
+            new SmacnaGaugeSpec(18, 1.30, 2100),
+            new SmacnaGaugeSpec(16, 1.60, 3000),
+        };
+
+        public static SheetMetalRulesSpec ResolveSheetMetalRule(string? material)
+        {
+            var mat = FindMaterial(material);
+            string code = mat?.Code ?? "SS400";
+            return SheetMetalRules.FirstOrDefault(r => r.MaterialCode.Equals(code, StringComparison.OrdinalIgnoreCase))
+                   ?? SheetMetalRules[1]; // SS400
+        }
+
+        /// <summary>Tính rãnh thoát góc chấn (Bend Relief) & khe hở góc (Corner Seam) theo chuẩn Sheet Metal Inventor/DIN.</summary>
+        public static BendReliefSpec CalculateBendRelief(double thicknessMm, double innerRadiusMm = 0)
+        {
+            double t = Math.Max(0.4, thicknessMm);
+            double r = innerRadiusMm > 0 ? innerRadiusMm : t;
+            double width = Math.Max(1.5, Math.Round(t, 2));
+            double depth = Math.Round(t + r + 0.5, 2);
+            double gap = t <= 2.0 ? 0.5 : t <= 4.0 ? 0.8 : 1.0;
+            return new BendReliefSpec(width, depth, gap);
+        }
+
+        /// <summary>Dung sai chung kích thước dài theo ISO 2768-m (±mm).</summary>
+        public static double Iso2768MediumLinearTolerance(double nominalMm) => nominalMm switch
+        {
+            <= 3.0 => 0.1,
+            <= 6.0 => 0.1,
+            <= 30.0 => 0.2,
+            <= 120.0 => 0.3,
+            <= 400.0 => 0.5,
+            <= 1000.0 => 0.8,
+            <= 2000.0 => 1.2,
+            <= 4000.0 => 2.0,
+            _ => 3.0
+        };
 
         // ---------------------------------------------------------------
         private static List<double> ExtractNumbers(string text)

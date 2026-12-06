@@ -912,10 +912,17 @@ namespace MechanicalToolkit
         [CommandMethod("FRAME_GEN")]
         public void FrameGen()
         {
-            var dlg = ComponentParamsDialog.Prompt(
+            var presets = new[]
+            {
+                ParamPreset.Create("Băng tải nhẹ (2000×500)", ("sourceMode", "Nhập kích thước L × W × H"), ("l", "2000"), ("w", "500"), ("h", "800"), ("span", "1000"), ("feet", "True"), ("top", "False")),
+                ParamPreset.Create("Băng tải dài (4000×600)", ("sourceMode", "Nhập kích thước L × W × H"), ("l", "4000"), ("w", "600"), ("h", "850"), ("span", "1000"), ("feet", "True"), ("top", "False")),
+                ParamPreset.Create("Bàn thao tác (1500×700)", ("sourceMode", "Nhập kích thước L × W × H"), ("l", "1500"), ("w", "700"), ("h", "750"), ("span", "0"), ("feet", "True"), ("top", "True"))
+            };
+            var dlg = ComponentParamsDialog.PromptWithPresets(
                 "FRAME_GEN",
                 "Dựng Khung Máy & Phương Án Cắt (FRAME_GEN)",
                 "Có thể quét chọn lưới trục AXIS_GRID để đặt cột & chân tăng chỉnh đúng từng nút giao",
+                presets,
                 ParamFieldSpec.Combo("sourceMode", "Nguồn dựng khung", new[] { "Quét chọn lưới trục (AXIS_GRID)", "Nhập kích thước L × W × H" }, "Quét chọn lưới trục (AXIS_GRID)"),
                 ParamFieldSpec.Num("l", "Chiều dài bao L", 2000.0),
                 ParamFieldSpec.Num("w", "Chiều rộng bao W", 800.0),
@@ -1863,17 +1870,21 @@ namespace MechanicalToolkit
                     double halfProfile = beamMeta != null && beamMeta.SectionSizeMm > 1 ? beamMeta.SectionSizeMm * 0.5 : 20.0;
                     var yAxis = -outDir;
                     var xAxis = yAxis.CrossProduct(Vector3d.ZAxis).GetNormal();
-                    var mountPt = new Point3d(anchorOnBeam.X, anchorOnBeam.Y, beamExt.MaxPoint.Z + 12.0) + outDir * (halfProfile + 10.0);
-
-                    var id = MotorControlEngine.GenerateSensor(doc.Database, tr, p, Point3d.Origin);
-                    var align = Matrix3d.AlignCoordinateSystem(
+                    var planeOrigin = new Point3d(anchorOnBeam.X, anchorOnBeam.Y, beamExt.MaxPoint.Z + 12.0) + outDir * (halfProfile + 10.0);
+                    var planeUcs = Matrix3d.AlignCoordinateSystem(
                         Point3d.Origin, Vector3d.XAxis, Vector3d.YAxis, Vector3d.ZAxis,
-                        mountPt, xAxis, yAxis, Vector3d.ZAxis);
-                    if (tr.GetObject(id, OpenMode.ForWrite) is Entity sensorEnt)
-                        sensorEnt.TransformBy(align);
+                        planeOrigin, xAxis, yAxis, Vector3d.ZAxis);
 
+                    using var tracker = new AppendTracker(doc.Database);
+                    var id = MotorControlEngine.GenerateSensor(doc.Database, tr, p, Point3d.Origin);
                     ContextSnapHelper.AttachMeta(doc.Database, tr, id, "Electrical", p.SpecName, "Đồng mạ / Nhựa",
-                        mountPt, Vector3d.ZAxis, p.Diameter, p.Diameter, p.Length, "", parentMeta: beamMeta);
+                        Point3d.Origin, Vector3d.ZAxis, p.Diameter, p.Diameter, p.Length, "", parentMeta: beamMeta);
+
+                    if (!PreviewPlacement.PlaceOnPlane(doc, tr, tracker, planeUcs, "Chọn vị trí đặt cảm biến trên dầm", out _))
+                    {
+                        ed.WriteMessage("\n[SENSOR_GEN] Đã hủy.");
+                        return;
+                    }
                     tr.Commit();
                     ed.WriteMessage($"\n[SENSOR_GEN] Đã gá {p.SpecName} lên thanh dầm.");
                 }
@@ -2057,10 +2068,17 @@ namespace MechanicalToolkit
         [CommandMethod("CONVEYOR_ASSY")]
         public void ConveyorAssy()
         {
-            var dlg = ComponentParamsDialog.Prompt(
+            var presets = new[]
+            {
+                ParamPreset.Create("Băng tải nhẹ 2m", ("l", "2000"), ("w", "500"), ("h", "800"), ("rollers", "8"), ("rDia", "60"), ("beltT", "6"), ("includeFrame", "True")),
+                ParamPreset.Create("Băng tải tải vừa 4m", ("l", "4000"), ("w", "600"), ("h", "850"), ("rollers", "14"), ("rDia", "60"), ("beltT", "8"), ("includeFrame", "True")),
+                ParamPreset.Create("Cụm cấp phôi 1m", ("l", "1000"), ("w", "350"), ("h", "750"), ("rollers", "5"), ("rDia", "50"), ("beltT", "4"), ("includeFrame", "False"))
+            };
+            var dlg = ComponentParamsDialog.PromptWithPresets(
                 "CONVEYOR_ASSY",
                 "Lắp ghép Cụm Băng Tải (CONVEYOR_ASSY)",
                 "Chọn 4 thanh khung trên để tự khớp kích thước & đặt băng tải lên mặt khung",
+                presets,
                 ParamFieldSpec.Combo("placeMode", "Cách đặt vị trí", new[] { "Chọn 4 thanh khung (tự khớp kích thước)", "Chọn 1 điểm gốc thủ công" }, "Chọn 4 thanh khung (tự khớp kích thước)"),
                 ParamFieldSpec.Num("l", "Chiều dài băng tải L (0 = theo khung)", 2000.0),
                 ParamFieldSpec.Num("w", "Chiều rộng băng tải W (0 = theo khung)", 500.0),
@@ -2089,11 +2107,7 @@ namespace MechanicalToolkit
                 var ed = doc.Editor;
                 if (!DrawingUnitsGuard.Confirm(doc)) return;
 
-                var filter = new SelectionFilter(new[]
-                {
-                    new TypedValue((int)DxfCode.LayerName, "MECH_FRAME,STEEL_STRUCTURAL")
-                });
-                var selRes = ed.GetSelection(new PromptSelectionOptions { MessageForAdding = "\nChọn 4 thanh khung mặt trên để đặt băng tải lên: " }, filter);
+                var selRes = ed.GetSelection(new PromptSelectionOptions { MessageForAdding = "\nChọn 4 thanh khung mặt trên để đặt băng tải lên: " });
                 if (selRes.Status != PromptStatus.OK || selRes.Value == null) return;
 
                 using (doc.LockDocument())

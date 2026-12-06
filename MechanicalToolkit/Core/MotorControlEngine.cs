@@ -75,10 +75,20 @@ namespace MechanicalToolkit.Core
                 {
                     sensor = CadSolidPrimitives.MakeCylinder(p.Diameter * 0.5, p.Length,
                         new Point3d(0, 0, p.Length * 0.5));
+                    // Đai ốc khóa 2 mặt + đầu phát cảm biến
+                    var lockNut1 = CadSolidPrimitives.MakeCylinder(p.Diameter * 0.72, 4.0,
+                        new Point3d(0, 0, p.Length * 0.32));
+                    var lockNut2 = CadSolidPrimitives.MakeCylinder(p.Diameter * 0.72, 4.0,
+                        new Point3d(0, 0, p.Length * 0.52));
+                    var sensingCap = CadSolidPrimitives.MakeCylinder(p.Diameter * 0.45, 3.0,
+                        new Point3d(0, 0, p.Length + 1.5));
+                    CadSolidPrimitives.Unite(sensor, lockNut1);
+                    CadSolidPrimitives.Unite(sensor, lockNut2);
+                    CadSolidPrimitives.Unite(sensor, sensingCap);
                     if (p.IncludeBracket)
                     {
                         var bracket = CadSolidPrimitives.MakeBox(p.Diameter * 2.2, p.Diameter * 1.8, 4.0,
-                            new Point3d(0, 0, p.Length * 0.4));
+                            new Point3d(0, 0, p.Length * 0.42));
                         CadSolidPrimitives.Unite(sensor, bracket);
                     }
                 }
@@ -105,12 +115,23 @@ namespace MechanicalToolkit.Core
 
                 if (p.IsPushButtonBox)
                 {
+                    // Nắp hộp có gờ nổi
+                    var lid = CadSolidPrimitives.MakeBox(p.Width + 4.0, p.Depth + 4.0, 6.0,
+                        new Point3d(p.Width * 0.5, p.Depth * 0.5, p.Height - 3.0));
+                    CadSolidPrimitives.Unite(body, lid);
+
                     int btns = System.Math.Max(1, p.ButtonCount);
                     double step = p.Width / (btns + 1);
                     for (int i = 0; i < btns; i++)
                     {
-                        var btn = CadSolidPrimitives.MakeCylinder(11.0, 12.0,
-                            new Point3d((i + 1) * step, p.Depth * 0.5, p.Height + 6.0));
+                        double bx = (i + 1) * step;
+                        double by = p.Depth * 0.5;
+                        bool isEStop = btns >= 3 && i == btns - 1;
+                        var collar = CadSolidPrimitives.MakeCylinder(12.5, 4.0,
+                            new Point3d(bx, by, p.Height + 2.0));
+                        CadSolidPrimitives.Unite(body, collar);
+                        var btn = CadSolidPrimitives.MakeCylinder(isEStop ? 16.0 : 10.5, isEStop ? 14.0 : 9.0,
+                            new Point3d(bx, by, p.Height + (isEStop ? 11.0 : 8.5)));
                         CadSolidPrimitives.Unite(body, btn);
                     }
                 }

@@ -1,4 +1,5 @@
-﻿using System;
+﻿#if !MYCAD
+using System;
 using System.Windows.Threading;
 using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.Runtime;
@@ -32,6 +33,32 @@ namespace MasterCAD.ExtensionApplications
                 splash.UpdateProgress(5, "Đang khởi động Master CAD...", "Kiểm tra cấu hình Trusted Paths & môi trường AutoCAD");
 
                 try { DesktopShortcutHelper.EnsureTrustedPaths(); } catch (System.Exception swallowedException) { AutoCAD.Shared.Utils.ErrorLog.Write("ExtensionApp", swallowedException); /* Không chặn khởi động nếu Registry bị hạn chế */ }
+
+                var supaLicense = Cad.Contracts.Common.SupabaseLicenseClient.VerifySessionBlocking();
+                var offlineLicense = Cad.Contracts.Common.AccountLicenseService.LoadAndValidate();
+                if (supaLicense.IsValid)
+                {
+                    string modeNote = supaLicense.IsOfflineMode ? $" | {supaLicense.Message}" : " | 1 máy";
+                    ed?.WriteMessage($"\n[MASTER CAD] Google: {supaLicense.Email} (HSD: {supaLicense.ExpiryDisplay}{modeNote})");
+                }
+                else if (offlineLicense.IsValid)
+                {
+                    ed?.WriteMessage($"\n[MASTER CAD] Tài khoản: {offlineLicense.Username} (HSD: {offlineLicense.ExpiryDisplay})");
+                }
+                else
+                {
+                    string reason = !string.IsNullOrEmpty(supaLicense.Email) ? supaLicense.Message : offlineLicense.Message;
+                    ed?.WriteMessage($"\n[MASTER CAD] {reason}");
+                    splash.Hide();
+                    var loginWin = new AccountLoginWindow(reason);
+                    bool? loggedIn = Application.ShowModalWindow(loginWin);
+                    if (loggedIn != true)
+                    {
+                        splash.Close();
+                        return;
+                    }
+                    splash.Show();
+                }
 
                 // 0. Nền CAD: gán CadHost.Current = AutoCAD. Đổi phần mềm CAD chỉ cần thay dòng này + project Cad.Host.<Nền>.
                 Cad.Host.AutoCAD.AutoCadHost.Initialize();
@@ -107,3 +134,35 @@ namespace MasterCAD.ExtensionApplications
         }
     }
 }
+#else
+using System;
+using System.Reflection;
+using Cad.Host;
+using Cad.Host.MyCAD;
+
+namespace MasterCAD.ExtensionApplications
+{
+    /// <summary>
+    /// Điểm khởi tạo của MasterCAD khi chạy trên nền MyCAD (#if MYCAD).
+    /// </summary>
+    public class ExtensionApp
+    {
+        public void Initialize(string host = "127.0.0.1", int port = MyCadHost.DefaultPort)
+        {
+            var cadHost = MyCadHost.Initialize(host, port);
+            cadHost.ActiveDocument?.Editor.WriteMessage("\n[MASTER CAD] Đang khởi động trên nền MyCAD...");
+            LoadApp.LoadPluginAssemblies(cadHost.ActiveDocument?.Editor);
+            LoadApp.RegisterPaletteTabs();
+            if (cadHost is MyCadHost myCad)
+            {
+                myCad.RegisterCommandsFromAssembly(typeof(ExtensionApp).Assembly);
+            }
+        }
+
+        public void Terminate()
+        {
+            MyCadHost.Terminate();
+        }
+    }
+}
+#endif

@@ -67,16 +67,6 @@ namespace MechanicalToolkit
                 editor.WriteMessage($"\n[PART_REPLACE] Chưa hỗ trợ thay quy cách cho loại '{pickedMeta.Category}' (hỗ trợ: khung FRAME_GEN, bu lông).");
         }
 
-        /// <summary>Bật/tắt hỏi nhanh [LanTruoc/HopThoai] trước khi mở hộp thoại thông số.</summary>
-        [CommandMethod("PARAM_MODE")]
-        public void ToggleParameterMode()
-        {
-            ComponentParamsDialog.QuickRepeatEnabled = !ComponentParamsDialog.QuickRepeatEnabled;
-            Application.DocumentManager.MdiActiveDocument?.Editor.WriteMessage(ComponentParamsDialog.QuickRepeatEnabled
-                ? "\n[PARAM_MODE] Bật: lệnh đã có thông số lần trước sẽ hỏi [LanTruoc/HopThoai] — Enter để chạy ngay."
-                : "\n[PARAM_MODE] Tắt: luôn mở hộp thoại thông số.");
-        }
-
         // ------------------------------------------------------------------ KHUNG
         private static void ReplaceFrame(Document document, MechanicalPartMeta pickedMeta)
         {

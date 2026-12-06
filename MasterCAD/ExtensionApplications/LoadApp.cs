@@ -1,9 +1,17 @@
-﻿using System;
+﻿#if !MYCAD
+using System;
 using System.IO;
 using System.Reflection;
 using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Runtime;
 using AutoCAD.Shared.UI;
+#else
+using System;
+using System.IO;
+using System.Reflection;
+using Cad.Host;
+using Cad.Host.MyCAD;
+#endif
 
 namespace MasterCAD.ExtensionApplications
 {
@@ -26,7 +34,11 @@ namespace MasterCAD.ExtensionApplications
         /// <summary>Assembly đã nạp — dùng để tìm [assembly: CadModule] và [CadCommand] của module viết bằng Cad.Host.</summary>
         internal static readonly System.Collections.Generic.List<Assembly> LoadedAssemblies = new();
 
+#if !MYCAD
         internal static void LoadPluginAssemblies(Editor? ed, Action<int, string, string>? onProgress = null)
+#else
+        internal static void LoadPluginAssemblies(ICadEditor? ed, Action<int, string, string>? onProgress = null)
+#endif
         {
             string dir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!;
             int total = PluginAssemblies.Length;
@@ -46,8 +58,10 @@ namespace MasterCAD.ExtensionApplications
                         continue;
                     }
 
+#if !MYCAD
                     // Tương đương lệnh NETLOAD: đăng ký command của assembly với AutoCAD.
                     ExtensionLoader.Load(path);
+#endif
                     var loadedAssembly = Assembly.LoadFrom(path);
                     if (!LoadedAssemblies.Contains(loadedAssembly)) LoadedAssemblies.Add(loadedAssembly);
                     ed?.WriteMessage($"\n  [OK] {name}");
@@ -61,6 +75,7 @@ namespace MasterCAD.ExtensionApplications
 
         internal static void RegisterPaletteTabs()
         {
+#if !MYCAD
             PaletteSetManager.RegisterTab("AiAssistant", "AI Hub", () => new AiAssistantControl());
 
             SheetMetalLaser.SheetMetalModule.RegisterUi();
@@ -74,6 +89,11 @@ namespace MasterCAD.ExtensionApplications
 
             PaletteSetManager.RegisterTab("PartTree", "Cây cấu kiện", () => new PartTreeControl());
             PaletteSetManager.RegisterTab("ProjectBrowser", "DWG Tree", () => new ProjectBrowserControl());
+#else
+            var host = MyCadHost.Instance;
+            if (host != null)
+                foreach (var assembly in LoadedAssemblies) host.LoadModule(assembly);
+#endif
         }
     }
 }

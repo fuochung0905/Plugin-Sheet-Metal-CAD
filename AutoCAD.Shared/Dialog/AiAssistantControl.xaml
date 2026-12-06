@@ -49,6 +49,24 @@
                     </DockPanel>
                 </Border>
 
+                <!-- Account & Web Portal Link -->
+                <Border Background="#151B24" BorderBrush="#2A3444" BorderThickness="1" CornerRadius="4" Padding="8,6" Margin="0,0,0,8">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="6"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="TxtAccountBanner" Grid.Column="0" Text="Tài khoản: Đang kiểm tra..."
+                                   FontSize="11" Foreground="#4EC9B0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                        <Button Grid.Column="1" Content="Web Portal" Padding="8,3" FontSize="10.5"
+                                Style="{StaticResource CadSecondaryBtn}" Click="BtnOpenWebPortal_Click"/>
+                        <Button Grid.Column="3" Content="Đăng xuất" Padding="8,3" FontSize="10.5"
+                                Style="{StaticResource CadSecondaryBtn}" Click="BtnLogoutDevice_Click"/>
+                    </Grid>
+                </Border>
+
                 <!-- Quick Prompt -->
                 <Border Style="{StaticResource CadCard}" Margin="0,0,0,8">
                     <StackPanel>

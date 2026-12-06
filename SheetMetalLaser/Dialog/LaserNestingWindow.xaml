@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="AutoCAD 2025 - Bóc tách, Xếp phôi Laser &amp; Báo giá tự động" 
         Height="620" Width="680" 
-        WindowStartupLocation="CenterScreen"
+        WindowStartupLocation="CenterOwner"
         Background="#1E1E1E" Foreground="#FFFFFF"
         FontFamily="Segoe UI" FontSize="13">
     <Grid Margin="15">

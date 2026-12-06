@@ -4,6 +4,8 @@
     <BuildType Name="Acad2025_Release" />
     <BuildType Name="Acad2026_Debug" />
     <BuildType Name="Acad2026_Release" />
+    <BuildType Name="MyCad_Debug" />
+    <BuildType Name="MyCad_Release" />
     <Platform Name="x64" />
   </Configurations>
   <Folder Name="/Solution Items/">
@@ -34,6 +36,15 @@
     <Platform Project="x64" />
   </Project>
   <Project Path="MechanicalToolkit/MechanicalToolkit.csproj">
+    <Platform Project="x64" />
+  </Project>
+  <Project Path="Cad.Host.Abstractions/Cad.Host.Abstractions.csproj">
+    <Platform Project="x64" />
+  </Project>
+  <Project Path="Cad.Host.AutoCAD/Cad.Host.AutoCAD.csproj">
+    <Platform Project="x64" />
+  </Project>
+  <Project Path="Cad.Host.MyCAD/Cad.Host.MyCAD.csproj">
     <Platform Project="x64" />
   </Project>
 </Solution>

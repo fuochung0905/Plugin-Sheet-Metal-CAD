@@ -27,64 +27,59 @@ namespace MechanicalToolkit
         {
             var document = Application.DocumentManager.MdiActiveDocument;
             if (document == null) return;
-            var editor = document.Editor;
 
-            var kindOptions = new PromptKeywordOptions("\nLoại truyền động [BangTai/VitMe/BanXoay] <BangTai>: ") { AllowNone = true };
-            foreach (var keyword in new[] { "BangTai", "VitMe", "BanXoay" }) kindOptions.Keywords.Add(keyword);
-            kindOptions.Keywords.Default = "BangTai";
-            var kind = editor.GetKeywords(kindOptions);
-            if (kind.Status == PromptStatus.Cancel) return;
-            string kindName = kind.Status == PromptStatus.OK ? kind.StringResult : "BangTai";
+            var dialog = ComponentParamsDialog.Prompt("CALC_MOTOR",
+                "Tính chọn Động cơ (CALC_MOTOR)",
+                "Chọn loại truyền động để hiển thị đúng các thông số cần nhập",
+                ParamFieldSpec.Combo("driveType", "Loại truyền động", new[] { "Băng tải", "Vít me bi", "Bàn xoay chia độ" }, "Băng tải"),
+                // Băng tải
+                ParamFieldSpec.Num("load", "Tải trên băng (tổng cùng lúc)", 100, "kg"),
+                ParamFieldSpec.Num("belt", "Khối lượng băng + con lăn quay", 15, "kg"),
+                ParamFieldSpec.Num("convSpeed", "Tốc độ băng", 0.3, "m/s"),
+                ParamFieldSpec.Num("pulley", "Đường kính puly chủ động", 100),
+                ParamFieldSpec.Num("incline", "Góc nghiêng", 0, "°"),
+                // Vít me bi
+                ParamFieldSpec.Num("mass", "Khối lượng di chuyển", 50, "kg"),
+                ParamFieldSpec.Num("force", "Lực ngoài (gia công, ép)", 0, "N"),
+                ParamFieldSpec.Num("lead", "Bước vít", 10),
+                ParamFieldSpec.Num("diameter", "Đường kính vít", 20),
+                ParamFieldSpec.Num("length", "Chiều dài vít", 800),
+                ParamFieldSpec.Num("screwSpeed", "Tốc độ tịnh tiến", 250, "mm/s"),
+                ParamFieldSpec.Check("vertical", "Trục đứng", false),
+                // Chung Băng tải + Vít me
+                ParamFieldSpec.Num("friction", "Hệ số ma sát (băng trượt 0.3 / con lăn 0.04 / ray 0.01)", 0.3, ""),
+                ParamFieldSpec.Num("accel", "Thời gian tăng tốc", 1.0, "s"),
+                // Bàn xoay
+                ParamFieldSpec.Num("tableMass", "Khối lượng bàn (đĩa đặc)", 30, "kg"),
+                ParamFieldSpec.Num("tableDiameter", "Đường kính bàn", 500),
+                ParamFieldSpec.Num("loadMass", "Khối lượng tải/đồ gá", 20, "kg"),
+                ParamFieldSpec.Num("loadRadius", "Bán kính trọng tâm tải", 180),
+                ParamFieldSpec.Num("angle", "Góc chia mỗi bước", 90, "°"),
+                ParamFieldSpec.Num("time", "Thời gian mỗi bước", 1.0, "s"),
+                ParamFieldSpec.Num("rotaryFriction", "Mô-men ma sát ổ/phớt", 2, "N·m"));
+            if (dialog == null) return;
 
-            MotorSizingResult? motor = null;
+            string kindName = dialog.GetString("driveType", "Băng tải");
+            MotorSizingResult motor;
             string title;
-            if (kindName == "VitMe")
+            if (kindName.Contains("Vít me"))
             {
                 title = "Chọn động cơ — vít me bi";
-                var dialog = ComponentParamsDialog.Prompt("CALC_MOTOR_SCREW", title, "Tải trượt trên ray dẫn hướng. Trục đứng: lực = trọng lượng tải.",
-                    ParamFieldSpec.Num("mass", "Khối lượng di chuyển", 50, "kg"),
-                    ParamFieldSpec.Num("force", "Lực ngoài (gia công, ép)", 0, "N"),
-                    ParamFieldSpec.Num("friction", "Hệ số ma sát ray", 0.01, ""),
-                    ParamFieldSpec.Num("lead", "Bước vít", 10),
-                    ParamFieldSpec.Num("diameter", "Đường kính vít", 20),
-                    ParamFieldSpec.Num("length", "Chiều dài vít", 800),
-                    ParamFieldSpec.Num("speed", "Tốc độ", 250, "mm/s"),
-                    ParamFieldSpec.Num("accel", "Thời gian tăng tốc", 0.2, "s"),
-                    ParamFieldSpec.Check("vertical", "Trục đứng", false));
-                if (dialog == null) return;
                 motor = MotorSizingCalculator.BallScrew(dialog.GetDouble("mass", 50), dialog.GetDouble("force", 0), dialog.GetDouble("friction", 0.01),
-                    dialog.GetDouble("lead", 10), dialog.GetDouble("diameter", 20), dialog.GetDouble("length", 800), dialog.GetDouble("speed", 250),
+                    dialog.GetDouble("lead", 10), dialog.GetDouble("diameter", 20), dialog.GetDouble("length", 800), dialog.GetDouble("screwSpeed", 250),
                     dialog.GetDouble("accel", 0.2), dialog.GetBool("vertical", false));
             }
-            else if (kindName == "BanXoay")
+            else if (kindName.Contains("Bàn xoay"))
             {
                 title = "Chọn động cơ — bàn xoay chia độ";
-                var dialog = ComponentParamsDialog.Prompt("CALC_MOTOR_ROTARY", title, "Biên dạng tam giác: nửa thời gian tăng tốc, nửa giảm tốc.",
-                    ParamFieldSpec.Num("tableMass", "Khối lượng bàn (đĩa đặc)", 30, "kg"),
-                    ParamFieldSpec.Num("tableDiameter", "Đường kính bàn", 500),
-                    ParamFieldSpec.Num("loadMass", "Khối lượng tải/đồ gá", 20, "kg"),
-                    ParamFieldSpec.Num("loadRadius", "Bán kính trọng tâm tải", 180),
-                    ParamFieldSpec.Num("angle", "Góc chia mỗi bước", 90, "°"),
-                    ParamFieldSpec.Num("time", "Thời gian mỗi bước", 1.0, "s"),
-                    ParamFieldSpec.Num("friction", "Mô-men ma sát ổ/phớt", 2, "N·m"));
-                if (dialog == null) return;
                 motor = MotorSizingCalculator.RotaryTable(dialog.GetDouble("tableMass", 30), dialog.GetDouble("tableDiameter", 500), dialog.GetDouble("loadMass", 20),
-                    dialog.GetDouble("loadRadius", 180), dialog.GetDouble("angle", 90), dialog.GetDouble("time", 1), dialog.GetDouble("friction", 2));
+                    dialog.GetDouble("loadRadius", 180), dialog.GetDouble("angle", 90), dialog.GetDouble("time", 1), dialog.GetDouble("rotaryFriction", 2));
             }
             else
             {
                 title = "Chọn động cơ — băng tải";
-                var dialog = ComponentParamsDialog.Prompt("CALC_MOTOR_CONVEYOR", title, "Hệ số ma sát: băng trượt trên tấm 0.3; băng chạy trên con lăn 0.04.",
-                    ParamFieldSpec.Num("load", "Tải trên băng (tổng cùng lúc)", 100, "kg"),
-                    ParamFieldSpec.Num("belt", "Khối lượng băng + con lăn quay", 15, "kg"),
-                    ParamFieldSpec.Num("friction", "Hệ số ma sát", 0.3, ""),
-                    ParamFieldSpec.Num("speed", "Tốc độ băng", 0.3, "m/s"),
-                    ParamFieldSpec.Num("pulley", "Đường kính puly chủ động", 100),
-                    ParamFieldSpec.Num("incline", "Góc nghiêng", 0, "°"),
-                    ParamFieldSpec.Num("accel", "Thời gian khởi động", 1.0, "s"));
-                if (dialog == null) return;
                 motor = MotorSizingCalculator.Conveyor(dialog.GetDouble("load", 100), dialog.GetDouble("belt", 15), dialog.GetDouble("friction", 0.3),
-                    dialog.GetDouble("speed", 0.3), dialog.GetDouble("pulley", 100), dialog.GetDouble("incline", 0), dialog.GetDouble("accel", 1));
+                    dialog.GetDouble("convSpeed", 0.3), dialog.GetDouble("pulley", 100), dialog.GetDouble("incline", 0), dialog.GetDouble("accel", 1));
             }
 
             var result = new DesignCheckResult { Title = title };

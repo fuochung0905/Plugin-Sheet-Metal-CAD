@@ -75,5 +75,29 @@ namespace MasterCAD.Tests
             Assert.Single(result.Warnings, warning => warning.Contains("Lỗ"));
             Assert.Equal(600, PressBrakeChecker.ResolveTensileStrength("Inox 304"));
         }
+
+        [Fact]
+        public void SheetMetalStandards_And_MinBendRadius()
+        {
+            var al6061 = Cad.Geometry.Mechanical.MechanicalStandardsCatalog.ResolveSheetMetalRule("Nhôm 6061");
+            Assert.Equal(2.0, al6061.MinBendRadiusFactor);
+
+            var relief = Cad.Geometry.Mechanical.MechanicalStandardsCatalog.CalculateBendRelief(2.0, 2.0);
+            Assert.Equal(2.0, relief.WidthMm);
+            Assert.Equal(4.5, relief.DepthMm);
+            Assert.Equal(0.5, relief.CornerSeamGapMm);
+
+            Assert.Equal(0.3, Cad.Geometry.Mechanical.MechanicalStandardsCatalog.Iso2768MediumLinearTolerance(50));
+            Assert.Contains(Cad.Geometry.Mechanical.MechanicalStandardsCatalog.SmacnaGauges, g => g.Gauge == 20 && Math.Abs(g.NominalThicknessMm - 1.0) < 0.01);
+
+            var crackRisk = PressBrakeChecker.Check(new PressBrakeCheckInput
+            {
+                Thickness = 2.0,
+                Material = "Nhôm 6061",
+                InnerRadius = 2.0, // < 2.0 * 2.0 = 4.0mm
+                DieOpening = 16
+            });
+            Assert.Contains(crackRisk.Warnings, w => w.Contains("Rmin"));
+        }
     }
 }

@@ -128,6 +128,15 @@ namespace MechanicalToolkit.Core
                     CadSolidPrimitives.Unite(housing, foot);
                     CadSolidPrimitives.Unite(housing, outer);
                     CadSolidPrimitives.Subtract(housing, bore);
+
+                    // 2 lỗ bắt bu lông trên chân đế gối đỡ
+                    double boltOffsetX = baseLen * 0.36;
+                    double boltHoleR = System.Math.Max(4.5, p.BoreDiameter * 0.22);
+                    double footZ = -p.OuterDiameter * 0.55;
+                    double footH = p.OuterDiameter * 0.45;
+                    CadSolidPrimitives.Subtract(housing, CadSolidPrimitives.MakeCylinder(boltHoleR, footH, new Point3d(-boltOffsetX, 0, footZ)));
+                    CadSolidPrimitives.Subtract(housing, CadSolidPrimitives.MakeCylinder(boltHoleR, footH, new Point3d(boltOffsetX, 0, footZ)));
+
                     housing.TransformBy(Matrix3d.Displacement(center.GetAsVector()));
 
                     return CadSolidPrimitives.SavePart(

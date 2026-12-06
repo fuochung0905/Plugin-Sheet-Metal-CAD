@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <RootNamespace>Cad.Host.MyCAD</RootNamespace>
+    <AssemblyName>Cad.Host.MyCAD</AssemblyName>
+    <ReferenceAutoCAD>false</ReferenceAutoCAD>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Cad.Host.Abstractions\Cad.Host.Abstractions.csproj" />
+  </ItemGroup>
+</Project>

@@ -41,8 +41,8 @@ namespace AutoCAD.Shared.UI
         };
 
         /// <summary>
-        /// true = tiếp tục lệnh. Bản vẽ mm hoặc không khai báo: luôn tiếp tục.
-        /// Đơn vị khác: hỏi [TiepTuc/DatMm/Huy] một lần cho mỗi bản vẽ.
+        /// true = tiếp tục lệnh. Bản vẽ khác mm sẽ ghi nhắc 1 dòng ở command line (mỗi bản vẽ 1 lần),
+        /// không hiện menu [TiepTuc/DatMm/Huy] gây gián đoạn thao tác.
         /// </summary>
         public static bool Confirm(Document? doc)
         {
@@ -50,36 +50,14 @@ namespace AutoCAD.Shared.UI
             var u = doc.Database.Insunits;
             if (u == UnitsValue.Millimeters || u == UnitsValue.Undefined) return true;
             string key = doc.Name ?? string.Empty;
-            if (Acknowledged.Contains(key)) return true;
+            if (!Acknowledged.Add(key)) return true;
 
-            var ed = doc.Editor;
             double k = MillimetersPerUnit(u);
-            ed.WriteMessage($"\n[Đơn vị] Bản vẽ khai báo INSUNITS = {UnitName(u)}" +
-                            (k > 0 ? $" (1 đơn vị = {k:0.###} mm)." : ".") +
-                            " Plugin dựng chi tiết, tính chiều dài cắt & khối lượng theo MILIMÉT.");
-            var opt = new PromptKeywordOptions("\nTiếp tục dựng theo mm? [TiepTuc/DatMm/Huy] <Huy>: ") { AllowNone = true };
-            opt.Keywords.Add("TiepTuc");
-            opt.Keywords.Add("DatMm");
-            opt.Keywords.Add("Huy");
-            opt.Keywords.Default = "Huy";
-            var r = ed.GetKeywords(opt);
-            string pick = r.Status == PromptStatus.OK ? r.StringResult : "Huy";
-
-            if (pick == "DatMm")
-            {
-                // Chỉ đổi khai báo đơn vị — KHÔNG co giãn hình đã có
-                using (doc.LockDocument())
-                    doc.Database.Insunits = UnitsValue.Millimeters;
-                ed.WriteMessage("\n[Đơn vị] Đã đặt INSUNITS = mm (hình có sẵn không bị co giãn; dùng SCALE nếu bản vẽ gốc vẽ theo đơn vị khác).");
-                return true;
-            }
-            if (pick == "TiepTuc")
-            {
-                Acknowledged.Add(key);
-                return true;
-            }
-            ed.WriteMessage("\n[Đơn vị] Đã hủy lệnh.");
-            return false;
+            doc.Editor.WriteMessage(
+                $"\n[Đơn vị] Bản vẽ đang đặt INSUNITS = {UnitName(u)}" +
+                (k > 0 ? $" (1 đơn vị = {k:0.###} mm)." : ".") +
+                " Plugin dựng & tính theo MILIMÉT (dùng lệnh UNITS nếu cần đổi).");
+            return true;
         }
 
         /// <summary>Nhắc nhẹ khi mở/kích hoạt bản vẽ (không chặn).</summary>

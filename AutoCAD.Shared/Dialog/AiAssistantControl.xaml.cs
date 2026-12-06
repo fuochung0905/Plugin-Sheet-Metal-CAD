@@ -30,12 +30,36 @@ namespace AutoCAD.Shared.UI
                 TxtStatus.Text = LocalizationService.T(
                     $"Bản vẽ hiện tại: [{docName}] | PaletteSet & EventHub đang hoạt động.",
                     $"Active drawing: [{docName}] | PaletteSet & EventHub active.");
+
+                var supa = Cad.Contracts.Common.SupabaseLicenseClient.LoadSession();
+                if (supa != null && !string.IsNullOrEmpty(supa.Email))
+                {
+                    TxtAccountBanner.Text = $"Google: {supa.Email}";
+                }
+                else
+                {
+                    var off = Cad.Contracts.Common.AccountLicenseService.LoadLocalLicense();
+                    TxtAccountBanner.Text = off != null
+                        ? $"Tài khoản: {off.Username} ({off.Expiry})"
+                        : "Chưa kích hoạt tài khoản";
+                }
             }
             catch (System.Exception swallowedException)
             {
                 AutoCAD.Shared.Utils.ErrorLog.Write("AiAssistantControl.xaml", swallowedException);
                 TxtStatus.Text = LocalizationService.T("Chưa mở bản vẽ", "No drawing open");
             }
+        }
+
+        private void BtnOpenWebPortal_Click(object sender, RoutedEventArgs e)
+        {
+            Cad.Contracts.Common.SupabaseLicenseClient.OpenWebPortal();
+        }
+
+        private void BtnLogoutDevice_Click(object sender, RoutedEventArgs e)
+        {
+            SendAutoCadCommand("ACCOUNT_LOGOUT");
+            TxtAccountBanner.Text = "Đã đăng xuất thiết bị này";
         }
 
         private static void SendAutoCadCommand(string command)

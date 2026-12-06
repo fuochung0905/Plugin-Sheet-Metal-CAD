@@ -1,0 +1,82 @@
+<Window x:Class="AutoCAD.Shared.UI.AccountLoginWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:themes="clr-namespace:AutoCAD.Shared.Themes"
+        Title="Master CAD Suite 2025 — Đăng nhập tài khoản"
+        Width="460"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="NoResize"
+        ShowInTaskbar="True"
+        Background="#13171F"
+        Foreground="#E6EDF3"
+        FontFamily="Segoe UI"
+        FontSize="12.5">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <themes:CadDarkTheme/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Style="{StaticResource CadHeaderCard}" Margin="0,0,0,12">
+            <StackPanel>
+                <TextBlock Text="MASTER CAD SUITE 2025" FontSize="16" FontWeight="Bold" Foreground="{StaticResource CadAccentCyan}"/>
+                <TextBlock Text="Đăng nhập tài khoản để kích hoạt bản quyền (1 máy / tài khoản • hỗ trợ offline 3 ngày)"
+                           FontSize="11.5" Foreground="{StaticResource CadTextSecondary}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+            </StackPanel>
+        </Border>
+
+        <Border Grid.Row="1" Style="{StaticResource CadCard}" Margin="0,0,0,12">
+            <StackPanel>
+                <TextBlock x:Name="TxtReason" Text="Vui lòng đăng nhập tài khoản được cấp License."
+                           Foreground="#E5C07B" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10"/>
+
+                <TextBlock Text="Email tài khoản:" FontSize="11.5" Foreground="#9BA6B8" Margin="0,0,0,3"/>
+                <TextBox x:Name="TxtEmail" Margin="0,0,0,8"/>
+
+                <TextBlock Text="Mật khẩu:" FontSize="11.5" Foreground="#9BA6B8" Margin="0,0,0,3"/>
+                <PasswordBox x:Name="TxtPassword" Background="#161A20" Foreground="#E6EDF3" BorderBrush="#343D4D"
+                             BorderThickness="1" Padding="6,5" Margin="0,0,0,12"/>
+
+                <Button x:Name="BtnPasswordSignIn" Content="Đăng nhập"
+                        Style="{StaticResource CadPrimaryBtn}" Padding="14,9" FontWeight="SemiBold" FontSize="13"
+                        Margin="0,0,0,8" Click="BtnPasswordSignIn_Click"/>
+
+                <Button x:Name="BtnOpenPortal" Content="Mở Web Portal (Đăng ký / Quản lý thiết bị)"
+                        Style="{StaticResource CadSecondaryBtn}" Padding="12,7"
+                        Margin="0,0,0,10" Click="BtnOpenPortal_Click"/>
+
+                <Expander Header="Tùy chọn khác (Mã Offline)" Foreground="#9BA6B8" FontSize="11.5">
+                    <StackPanel Margin="0,8,0,0">
+                        <TextBlock Text="Tên tài khoản:" FontSize="11" Foreground="#9BA6B8" Margin="0,0,0,2"/>
+                        <TextBox x:Name="TxtOfflineUser" Margin="0,0,0,6"/>
+                        <TextBlock Text="Mã kích hoạt:" FontSize="11" Foreground="#9BA6B8" Margin="0,0,0,2"/>
+                        <TextBox x:Name="TxtOfflineKey" Margin="0,0,0,8" FontFamily="Consolas"/>
+                        <Button Content="Kích hoạt Offline" Style="{StaticResource CadPrimaryBtn}"
+                                Padding="10,6" Click="BtnOfflineActivate_Click"/>
+                    </StackPanel>
+                </Expander>
+            </StackPanel>
+        </Border>
+
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="TxtStatus" Grid.Column="0" VerticalAlignment="Center"
+                       FontSize="11.5" Foreground="#9BA6B8" TextWrapping="Wrap"/>
+            <Button Grid.Column="1" Content="Đóng" Style="{StaticResource CadSecondaryBtn}"
+                    Padding="16,7" IsCancel="True" Click="BtnClose_Click"/>
+        </Grid>
+    </Grid>
+</Window>

@@ -20,6 +20,7 @@ namespace AutoCAD.Shared.UI
         private Point3d _cursor;
 
         public double Angle { get; set; }
+        public bool IsFlipped { get; set; }
         public Point3d Cursor => _cursor;
 
         public PreviewPlacementJig(List<Entity> preview, Matrix3d ucs, string prompt, bool lockToUcsPlane = false)
@@ -31,23 +32,33 @@ namespace AutoCAD.Shared.UI
             _cursor = Point3d.Origin.TransformBy(ucs);
         }
 
-        /// <summary>Ma trận đặt: toạ độ cục bộ (đã dựng tại gốc, trục theo UCS) → vị trí con trỏ, xoay quanh Z của UCS.</summary>
+        /// <summary>Ma trận đặt: toạ độ cục bộ (đã dựng tại gốc, trục theo UCS) → vị trí con trỏ, xoay quanh Z và lật mặt quanh X của UCS.</summary>
         public Matrix3d PlacementTransform()
         {
             var local = _cursor.TransformBy(_ucs.Inverse());
             if (_lockToUcsPlane) local = new Point3d(local.X, local.Y, 0);
-            return _ucs * Matrix3d.Displacement(local.GetAsVector()) * Matrix3d.Rotation(Angle, Vector3d.ZAxis, Point3d.Origin);
+            var flip = IsFlipped ? Matrix3d.Rotation(Math.PI, Vector3d.XAxis, Point3d.Origin) : Matrix3d.Identity;
+            return _ucs * Matrix3d.Displacement(local.GetAsVector()) * Matrix3d.Rotation(Angle, Vector3d.ZAxis, Point3d.Origin) * flip;
         }
 
         protected override SamplerStatus Sampler(JigPrompts prompts)
         {
-            var opt = new JigPromptPointOptions($"{_prompt} [Xoay90] (góc hiện tại {Angle * 180 / Math.PI:0}°): ")
+            string flipState = IsFlipped ? ", lật 180°" : string.Empty;
+            var opt = new JigPromptPointOptions($"{_prompt} [Xoay90/LatMat] (góc {Angle * 180 / Math.PI:0}°{flipState}): ")
             {
                 UserInputControls = UserInputControls.Accept3dCoordinates | UserInputControls.NullResponseAccepted
             };
             opt.Keywords.Add("Xoay90");
+            opt.Keywords.Add("LatMat");
             var r = prompts.AcquirePoint(opt);
-            if (r.Status == PromptStatus.Keyword) return SamplerStatus.OK;
+            if (r.Status == PromptStatus.Keyword)
+            {
+                if (string.Equals(r.StringResult, "LatMat", StringComparison.OrdinalIgnoreCase))
+                    IsFlipped = !IsFlipped;
+                else
+                    Angle = (Angle + Math.PI / 2) % (2 * Math.PI);
+                return SamplerStatus.OK;
+            }
             if (r.Status != PromptStatus.OK) return SamplerStatus.Cancel;
             if (r.Value.DistanceTo(_cursor) < 1e-6) return SamplerStatus.NoChange;
             _cursor = r.Value;
@@ -210,7 +221,7 @@ namespace AutoCAD.Shared.UI
                     var r = ed.Drag(jig);
                     if (r.Status == PromptStatus.Keyword)
                     {
-                        jig.Angle = (jig.Angle + Math.PI / 2) % (2 * Math.PI);
+                        // Sampler đã cập nhật Angle / IsFlipped
                         continue;
                     }
                     placed = r.Status == PromptStatus.OK;

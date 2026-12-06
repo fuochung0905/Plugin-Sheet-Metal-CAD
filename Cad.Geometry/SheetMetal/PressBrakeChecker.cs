@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Cad.Geometry.Drafting;
+using Cad.Geometry.Mechanical;
 
 namespace Cad.Geometry.SheetMetal
 {
@@ -74,15 +75,20 @@ namespace Cad.Geometry.SheetMetal
             double tensile = input.TensileStrengthMpa > 0 ? input.TensileStrengthMpa : ResolveTensileStrength(input.Material);
             double dieOpening = input.DieOpening > 0 ? input.DieOpening : RecommendedDieOpening(thickness);
             bool stainless = tensile >= 550;
+            var smRule = MechanicalStandardsCatalog.ResolveSheetMetalRule(input.Material);
             double innerRadius = input.InnerRadius > 0 ? input.InnerRadius : thickness;
+            double minBendRadius = Math.Round(smRule.MinBendRadiusFactor * thickness, 2);
             var result = new PressBrakeCheckResult
             {
                 DieOpening = dieOpening,
                 TensileStrengthMpa = tensile,
                 NaturalInnerRadius = Math.Round(dieOpening * (stainless ? 0.20 : 0.16), 2),
                 MinimumFlange = Math.Round(0.7 * dieOpening, 1),
-                MinimumHoleDistance = Math.Round(2.5 * thickness + innerRadius, 1)
+                MinimumHoleDistance = Math.Round(smRule.MinHoleToBendFactor * thickness + innerRadius, 1)
             };
+
+            if (input.InnerRadius > 0 && input.InnerRadius < minBendRadius * 0.95)
+                result.Warnings.Add($"Bán kính chấn trong R{input.InnerRadius:0.#} < Rmin {minBendRadius:0.#} mm cho {smRule.MaterialCode} — dễ nứt mép ngoài khi chấn.");
 
             if (dieOpening < 6 * thickness * 0.95)
                 result.Warnings.Add($"Khuôn V{dieOpening:0} < 6·t — lực chấn tăng mạnh, dễ nứt vật liệu.");

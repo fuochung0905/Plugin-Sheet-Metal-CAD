@@ -5,8 +5,8 @@
     Chạy:  dotnet test Tests\MasterCAD.Tests   (hoặc RunTests.bat ở thư mục gốc)
   -->
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
-    <Configurations>Debug;Release;Acad2024_Debug;Acad2024_Release;Acad2025_Debug;Acad2025_Release;Acad2026_Debug;Acad2026_Release</Configurations>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Configurations>Debug;Release;Acad2024_Debug;Acad2024_Release;Acad2025_Debug;Acad2025_Release;Acad2026_Debug;Acad2026_Release;MyCad_Debug;MyCad_Release</Configurations>
     <Platforms>AnyCPU;x64</Platforms>
     <PlatformTarget>AnyCPU</PlatformTarget>
     <IsPackable>false</IsPackable>
@@ -30,6 +30,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Cad.Contracts\Cad.Contracts.csproj" />
     <ProjectReference Include="..\..\Cad.Geometry\Cad.Geometry.csproj" />
+    <ProjectReference Include="..\..\Cad.Host.Abstractions\Cad.Host.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Cad.Host.MyCAD\Cad.Host.MyCAD.csproj" />
     <!-- Bộ tính phương án khung nằm trong MechanicalToolkit nhưng không phụ thuộc AutoCAD -->
     <Compile Include="..\..\MechanicalToolkit\Core\FrameCutPlanCalculator.cs" Link="Linked\FrameCutPlanCalculator.cs" />
   </ItemGroup>

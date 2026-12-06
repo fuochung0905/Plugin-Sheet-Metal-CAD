@@ -3,11 +3,11 @@
     Targets dùng chung cho mọi project (tương tự newcad\Directory.Build.targets).
     Thuộc tính & reference AutoCAD nằm ở Directory.Build.props.
   -->
-  <Target Name="GenerateScr" AfterTargets="Build">
+  <Target Name="GenerateScr" AfterTargets="Build" Condition="'$(IsMyCadConfig)' != 'true'">
     <WriteLinesToFile File="$(TargetDir)Load$(ProjectName).scr" Lines="NETLOAD &quot;$(TargetPath)&quot;" Overwrite="true" Encoding="UTF-8" />
   </Target>
 
-  <Target Name="CreateDesktopShortcutOnBuild" AfterTargets="Build" Condition="'$(ProjectName)' == 'AutoCAD.Shared'">
+  <Target Name="CreateDesktopShortcutOnBuild" AfterTargets="Build" Condition="'$(ProjectName)' == 'AutoCAD.Shared' and '$(IsMyCadConfig)' != 'true'">
     <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(SolutionDir)CreateDesktopShortcut.ps1&quot; -AcadVersion $(AcadVersion) -Configuration $(Configuration)" ContinueOnError="true" />
   </Target>
 
@@ -19,7 +19,7 @@
     <_AcadPlugin Include="MasterCAD" />
   </ItemGroup>
 
-  <Target Name="GenerateLoadAllScr" AfterTargets="Build" Condition="'$(ProjectName)' == 'MasterCAD'">
+  <Target Name="GenerateLoadAllScr" AfterTargets="Build" Condition="'$(ProjectName)' == 'MasterCAD' and '$(IsMyCadConfig)' != 'true'">
     <WriteLinesToFile File="$(SolutionDir)LoadAllPlugins_$(AcadVersion).scr"
                       Lines="@(_AcadPlugin->'NETLOAD &quot;$(TargetDir)%(Identity).dll&quot;')"
                       Overwrite="true" Encoding="UTF-8" />

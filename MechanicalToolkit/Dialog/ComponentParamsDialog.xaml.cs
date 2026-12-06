@@ -61,6 +61,19 @@ namespace MechanicalToolkit.UI
         };
     }
 
+    public sealed class ParamPreset
+    {
+        public string Label { get; init; } = string.Empty;
+        public Dictionary<string, string> Values { get; init; } = new(StringComparer.OrdinalIgnoreCase);
+
+        public static ParamPreset Create(string label, params (string Key, string Value)[] pairs)
+        {
+            var dict = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var (k, v) in pairs) dict[k] = v;
+            return new ParamPreset { Label = label, Values = dict };
+        }
+    }
+
     public partial class ComponentParamsDialog : Window
     {
         private static readonly Dictionary<string, Dictionary<string, string>> MemoryCache = new(StringComparer.OrdinalIgnoreCase);
@@ -71,7 +84,7 @@ namespace MechanicalToolkit.UI
         private readonly Dictionary<string, FrameworkElement> _rows = new();
         private readonly Dictionary<string, string> _values = new();
 
-        public ComponentParamsDialog(string cacheKey, string title, string subtitle, List<ParamFieldSpec> fields)
+        public ComponentParamsDialog(string cacheKey, string title, string subtitle, List<ParamFieldSpec> fields, ParamPreset[]? presets = null)
         {
             InitializeComponent();
             _cacheKey = cacheKey;
@@ -82,42 +95,22 @@ namespace MechanicalToolkit.UI
             TxtSubtitle.Text = subtitle;
 
             MemoryCache.TryGetValue(cacheKey, out var cached);
+            BuildPresetsBar(presets);
             BuildFieldRows(cached);
+            Loaded += (_, _) =>
+            {
+                if (Owner == null) WindowStartupLocation = WindowStartupLocation.CenterScreen;
+                UpdatePreview();
+            };
         }
 
-        /// <summary>true: khi lệnh đã có thông số lần trước, hỏi trên dòng lệnh [LanTruoc/HopThoai] thay vì mở hộp thoại ngay.</summary>
-        public static bool QuickRepeatEnabled { get; set; } = false;
-
         public static ComponentParamsDialog? Prompt(string cacheKey, string title, string subtitle, params ParamFieldSpec[] fields)
+            => PromptWithPresets(cacheKey, title, subtitle, null, fields);
+
+        public static ComponentParamsDialog? PromptWithPresets(string cacheKey, string title, string subtitle, ParamPreset[]? presets, params ParamFieldSpec[] fields)
         {
             EnsureCacheLoaded();
-            var dialog = new ComponentParamsDialog(cacheKey, title, subtitle, new List<ParamFieldSpec>(fields));
-
-            if (QuickRepeatEnabled && MemoryCache.TryGetValue(cacheKey, out var cachedValues) && cachedValues.Count > 0)
-            {
-                var editor = AcadApp.DocumentManager.MdiActiveDocument?.Editor;
-                if (editor != null)
-                {
-                    var options = new Autodesk.AutoCAD.EditorInput.PromptKeywordOptions(
-                        $"\n{title} — lần trước: {dialog.SummarizeCachedValues(cachedValues)}\nDùng thông số: ")
-                    {
-                        AllowNone = true
-                    };
-                    options.Keywords.Add("LanTruoc");
-                    options.Keywords.Add("HopThoai");
-                    options.Keywords.Default = "LanTruoc";
-                    var answer = editor.GetKeywords(options);
-                    if (answer.Status == Autodesk.AutoCAD.EditorInput.PromptStatus.Cancel) return null;
-                    bool reuse = answer.Status == Autodesk.AutoCAD.EditorInput.PromptStatus.None
-                                 || (answer.Status == Autodesk.AutoCAD.EditorInput.PromptStatus.OK && answer.StringResult == "LanTruoc");
-                    if (reuse)
-                    {
-                        dialog.LoadValuesFromCache(cachedValues);
-                        dialog.Close();
-                        return dialog;
-                    }
-                }
-            }
+            var dialog = new ComponentParamsDialog(cacheKey, title, subtitle, new List<ParamFieldSpec>(fields), presets);
 
             bool? confirmed = AcadApp.ShowModalWindow(dialog);
             return confirmed == true ? dialog : null;
@@ -128,37 +121,6 @@ namespace MechanicalToolkit.UI
         {
             EnsureCacheLoaded();
             if (MemoryCache.TryGetValue(cacheKey, out var cachedValues) && cachedValues.Remove(fieldKey)) SaveCache();
-        }
-
-        private void LoadValuesFromCache(Dictionary<string, string> cachedValues)
-        {
-            foreach (var spec in _specs)
-            {
-                if (cachedValues.TryGetValue(spec.Key, out var cachedValue))
-                {
-                    if (spec.Kind == ParamFieldKind.Combo && spec.Options.Length > 0 && Array.IndexOf(spec.Options, cachedValue) < 0)
-                        cachedValue = spec.DefaultValue; // danh sách lựa chọn đã đổi
-                    _values[spec.Key] = cachedValue;
-                }
-                else
-                {
-                    _values[spec.Key] = spec.Kind == ParamFieldKind.Bool ? spec.DefaultBool.ToString() : spec.DefaultValue;
-                }
-            }
-        }
-
-        private string SummarizeCachedValues(Dictionary<string, string> cachedValues)
-        {
-            var parts = new List<string>();
-            foreach (var spec in _specs)
-            {
-                if (!cachedValues.TryGetValue(spec.Key, out var value)) continue;
-                string shown = spec.Kind == ParamFieldKind.Bool ? (value == bool.TrueString ? "có" : "không") : value + (spec.Kind == ParamFieldKind.Number ? spec.Unit : string.Empty);
-                parts.Add($"{spec.Label}={shown}");
-                if (parts.Count >= 5) break;
-            }
-            string summary = string.Join("; ", parts);
-            return summary.Length > 160 ? summary.Substring(0, 157) + "..." : summary;
         }
 
         // ---------- Lưu thông số giữa các phiên AutoCAD (%AppData%\MasterCAD\component-params.json)
@@ -227,6 +189,53 @@ namespace MechanicalToolkit.UI
         public bool GetBool(string key, bool fallback = true) =>
             _values.TryGetValue(key, out var raw) && bool.TryParse(raw, out bool val) ? val : fallback;
 
+        private void BuildPresetsBar(ParamPreset[]? presets)
+        {
+            if (presets == null || presets.Length == 0) return;
+            PresetsHost.Visibility = Visibility.Visible;
+            var btnStyle = TryFindResource("CadSecondaryBtn") as Style;
+            foreach (var preset in presets)
+            {
+                var btn = new Button
+                {
+                    Content = preset.Label,
+                    Padding = new Thickness(8, 4, 8, 4),
+                    Margin = new Thickness(0, 0, 6, 4),
+                    FontSize = 11.5
+                };
+                if (btnStyle != null) btn.Style = btnStyle;
+                btn.Click += (_, _) => ApplyPreset(preset);
+                PresetsHost.Children.Add(btn);
+            }
+        }
+
+        private void ApplyPreset(ParamPreset preset)
+        {
+            foreach (var (key, val) in preset.Values)
+            {
+                if (!_controls.TryGetValue(key, out var ctrl)) continue;
+                switch (ctrl)
+                {
+                    case TextBox tb:
+                        tb.Text = val;
+                        break;
+                    case CheckBox chk:
+                        if (bool.TryParse(val, out bool b)) chk.IsChecked = b;
+                        break;
+                    case ComboBox cmb:
+                        for (int i = 0; i < cmb.Items.Count; i++)
+                        {
+                            if (string.Equals(cmb.Items[i]?.ToString(), val, StringComparison.OrdinalIgnoreCase))
+                            {
+                                cmb.SelectedIndex = i;
+                                break;
+                            }
+                        }
+                        break;
+                }
+            }
+        }
+
         private void BuildFieldRows(Dictionary<string, string>? cached)
         {
             var labelBrush = new SolidColorBrush(Color.FromRgb(155, 166, 184));
@@ -251,6 +260,8 @@ namespace MechanicalToolkit.UI
                         IsChecked = checkedVal,
                         Margin = margin
                     };
+                    chk.Checked += (_, _) => UpdatePreview();
+                    chk.Unchecked += (_, _) => UpdatePreview();
                     FieldsHost.Children.Add(chk);
                     _controls[spec.Key] = chk;
                     _rows[spec.Key] = chk;
@@ -281,6 +292,7 @@ namespace MechanicalToolkit.UI
                         }
                     }
                     if (cmb.Items.Count > 0) cmb.SelectedIndex = selIdx;
+                    cmb.SelectionChanged += (_, _) => UpdatePreview();
                     row.Children.Add(cmb);
                     _controls[spec.Key] = cmb;
                 }
@@ -294,6 +306,7 @@ namespace MechanicalToolkit.UI
                     }
 
                     var tb = new TextBox { Text = initVal };
+                    tb.TextChanged += (_, _) => UpdatePreview();
                     Grid.SetColumn(tb, 0);
                     grid.Children.Add(tb);
 
@@ -331,6 +344,78 @@ namespace MechanicalToolkit.UI
                 srcCmb.SelectionChanged += (_, _) => ApplySourceVisibility();
                 ApplySourceVisibility();
             }
+
+            if (_controls.TryGetValue("placeMode", out var placeElem) && placeElem is ComboBox placeCmb)
+            {
+                void ApplyPlaceVisibility()
+                {
+                    bool pickFrameMode = (placeCmb.SelectedItem?.ToString() ?? "").StartsWith("Chọn 4");
+                    var vis = pickFrameMode ? Visibility.Collapsed : Visibility.Visible;
+                    if (_cacheKey == "CONVEYOR_ASSY")
+                    {
+                        foreach (var k in new[] { "l", "w" })
+                            if (_rows.TryGetValue(k, out var r)) r.Visibility = vis;
+                    }
+                }
+                placeCmb.SelectionChanged += (_, _) => ApplyPlaceVisibility();
+                ApplyPlaceVisibility();
+            }
+
+            if (_controls.TryGetValue("driveType", out var driveElem) && driveElem is ComboBox driveCmb)
+            {
+                void ApplyDriveVisibility()
+                {
+                    string sel = driveCmb.SelectedItem?.ToString() ?? "";
+                    bool isScrew = sel.Contains("Vít me");
+                    bool isRotary = sel.Contains("Bàn xoay");
+                    bool isConveyor = !isScrew && !isRotary;
+
+                    SetRowVisibility(isConveyor, "load", "belt", "convSpeed", "pulley", "incline");
+                    SetRowVisibility(isScrew, "mass", "force", "lead", "diameter", "length", "screwSpeed", "vertical");
+                    SetRowVisibility(isRotary, "tableMass", "tableDiameter", "loadMass", "loadRadius", "angle", "time");
+                    SetRowVisibility(isConveyor || isScrew, "friction", "accel");
+                    SetRowVisibility(isRotary, "rotaryFriction");
+                }
+                driveCmb.SelectionChanged += (_, _) => ApplyDriveVisibility();
+                ApplyDriveVisibility();
+            }
+
+            if (_controls.TryGetValue("arrayMode", out var arrElem) && arrElem is ComboBox arrCmb)
+            {
+                void ApplyArrayVisibility()
+                {
+                    bool isRect = (arrCmb.SelectedItem?.ToString() ?? "").Contains("chữ nhật");
+                    SetRowVisibility(isRect, "cols", "rows", "colSpacing", "rowSpacing");
+                    SetRowVisibility(!isRect, "count", "totalAngle");
+                }
+                arrCmb.SelectionChanged += (_, _) => ApplyArrayVisibility();
+                ApplyArrayVisibility();
+            }
+        }
+
+        private void SetRowVisibility(bool visible, params string[] keys)
+        {
+            var vis = visible ? Visibility.Visible : Visibility.Collapsed;
+            foreach (var k in keys)
+                if (_rows.TryGetValue(k, out var r)) r.Visibility = vis;
+        }
+
+        private void UpdatePreview()
+        {
+            if (PreviewCanvas == null) return;
+            var current = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var spec in _specs)
+            {
+                if (!_controls.TryGetValue(spec.Key, out var ctrl)) continue;
+                current[spec.Key] = ctrl switch
+                {
+                    CheckBox chk => (chk.IsChecked == true).ToString(),
+                    ComboBox cmb => cmb.SelectedItem?.ToString() ?? spec.DefaultValue,
+                    TextBox tb => tb.Text.Trim(),
+                    _ => spec.DefaultValue
+                };
+            }
+            TxtPreviewDims.Text = ComponentPreviewRenderer.Render(PreviewCanvas, _cacheKey, current, _specs);
         }
 
         private void BtnConfirm_Click(object sender, RoutedEventArgs e)
