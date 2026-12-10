@@ -14,8 +14,9 @@
     },
     "MyCAD": {
       "commandName": "Executable",
-      "executablePath": "D:\\Admin\\Projects\\CAD\\MyCAD\\MyCAD.CSharp\\bin\\x64\\Debug\\net8.0-windows\\MyCAD.CSharp.exe",
-      "workingDirectory": "D:\\Admin\\Projects\\CAD\\MyCAD"
+      "executablePath": "D:\\Admin\\Projects\\AutoCAD\\MasterCAD\\MyCAD\\MyCAD\\bin\\x64\\Debug\\net8.0-windows\\MyCAD.exe",
+      "commandLineArgs": "/b \"$(SolutionDir)LoadAllPlugins_MyCAD.scr\"",
+      "workingDirectory": "D:\\Admin\\Projects\\AutoCAD\\MasterCAD\\MyCAD\\MyCAD\\bin\\x64\\Debug\\net8.0-windows"
     },
     "MyCAD (Python)": {
       "commandName": "Executable",

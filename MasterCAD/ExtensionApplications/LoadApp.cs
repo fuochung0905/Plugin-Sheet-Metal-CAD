@@ -1,14 +1,10 @@
-﻿#if !MYCAD
-using System;
+﻿using System;
 using System.IO;
 using System.Reflection;
 using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Runtime;
 using AutoCAD.Shared.UI;
-#else
-using System;
-using System.IO;
-using System.Reflection;
+#if MYCAD
 using Cad.Host;
 using Cad.Host.MyCAD;
 #endif
@@ -34,11 +30,7 @@ namespace MasterCAD.ExtensionApplications
         /// <summary>Assembly đã nạp — dùng để tìm [assembly: CadModule] và [CadCommand] của module viết bằng Cad.Host.</summary>
         internal static readonly System.Collections.Generic.List<Assembly> LoadedAssemblies = new();
 
-#if !MYCAD
         internal static void LoadPluginAssemblies(Editor? ed, Action<int, string, string>? onProgress = null)
-#else
-        internal static void LoadPluginAssemblies(ICadEditor? ed, Action<int, string, string>? onProgress = null)
-#endif
         {
             string dir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!;
             int total = PluginAssemblies.Length;

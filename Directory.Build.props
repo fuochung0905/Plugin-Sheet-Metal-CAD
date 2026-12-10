@@ -80,4 +80,9 @@
       <Private>False</Private>
     </Reference>
   </ItemGroup>
+
+  <!-- Khi build cấu hình MyCad_Debug / MyCad_Release: dùng bộ API thay thế MyCAD.AutoCAD.Compat cho các project Windows/WPF -->
+  <ItemGroup Condition="'$(IsMyCadConfig)' == 'true' and '$(TargetFramework)' == 'net8.0-windows'">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)..\MasterCAD\MyCAD\MyCAD.AutoCAD.Compat\MyCAD.AutoCAD.Compat.csproj" />
+  </ItemGroup>
 </Project>

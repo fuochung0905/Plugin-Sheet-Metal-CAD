@@ -25,4 +25,20 @@
                       Overwrite="true" Encoding="UTF-8" />
     <Message Importance="high" Text="LoadAllPlugins_$(AcadVersion).scr -> $(TargetDir)" />
   </Target>
+
+  <ItemGroup Condition="'$(ProjectName)' == 'MasterCAD' and '$(IsMyCadConfig)' == 'true'">
+    <_MyCadPlugin Include="MasterCAD" />
+    <_MyCadPlugin Include="AutoCAD.Shared" />
+    <_MyCadPlugin Include="MechanicalToolkit" />
+    <_MyCadPlugin Include="SheetMetalLaser" />
+    <_MyCadPlugin Include="MeshToSolid" />
+    <_MyCadPlugin Include="PressureVessel" />
+  </ItemGroup>
+
+  <Target Name="GenerateMyCadLoadAllScr" AfterTargets="Build" Condition="'$(ProjectName)' == 'MasterCAD' and '$(IsMyCadConfig)' == 'true'">
+    <WriteLinesToFile File="$(SolutionDir)LoadAllPlugins_MyCAD.scr"
+                      Lines="@(_MyCadPlugin->'NETLOAD &quot;$(TargetDir)%(Identity).dll&quot;')"
+                      Overwrite="true" Encoding="UTF-8" />
+    <Message Importance="high" Text="LoadAllPlugins_MyCAD.scr generated" />
+  </Target>
 </Project>

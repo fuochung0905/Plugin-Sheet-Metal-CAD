@@ -1,5 +1,4 @@
-﻿#if !MYCAD
-using System;
+﻿using System;
 using System.Windows.Threading;
 using Autodesk.AutoCAD.ApplicationServices;
 using Autodesk.AutoCAD.Runtime;
@@ -32,7 +31,9 @@ namespace MasterCAD.ExtensionApplications
                 splash.Show();
                 splash.UpdateProgress(5, "Đang khởi động Master CAD...", "Kiểm tra cấu hình Trusted Paths & môi trường AutoCAD");
 
+#if !MYCAD
                 try { DesktopShortcutHelper.EnsureTrustedPaths(); } catch (System.Exception swallowedException) { AutoCAD.Shared.Utils.ErrorLog.Write("ExtensionApp", swallowedException); /* Không chặn khởi động nếu Registry bị hạn chế */ }
+#endif
 
                 var supaLicense = Cad.Contracts.Common.SupabaseLicenseClient.VerifySessionBlocking();
                 var offlineLicense = Cad.Contracts.Common.AccountLicenseService.LoadAndValidate();
@@ -60,8 +61,12 @@ namespace MasterCAD.ExtensionApplications
                     splash.Show();
                 }
 
-                // 0. Nền CAD: gán CadHost.Current = AutoCAD. Đổi phần mềm CAD chỉ cần thay dòng này + project Cad.Host.<Nền>.
+                // 0. Nền CAD: gán CadHost.Current = AutoCAD hoặc MyCAD.
+#if !MYCAD
                 Cad.Host.AutoCAD.AutoCadHost.Initialize();
+#else
+                Cad.Host.MyCAD.MyCadHost.Initialize();
+#endif
 
                 // 1. Nạp các assembly plugin để AutoCAD đăng ký [CommandMethod] của chúng.
                 LoadApp.LoadPluginAssemblies(ed, (pct, status, detail) =>
@@ -84,7 +89,9 @@ namespace MasterCAD.ExtensionApplications
                 Run(ed, "Ribbon", () =>
                 {
                     RibbonBuilder.InitializeRibbon();
+#if !MYCAD
                     Cad.Host.AutoCAD.AutoCadHost.Instance?.BuildModuleRibbons();
+#endif
                 });
 
                 splash.UpdateProgress(100, "Sẵn sàng làm việc!", "Đã nạp hoàn tất Master CAD Suite 2025");
@@ -116,7 +123,11 @@ namespace MasterCAD.ExtensionApplications
 
         public void Terminate()
         {
+#if !MYCAD
             try { Cad.Host.AutoCAD.AutoCadHost.Terminate(); } catch (System.Exception swallowedException) { AutoCAD.Shared.Utils.ErrorLog.Write("ExtensionApp", swallowedException); }
+#else
+            try { Cad.Host.MyCAD.MyCadHost.Terminate(); } catch (System.Exception swallowedException) { AutoCAD.Shared.Utils.ErrorLog.Write("ExtensionApp", swallowedException); }
+#endif
             try { DrawingEventHub.Shutdown(); } catch (System.Exception swallowedException) { AutoCAD.Shared.Utils.ErrorLog.Write("ExtensionApp", swallowedException); /* AutoCAD đang đóng */ }
         }
 
@@ -134,35 +145,3 @@ namespace MasterCAD.ExtensionApplications
         }
     }
 }
-#else
-using System;
-using System.Reflection;
-using Cad.Host;
-using Cad.Host.MyCAD;
-
-namespace MasterCAD.ExtensionApplications
-{
-    /// <summary>
-    /// Điểm khởi tạo của MasterCAD khi chạy trên nền MyCAD (#if MYCAD).
-    /// </summary>
-    public class ExtensionApp
-    {
-        public void Initialize(string host = "127.0.0.1", int port = MyCadHost.DefaultPort)
-        {
-            var cadHost = MyCadHost.Initialize(host, port);
-            cadHost.ActiveDocument?.Editor.WriteMessage("\n[MASTER CAD] Đang khởi động trên nền MyCAD...");
-            LoadApp.LoadPluginAssemblies(cadHost.ActiveDocument?.Editor);
-            LoadApp.RegisterPaletteTabs();
-            if (cadHost is MyCadHost myCad)
-            {
-                myCad.RegisterCommandsFromAssembly(typeof(ExtensionApp).Assembly);
-            }
-        }
-
-        public void Terminate()
-        {
-            MyCadHost.Terminate();
-        }
-    }
-}
-#endif
