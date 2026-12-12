@@ -54,16 +54,16 @@ namespace PressureVessel.UI
 
                 if (_currentModel == null) return;
 
-                TxtLog.Text = $"=== KẾT QUẢ ASME VIII & MÔ HÌNH 3D SOLID ===\n" +
+                TxtLog.Text = EnglishPresentation.Display($"=== KẾT QUẢ ASME VIII & MÔ HÌNH 3D SOLID ===\n" +
                               $"- Kiểu: {p.Type} | Chỏm: {p.Head}\n" +
                               $"- Thể tích: {calc.ActualVolumeM3:F2} m³ (Di={p.InnerDiameter:F0} mm, L={p.ShellLength:F0} mm)\n" +
                               $"- Vỏ t_req={calc.RequiredShellThickness:F2} => t_nom={calc.NominalShellThickness:F0} mm\n" +
                               $"- Chỏm t_req={calc.RequiredHeadThickness:F2} => t_nom={calc.NominalHeadThickness:F0} mm\n" +
-                              $"- Khối lượng khô: {calc.EmptyWeightKg:N0} kg | Thử thủy lực: {calc.HydroTestWeightKg:N0} kg\n";
+                              $"- Khối lượng khô: {calc.EmptyWeightKg:N0} kg | Thử thủy lực: {calc.HydroTestWeightKg:N0} kg\n");
             }
             catch (Exception ex)
             {
-                TxtLog.Text = $"Lỗi sinh mô hình: {ex.Message}";
+                TxtLog.Text = EnglishPresentation.Display($"Lỗi sinh mô hình: {ex.Message}");
             }
         }
 
@@ -71,7 +71,7 @@ namespace PressureVessel.UI
         {
             if (_currentModel == null)
             {
-                MessageBox.Show("Vui lòng tính toán và dựng 3D Solid trước!", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(EnglishPresentation.Display("Vui lòng tính toán và dựng 3D Solid trước!"), EnglishPresentation.Display("Thông báo"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -88,7 +88,7 @@ namespace PressureVessel.UI
             }
             catch (Exception ex)
             {
-                TxtLog.Text = $"Lỗi sinh 2D: {ex.Message}";
+                TxtLog.Text = EnglishPresentation.Display($"Lỗi sinh 2D: {ex.Message}");
             }
         }
 
@@ -96,7 +96,7 @@ namespace PressureVessel.UI
         {
             if (_currentModel == null)
             {
-                MessageBox.Show("Vui lòng dựng mô hình trước khi xuất BOM!", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(EnglishPresentation.Display("Vui lòng dựng mô hình trước khi xuất BOM!"), EnglishPresentation.Display("Thông báo"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -117,7 +117,7 @@ namespace PressureVessel.UI
             }
             catch (Exception ex)
             {
-                TxtLog.Text = $"Lỗi xuất BOM: {ex.Message}";
+                TxtLog.Text = EnglishPresentation.Display($"Lỗi xuất BOM: {ex.Message}");
             }
         }
     }

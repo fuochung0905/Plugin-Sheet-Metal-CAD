@@ -1,6 +1,7 @@
 <UserControl x:Class="AutoCAD.Shared.UI.AiAssistantControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:localText="clr-namespace:AutoCAD.Shared.Localization"
              xmlns:themes="clr-namespace:AutoCAD.Shared.Themes"
              Background="#1B2028"
              Foreground="#E6EBF2"
@@ -58,7 +59,7 @@
                             <ColumnDefinition Width="6"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock x:Name="TxtAccountBanner" Grid.Column="0" Text="Tài khoản: Đang kiểm tra..."
+                        <TextBlock x:Name="TxtAccountBanner" Grid.Column="0" Text="{localText:UiString DialogCheckingAccountStatus}"
                                    FontSize="11" Foreground="#4EC9B0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                         <Button Grid.Column="1" Content="Web Portal" Padding="8,3" FontSize="10.5"
                                 Style="{StaticResource CadSecondaryBtn}" Click="BtnOpenWebPortal_Click"/>

@@ -14,7 +14,12 @@ namespace AutoCAD.Shared.UI
         {
             InitializeComponent();
             LocalizationService.ApplyTo(this);
-            TxtStatus.Text = LocalizationService.Get("SplashInit", TxtStatus.Text);
+            TxtStatus.Text = EnglishPresentation.Display(LocalizationService.Get("SplashInit", TxtStatus.Text));
+            TxtModules.Text = LocalizationService.T(TxtModules.Text, "Mechanical, sheet metal, scan-to-CAD and vessels");
+            TxtDetail.Text = LocalizationService.T(TxtDetail.Text, "Preparing the workspace...");
+#if MYCAD
+            TxtHost.Text = "MyCAD";
+#endif
         }
 
         /// <summary>
@@ -39,10 +44,10 @@ namespace AutoCAD.Shared.UI
         {
             ProgressBar.Value = percent;
             TxtPercent.Text = $"{percent}%";
-            TxtStatus.Text = status;
+            TxtStatus.Text = EnglishPresentation.Display(status);
             if (!string.IsNullOrWhiteSpace(detail))
             {
-                TxtDetail.Text = detail;
+                TxtDetail.Text = EnglishPresentation.Display(detail);
             }
         }
 

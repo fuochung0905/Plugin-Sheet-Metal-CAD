@@ -52,7 +52,7 @@ namespace AutoCAD.Shared.UI
             {
                 _allRows = new List<ProjectBrowserRow>();
                 LstEntities.ItemsSource = null;
-                TxtSummary.Text = "Chưa có bản vẽ đang mở.";
+                TxtSummary.Text = EnglishPresentation.Display("Chưa có bản vẽ đang mở.");
                 return;
             }
 
@@ -75,11 +75,11 @@ namespace AutoCAD.Shared.UI
                     .ToList();
 
                 ApplyFilter();
-                TxtSummary.Text = $"Tìm thấy {_allRows.Count} đối tượng có Xrecord trong DWG hiện tại.";
+                TxtSummary.Text = EnglishPresentation.Display($"Tìm thấy {_allRows.Count} đối tượng có Xrecord trong DWG hiện tại.");
             }
             catch (Exception ex)
             {
-                TxtSummary.Text = $"Không thể quét bản vẽ: {ex.Message}";
+                TxtSummary.Text = EnglishPresentation.Display($"Không thể quét bản vẽ: {ex.Message}");
             }
         }
 

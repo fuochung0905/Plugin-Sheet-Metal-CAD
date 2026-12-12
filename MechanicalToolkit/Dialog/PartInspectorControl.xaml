@@ -1,6 +1,7 @@
 <UserControl x:Class="MechanicalToolkit.UI.PartInspectorControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:localText="clr-namespace:AutoCAD.Shared.Localization;assembly=AutoCAD.Shared"
              Background="#15181F" Foreground="#EEF2F7"
              FontFamily="Segoe UI" FontSize="12.5">
     <UserControl.Resources>
@@ -36,7 +37,7 @@
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="THÔNG SỐ CẤU KIỆN" FontWeight="Bold" FontSize="14" Foreground="#38BDF8"/>
+                        <TextBlock Text="{localText:UiString DialogComponentParameters3}" FontWeight="Bold" FontSize="14" Foreground="#38BDF8"/>
                         <Border Grid.Column="1" Background="#172A3A" CornerRadius="4" Padding="6,2">
                             <TextBlock Text="Xrecord Live" Foreground="#38BDF8" FontSize="10.5" FontWeight="SemiBold"/>
                         </Border>
@@ -48,13 +49,13 @@
             <!-- Parameters Card -->
             <Border Background="#252B37" BorderBrush="#363E4F" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,0,10">
                 <StackPanel>
-                    <TextBlock Text="Nhóm (Category)" Style="{StaticResource FieldLabel}" Margin="0,0,0,3"/>
+                    <TextBlock Text="{localText:UiString DialogCategory}" Style="{StaticResource FieldLabel}" Margin="0,0,0,3"/>
                     <TextBox x:Name="TxtCategory" Style="{StaticResource DarkInput}"/>
 
-                    <TextBlock Text="Quy cách (Spec)" Style="{StaticResource FieldLabel}"/>
+                    <TextBlock Text="{localText:UiString DialogSpecification2}" Style="{StaticResource FieldLabel}"/>
                     <TextBox x:Name="TxtSpec" Style="{StaticResource DarkInput}"/>
 
-                    <TextBlock Text="Vật liệu (Material)" Style="{StaticResource FieldLabel}"/>
+                    <TextBlock Text="{localText:UiString DialogMaterial}" Style="{StaticResource FieldLabel}"/>
                     <TextBox x:Name="TxtMaterial" Style="{StaticResource DarkInput}"/>
 
                     <Grid Margin="0,2,0,0">
@@ -64,16 +65,16 @@
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="Chiều dài L (mm)" Style="{StaticResource FieldLabel}"/>
+                            <TextBlock Text="{localText:UiString DialogLengthLMm3}" Style="{StaticResource FieldLabel}"/>
                             <TextBox x:Name="TxtLength" Style="{StaticResource DarkInput}"/>
                         </StackPanel>
                         <StackPanel Grid.Column="2">
-                            <TextBlock Text="Đường kính D (mm)" Style="{StaticResource FieldLabel}"/>
+                            <TextBlock Text="{localText:UiString DialogDiameterDMm3}" Style="{StaticResource FieldLabel}"/>
                             <TextBox x:Name="TxtDiameter" Style="{StaticResource DarkInput}"/>
                         </StackPanel>
                     </Grid>
 
-                    <TextBlock Text="Tiết diện / Section (mm)" Style="{StaticResource FieldLabel}"/>
+                    <TextBlock Text="{localText:UiString DialogSectionMm}" Style="{StaticResource FieldLabel}"/>
                     <TextBox x:Name="TxtSection" Style="{StaticResource DarkInput}"/>
 
                     <CheckBox x:Name="ChkRegen3D" Content="Tái tạo lại hình học 3D (nếu hỗ trợ)" IsChecked="True" Foreground="#EEF2F7" Margin="0,10,0,2"/>
@@ -87,7 +88,7 @@
                     <ColumnDefinition Width="8"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
-                <Button Grid.Column="0" Style="{StaticResource ActionBtn}" Background="#323A4B" Content="Chọn cấu kiện" Click="BtnPickEntity_Click"/>
+                <Button Grid.Column="0" Style="{StaticResource ActionBtn}" Background="#323A4B" Content="{localText:UiString DialogSelectComponent}" Click="BtnPickEntity_Click"/>
                 <Button Grid.Column="2" Style="{StaticResource ActionBtn}" Background="#0696D7" Content="Cập nhật &amp; Áp dụng" Click="BtnApply_Click"/>
             </Grid>
 

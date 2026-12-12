@@ -1,3 +1,4 @@
+using AutoCAD.Shared.Localization;
 using System.Linq;
 using System;
 using System.IO;
@@ -19,7 +20,7 @@ namespace AutoCAD.Shared.UI
         {
             var doc = Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument;
             string docName = doc != null ? Path.GetFileName(doc.Name) : "Chưa mở bản vẽ";
-            TxtStatus.Text = $"Bản vẽ hiện tại: [{docName}] | Thanh Ribbon 'MASTER CAD 2025' đang hoạt động.";
+            TxtStatus.Text = EnglishPresentation.Display($"Bản vẽ hiện tại: [{docName}] | Thanh Ribbon 'MASTER CAD 2025' đang hoạt động.");
         }
 
         private void SendAutoCadCommand(string command)
@@ -74,7 +75,7 @@ namespace AutoCAD.Shared.UI
             }
             else
             {
-                MessageBox.Show($"Tìm lệnh: chưa khớp từ khóa nào cho yêu cầu '{prompt}'. Bạn có thể chọn mở trực tiếp một trong 3 module bên dưới!", "Tìm lệnh", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(EnglishPresentation.Display($"Tìm lệnh: chưa khớp từ khóa nào cho yêu cầu '{prompt}'. Bạn có thể chọn mở trực tiếp một trong 3 module bên dưới!"), EnglishPresentation.Display("Tìm lệnh"), MessageBoxButton.OK, MessageBoxImage.Information);
             }
         }
 
@@ -90,7 +91,7 @@ namespace AutoCAD.Shared.UI
         private void BtnRefreshRibbon_Click(object sender, RoutedEventArgs e)
         {
             RibbonBuilder.BuildRibbonTabs();
-            MessageBox.Show("Đã làm mới và kích hoạt Ribbon 'MASTER CAD 2025' trên thanh công cụ AutoCAD!", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(EnglishPresentation.Display("Đã làm mới và kích hoạt Ribbon 'MASTER CAD 2025' trên thanh công cụ AutoCAD!"), EnglishPresentation.Display("Thông báo"), MessageBoxButton.OK, MessageBoxImage.Information);
         }
 
         private void BtnCreateDesktopShortcut_Click(object sender, RoutedEventArgs e)
@@ -98,11 +99,11 @@ namespace AutoCAD.Shared.UI
             try
             {
                 string shortcutPath = DesktopShortcutHelper.CreateDesktopShortcut();
-                MessageBox.Show($"Đã tạo thành công lối tắt ngoài Desktop:\n{shortcutPath}\n\nKhi nhấp đúp vào biểu tượng này, AutoCAD 2025 sẽ khởi động và tự động nạp toàn bộ Plugin cùng thanh Ribbon!", "Tạo Lối Tắt Thành Công", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(EnglishPresentation.Display($"Đã tạo thành công lối tắt ngoài Desktop:\n{shortcutPath}\n\nKhi nhấp đúp vào biểu tượng này, AutoCAD 2025 sẽ khởi động và tự động nạp toàn bộ Plugin cùng thanh Ribbon!"), EnglishPresentation.Display("Tạo Lối Tắt Thành Công"), MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Lỗi tạo shortcut: {ex.Message}", "Lỗi", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(EnglishPresentation.Display($"Lỗi tạo shortcut: {ex.Message}"), EnglishPresentation.Display("Lỗi"), MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
         /// <summary>Tìm lệnh theo từ khóa tiếng Việt (không phải AI): trả về tên lệnh hoặc null.</summary>

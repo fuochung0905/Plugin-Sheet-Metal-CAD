@@ -41,17 +41,17 @@ namespace MeshToSolid.UI
 
                 if (!isValid || _currentMesh == null)
                 {
-                    MessageBox.Show("Đối tượng được chọn không phải là SubDMesh!", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    MessageBox.Show(EnglishPresentation.Display("Đối tượng được chọn không phải là SubDMesh!"), EnglishPresentation.Display("Thông báo"), MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
 
-                TxtLog.Text = $"=== ĐÃ NẠP MESH TỪ AUTOCAD ===\n" +
+                TxtLog.Text = EnglishPresentation.Display($"=== ĐÃ NẠP MESH TỪ AUTOCAD ===\n" +
                               $"- Số lượng tam giác: {_currentMesh.Faces.Count}\n" +
-                              $"- Bounding Box: {_currentMesh.BoundingBox.Width:F1} x {_currentMesh.BoundingBox.Height:F1} x {_currentMesh.BoundingBox.Depth:F1} mm\n";
+                              $"- Bounding Box: {_currentMesh.BoundingBox.Width:F1} x {_currentMesh.BoundingBox.Height:F1} x {_currentMesh.BoundingBox.Depth:F1} mm\n");
             }
             catch (Exception ex)
             {
-                TxtLog.Text = $"Lỗi: {ex.Message}";
+                TxtLog.Text = EnglishPresentation.Display($"Lỗi: {ex.Message}");
             }
         }
 
@@ -60,7 +60,7 @@ namespace MeshToSolid.UI
             var ofd = new OpenFileDialog
             {
                 Filter = "Stereolithography (*.stl)|*.stl|All Files (*.*)|*.*",
-                Title = "Chọn file 3D Scan (STL)"
+                Title = EnglishPresentation.Display("Chọn file 3D Scan (STL)")
             };
 
             if (ofd.ShowDialog() == true)
@@ -68,14 +68,14 @@ namespace MeshToSolid.UI
                 try
                 {
                     _currentMesh = MeshAdapter.FromStlFile(ofd.FileName);
-                    TxtLog.Text = $"=== ĐÃ IMPORT FILE STL THÀNH CÔNG ===\n" +
+                    TxtLog.Text = EnglishPresentation.Display($"=== ĐÃ IMPORT FILE STL THÀNH CÔNG ===\n" +
                                   $"- Đường dẫn: {ofd.FileName}\n" +
                                   $"- Tổng số mặt tam giác: {_currentMesh.Faces.Count:N0}\n" +
-                                  $"- Kích thước: {_currentMesh.BoundingBox.Width:F2} x {_currentMesh.BoundingBox.Height:F2} x {_currentMesh.BoundingBox.Depth:F2} mm\n";
+                                  $"- Kích thước: {_currentMesh.BoundingBox.Width:F2} x {_currentMesh.BoundingBox.Height:F2} x {_currentMesh.BoundingBox.Depth:F2} mm\n");
                 }
                 catch (Exception ex)
                 {
-                    TxtLog.Text = $"Lỗi khi đọc file STL: {ex.Message}";
+                    TxtLog.Text = EnglishPresentation.Display($"Lỗi khi đọc file STL: {ex.Message}");
                 }
             }
         }
@@ -84,7 +84,7 @@ namespace MeshToSolid.UI
         {
             if (_currentMesh == null || _currentMesh.Faces.Count == 0)
             {
-                MessageBox.Show("Vui lòng nạp Mesh hoặc file STL trước!", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(EnglishPresentation.Display("Vui lòng nạp Mesh hoặc file STL trước!"), EnglishPresentation.Display("Thông báo"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -113,7 +113,7 @@ namespace MeshToSolid.UI
             }
             catch (Exception ex)
             {
-                TxtLog.Text = $"Lỗi phân tích: {ex.Message}";
+                TxtLog.Text = EnglishPresentation.Display($"Lỗi phân tích: {ex.Message}");
             }
         }
 
@@ -121,7 +121,7 @@ namespace MeshToSolid.UI
         {
             if (_currentMesh == null || _detectedPrimitives == null)
             {
-                MessageBox.Show("Vui lòng nhận diện hình học trước khi dựng Solid!", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(EnglishPresentation.Display("Vui lòng nhận diện hình học trước khi dựng Solid!"), EnglishPresentation.Display("Thông báo"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -143,7 +143,7 @@ namespace MeshToSolid.UI
             }
             catch (Exception ex)
             {
-                TxtLog.Text = $"Lỗi dựng Solid: {ex.Message}";
+                TxtLog.Text = EnglishPresentation.Display($"Lỗi dựng Solid: {ex.Message}");
             }
         }
     }

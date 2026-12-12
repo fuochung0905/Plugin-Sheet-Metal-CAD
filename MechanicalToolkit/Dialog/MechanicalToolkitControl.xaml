@@ -1,6 +1,7 @@
 <UserControl x:Class="MechanicalToolkit.UI.MechanicalToolkitControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:localText="clr-namespace:AutoCAD.Shared.Localization;assembly=AutoCAD.Shared"
              xmlns:themes="clr-namespace:AutoCAD.Shared.Themes;assembly=AutoCAD.Shared"
              Background="#1B2028"
              Foreground="#E6EBF2"
@@ -39,13 +40,13 @@
                                TextWrapping="Wrap"
                                Margin="0,2,0,0"/>
                 </StackPanel>
-                <ComboBox x:Name="CmbLanguage"
+                <ComboBox localText:EnglishChoiceLabels.Enabled="True" x:Name="CmbLanguage"
                           Grid.Column="2"
                           SelectedIndex="0"
                           Width="98"
                           VerticalAlignment="Center"
                           SelectionChanged="CmbLanguage_SelectionChanged">
-                    <ComboBoxItem Content="Tiếng Việt"/>
+                    <ComboBoxItem localText:EnglishChoiceLabels.Enabled="True" Content="Tiếng Việt"/>
                     <ComboBoxItem Content="English"/>
                 </ComboBox>
             </Grid>
@@ -53,15 +54,15 @@
 
         <!-- Sub-Tabs -->
         <TabControl Grid.Row="1">
-            <TabItem Header="Lỗ &amp; Bulông">
+            <TabItem Header="{localText:UiString DialogHolesAndBolts}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,0">
                     <StackPanel>
                         <!-- Hole Generator -->
                         <Border Style="{StaticResource CadCard}" Margin="0,0,0,8">
                             <StackPanel>
                                 <TextBlock Text="Hole Generator" Style="{StaticResource CadSectionTitle}"/>
-                                <TextBlock Text="Kiểu lỗ:" Style="{StaticResource CadFieldLabel}"/>
-                                <ComboBox x:Name="CmbHoleType" SelectedIndex="2" Margin="0,0,0,8">
+                                <TextBlock Text="{localText:UiString DialogHoleType}" Style="{StaticResource CadFieldLabel}"/>
+                                <ComboBox localText:EnglishChoiceLabels.Enabled="True" x:Name="CmbHoleType" SelectedIndex="2" Margin="0,0,0,8">
                                     <ComboBoxItem Content="Standard Through"/>
                                     <ComboBoxItem Content="Standard Blind"/>
                                     <ComboBoxItem Content="Counterbore"/>
@@ -76,11 +77,11 @@
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
-                                        <TextBlock Text="ĐK d (mm):" Style="{StaticResource CadFieldLabel}"/>
+                                        <TextBlock Text="{localText:UiString DialogDiameterDMm}" Style="{StaticResource CadFieldLabel}"/>
                                         <TextBox x:Name="TxtHoleDia" Text="12.0"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
-                                        <TextBlock Text="Sâu L (mm):" Style="{StaticResource CadFieldLabel}"/>
+                                        <TextBlock Text="{localText:UiString DialogDepthLMm}" Style="{StaticResource CadFieldLabel}"/>
                                         <TextBox x:Name="TxtHoleDepth" Text="30.0"/>
                                     </StackPanel>
                                 </Grid>
@@ -92,16 +93,16 @@
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
-                                        <TextBlock Text="ĐK bậc D:" Style="{StaticResource CadFieldLabel}"/>
+                                        <TextBlock Text="{localText:UiString DialogCounterboreDiameterD}" Style="{StaticResource CadFieldLabel}"/>
                                         <TextBox x:Name="TxtCboreDia" Text="20.0"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
-                                        <TextBlock Text="Sâu bậc H:" Style="{StaticResource CadFieldLabel}"/>
+                                        <TextBlock Text="{localText:UiString DialogCounterboreDepthH}" Style="{StaticResource CadFieldLabel}"/>
                                         <TextBox x:Name="TxtCboreDepth" Text="10.0"/>
                                     </StackPanel>
                                 </Grid>
 
-                                <CheckBox x:Name="ChkHole3D" Content="Tạo khối 3D Solid" IsChecked="True" Margin="0,0,0,10"/>
+                                <CheckBox x:Name="ChkHole3D" Content="{localText:UiString DialogCreate3DSolid}" IsChecked="True" Margin="0,0,0,10"/>
                                 <Button Style="{StaticResource CadPrimaryBtn}" Content="Chèn Lỗ Khoan" Click="BtnInsertHole_Click"/>
                             </StackPanel>
                         </Border>
@@ -110,8 +111,8 @@
                         <Border Style="{StaticResource CadCard}">
                             <StackPanel>
                                 <TextBlock Text="Bolt Assembly" Style="{StaticResource CadSectionTitle}"/>
-                                <TextBlock Text="Quy cách:" Style="{StaticResource CadFieldLabel}"/>
-                                <ComboBox x:Name="CmbBoltSize" SelectedIndex="3" Margin="0,0,0,8" SelectionChanged="CmbBoltSize_SelectionChanged">
+                                <TextBlock Text="{localText:UiString DialogSpecification}" Style="{StaticResource CadFieldLabel}"/>
+                                <ComboBox localText:EnglishChoiceLabels.Enabled="True" x:Name="CmbBoltSize" SelectedIndex="3" Margin="0,0,0,8" SelectionChanged="CmbBoltSize_SelectionChanged">
                                     <ComboBoxItem Content="M6"/>
                                     <ComboBoxItem Content="M8"/>
                                     <ComboBoxItem Content="M10"/>
@@ -128,18 +129,18 @@
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
-                                        <TextBlock Text="ĐK d (mm):" Style="{StaticResource CadFieldLabel}"/>
+                                        <TextBlock Text="{localText:UiString DialogDiameterDMm}" Style="{StaticResource CadFieldLabel}"/>
                                         <TextBox x:Name="TxtBoltDia" Text="12.0"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
-                                        <TextBlock Text="Dài L (mm):" Style="{StaticResource CadFieldLabel}"/>
+                                        <TextBlock Text="{localText:UiString DialogLengthLMm}" Style="{StaticResource CadFieldLabel}"/>
                                         <TextBox x:Name="TxtBoltLength" Text="50.0"/>
                                     </StackPanel>
                                 </Grid>
 
                                 <WrapPanel Margin="0,0,0,10">
-                                    <CheckBox x:Name="ChkNut" Content="Đai ốc (DIN 934)" IsChecked="True" Margin="0,0,12,4"/>
-                                    <CheckBox x:Name="ChkWasher" Content="Vòng đệm (DIN 125)" IsChecked="True" Margin="0,0,12,4"/>
+                                    <CheckBox x:Name="ChkNut" Content="{localText:UiString DialogNutDin934}" IsChecked="True" Margin="0,0,12,4"/>
+                                    <CheckBox x:Name="ChkWasher" Content="{localText:UiString DialogWasherDin125}" IsChecked="True" Margin="0,0,12,4"/>
                                     <CheckBox x:Name="ChkBolt3D" Content="3D Solid" IsChecked="True" Margin="0,0,0,4"/>
                                 </WrapPanel>
                                 <Button Style="{StaticResource CadSuccessBtn}" Content="Chèn Cụm Bu Lông" Click="BtnInsertBolt_Click"/>
@@ -149,13 +150,13 @@
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem Header="Bích &amp; Trục">
+            <TabItem Header="{localText:UiString DialogFlangesAndShafts}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,0">
                     <StackPanel>
                         <!-- Flange Pattern -->
                         <Border Style="{StaticResource CadCard}" Margin="0,0,0,8">
                             <StackPanel>
-                                <TextBlock Text="Flange Pattern (Mặt bích PCD)" Style="{StaticResource CadSectionTitle}"/>
+                                <TextBlock Text="{localText:UiString DialogFlangeBoltPatternPcd}" Style="{StaticResource CadSectionTitle}"/>
                                 <Grid Margin="0,0,0,8">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
@@ -163,11 +164,11 @@
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
-                                        <TextBlock Text="ĐK ngoài OD:" Style="{StaticResource CadFieldLabel}"/>
+                                        <TextBlock Text="{localText:UiString DialogOutsideDiameterOd}" Style="{StaticResource CadFieldLabel}"/>
                                         <TextBox x:Name="TxtFlangeOD" Text="200.0"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
-                                        <TextBlock Text="ĐK trong ID:" Style="{StaticResource CadFieldLabel}"/>
+                                        <TextBlock Text="{localText:UiString DialogInsideDiameterId}" Style="{StaticResource CadFieldLabel}"/>
                                         <TextBox x:Name="TxtFlangeID" Text="100.0"/>
                                     </StackPanel>
                                 </Grid>
@@ -179,11 +180,11 @@
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
-                                        <TextBlock Text="Vòng chia PCD:" Style="{StaticResource CadFieldLabel}"/>
+                                        <TextBlock Text="{localText:UiString DialogPitchCircleDiameterPcd}" Style="{StaticResource CadFieldLabel}"/>
                                         <TextBox x:Name="TxtFlangePCD" Text="160.0"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
-                                        <TextBlock Text="Số lỗ:" Style="{StaticResource CadFieldLabel}"/>
+                                        <TextBlock Text="{localText:UiString DialogHoleCount}" Style="{StaticResource CadFieldLabel}"/>
                                         <TextBox x:Name="TxtHoleCount" Text="8"/>
                                     </StackPanel>
                                 </Grid>
@@ -195,16 +196,16 @@
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
-                                        <TextBlock Text="ĐK lỗ (mm):" Style="{StaticResource CadFieldLabel}"/>
+                                        <TextBlock Text="{localText:UiString DialogHoleDiameterMm}" Style="{StaticResource CadFieldLabel}"/>
                                         <TextBox x:Name="TxtFlangeHoleDia" Text="14.0"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
-                                        <TextBlock Text="Dày bích:" Style="{StaticResource CadFieldLabel}"/>
+                                        <TextBlock Text="{localText:UiString DialogFlangeThickness}" Style="{StaticResource CadFieldLabel}"/>
                                         <TextBox x:Name="TxtFlangeThick" Text="20.0"/>
                                     </StackPanel>
                                 </Grid>
 
-                                <CheckBox x:Name="ChkFlange3D" Content="Tạo khối 3D Solid" IsChecked="True" Margin="0,0,0,10"/>
+                                <CheckBox x:Name="ChkFlange3D" Content="{localText:UiString DialogCreate3DSolid}" IsChecked="True" Margin="0,0,0,10"/>
                                 <Button Style="{StaticResource CadAmberBtn}" Content="Tạo Mặt Bích" Click="BtnCreateFlange_Click"/>
                             </StackPanel>
                         </Border>
@@ -212,13 +213,13 @@
                         <!-- Stepped Shaft -->
                         <Border Style="{StaticResource CadCard}">
                             <StackPanel>
-                                <TextBlock Text="Stepped Shaft (Trục bậc)" Style="{StaticResource CadSectionTitle}"/>
-                                <TextBlock Text="Cấu hình các đoạn (D x L):" Style="{StaticResource CadFieldLabel}"/>
+                                <TextBlock Text="{localText:UiString DialogSteppedShaft}" Style="{StaticResource CadSectionTitle}"/>
+                                <TextBlock Text="{localText:UiString DialogSectionDimensionsDL}" Style="{StaticResource CadFieldLabel}"/>
                                 <TextBox x:Name="TxtShaftConfig"
                                          Text="D30xL40, D40xL60, D50xL80, D35xL30"
                                          FontFamily="Consolas"
                                          Margin="0,0,0,8"/>
-                                <CheckBox x:Name="ChkShaft3D" Content="Tạo khối 3D Solid" IsChecked="True" Margin="0,0,0,10"/>
+                                <CheckBox x:Name="ChkShaft3D" Content="{localText:UiString DialogCreate3DSolid}" IsChecked="True" Margin="0,0,0,10"/>
                                 <Button Style="{StaticResource CadPurpleBtn}" Content="Tạo Trục Bậc" Click="BtnGenerateShaft_Click"/>
                             </StackPanel>
                         </Border>
@@ -226,7 +227,7 @@
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem Header="Bản vẽ &amp; QA">
+            <TabItem Header="{localText:UiString DialogDrawingAndQa}">
                 <Grid Margin="0,8,0,0">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -234,35 +235,35 @@
                     </Grid.RowDefinitions>
 
                     <UniformGrid Grid.Row="0" Columns="3" Margin="0,0,0,8">
-                        <Button Style="{StaticResource CadPrimaryBtn}" Content="Đường Tâm" Click="BtnAutoCenterline_Click" Margin="0,0,4,0"/>
+                        <Button Style="{StaticResource CadPrimaryBtn}" Content="{localText:UiString DialogCenterline}" Click="BtnAutoCenterline_Click" Margin="0,0,4,0"/>
                         <Button Style="{StaticResource CadSuccessBtn}" Content="Auto Dim" Click="BtnAutoDim_Click" Margin="2,0,2,0"/>
                         <Button Style="{StaticResource CadDangerBtn}" Content="QA Check" Click="BtnQualityCheck_Click" Margin="4,0,0,0"/>
                     </UniformGrid>
 
                     <Border Grid.Row="1" Style="{StaticResource CadCard}">
                         <DockPanel>
-                            <TextBlock DockPanel.Dock="Top" Text="Nhật ký thao tác &amp; Kiểm tra" Style="{StaticResource CadSectionTitle}"/>
+                            <TextBlock DockPanel.Dock="Top" Text="{localText:UiString DialogActivityAndInspectionLog}" Style="{StaticResource CadSectionTitle}"/>
                             <TextBox x:Name="TxtLog"
                                      Style="{StaticResource CadLogBox}"
-                                     Text="Sẵn sàng! Chọn tác vụ để thực hiện trên bản vẽ hiện tại."/>
+                                     Text="{localText:UiString DialogChooseATaskForThe}"/>
                         </DockPanel>
                     </Border>
                 </Grid>
             </TabItem>
 
-            <TabItem Header="Linh kiện Máy">
+            <TabItem Header="{localText:UiString DialogMachineComponents}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,0">
                     <StackPanel>
                         <!-- 1. Khung máy -->
                         <Border Style="{StaticResource CadCard}" Margin="0,0,0,8">
                             <StackPanel>
-                                <TextBlock Text="1. Khung máy (Machine Frame)" Style="{StaticResource CadSectionTitle}"/>
+                                <TextBlock Text="{localText:UiString Dialog1MachineFrame}" Style="{StaticResource CadSectionTitle}"/>
                                 <UniformGrid Columns="2">
-                                    <Button Style="{StaticResource CadSecondaryBtn}" Content="Thép hộp" Tag="MF_THEP_HOP" Click="BtnRunComponentCmd_Click" Margin="0,0,3,5"/>
-                                    <Button Style="{StaticResource CadSecondaryBtn}" Content="Nhôm định hình" Tag="MF_NHOM_PROFILE" Click="BtnRunComponentCmd_Click" Margin="3,0,0,5"/>
-                                    <Button Style="{StaticResource CadSecondaryBtn}" Content="Bản mã" Tag="MF_BAN_MA" Click="BtnRunComponentCmd_Click" Margin="0,0,3,5"/>
-                                    <Button Style="{StaticResource CadSecondaryBtn}" Content="Chân máy" Tag="MF_CHAN_MAY" Click="BtnRunComponentCmd_Click" Margin="3,0,0,5"/>
-                                    <Button Style="{StaticResource CadSecondaryBtn}" Content="Tấm che bảo vệ" Tag="MF_TAM_CHE" Click="BtnRunComponentCmd_Click" Margin="0,0,3,0"/>
+                                    <Button Style="{StaticResource CadSecondaryBtn}" Content="{localText:UiString DialogHollowSteelSection}" Tag="MF_THEP_HOP" Click="BtnRunComponentCmd_Click" Margin="0,0,3,5"/>
+                                    <Button Style="{StaticResource CadSecondaryBtn}" Content="{localText:UiString DialogAluminumExtrusion}" Tag="MF_NHOM_PROFILE" Click="BtnRunComponentCmd_Click" Margin="3,0,0,5"/>
+                                    <Button Style="{StaticResource CadSecondaryBtn}" Content="{localText:UiString DialogGussetPlate}" Tag="MF_BAN_MA" Click="BtnRunComponentCmd_Click" Margin="0,0,3,5"/>
+                                    <Button Style="{StaticResource CadSecondaryBtn}" Content="{localText:UiString DialogMachineFoot}" Tag="MF_CHAN_MAY" Click="BtnRunComponentCmd_Click" Margin="3,0,0,5"/>
+                                    <Button Style="{StaticResource CadSecondaryBtn}" Content="{localText:UiString DialogSafetyGuard}" Tag="MF_TAM_CHE" Click="BtnRunComponentCmd_Click" Margin="0,0,3,0"/>
                                     <Button Style="{StaticResource CadPrimaryBtn}" Content="Dựng Khung 3D" Tag="FRAME_GEN" Click="BtnRunComponentCmd_Click" Margin="3,0,0,0"/>
                                 </UniformGrid>
                             </StackPanel>
@@ -271,15 +272,15 @@
                         <!-- 2. Truyền động & 3. Dẫn hướng -->
                         <Border Style="{StaticResource CadCard}" Margin="0,0,0,8">
                             <StackPanel>
-                                <TextBlock Text="2 &amp; 3. Truyền động · Dẫn hướng" Style="{StaticResource CadSectionTitle}"/>
+                                <TextBlock Text="{localText:UiString Dialog2And3PowerTransmission}" Style="{StaticResource CadSectionTitle}"/>
                                 <UniformGrid Columns="2">
-                                    <Button Style="{StaticResource CadSecondaryBtn}" Content="Bánh răng" Tag="GEAR_GEN" Click="BtnRunComponentCmd_Click" Margin="0,0,3,5"/>
-                                    <Button Style="{StaticResource CadSecondaryBtn}" Content="Puly &amp; Đai" Tag="PULLEY_GEN" Click="BtnRunComponentCmd_Click" Margin="3,0,0,5"/>
-                                    <Button Style="{StaticResource CadSecondaryBtn}" Content="Đĩa xích" Tag="SPROCKET_GEN" Click="BtnRunComponentCmd_Click" Margin="0,0,3,5"/>
-                                    <Button Style="{StaticResource CadSecondaryBtn}" Content="Hộp giảm tốc" Tag="GEARBOX_GEN" Click="BtnRunComponentCmd_Click" Margin="3,0,0,5"/>
-                                    <Button Style="{StaticResource CadSecondaryBtn}" Content="Ray &amp; Con trượt" Tag="RAIL_GEN" Click="BtnRunComponentCmd_Click" Margin="0,0,3,5"/>
-                                    <Button Style="{StaticResource CadSecondaryBtn}" Content="Vít me bi" Tag="BALLSCREW_GEN" Click="BtnRunComponentCmd_Click" Margin="3,0,0,5"/>
-                                    <Button Style="{StaticResource CadSecondaryBtn}" Content="Gối đỡ / Ổ bi" Tag="BEARING_GEN" Click="BtnRunComponentCmd_Click" Margin="0,0,3,0"/>
+                                    <Button Style="{StaticResource CadSecondaryBtn}" Content="{localText:UiString DialogGear}" Tag="GEAR_GEN" Click="BtnRunComponentCmd_Click" Margin="0,0,3,5"/>
+                                    <Button Style="{StaticResource CadSecondaryBtn}" Content="{localText:UiString DialogPulleysAndBelts}" Tag="PULLEY_GEN" Click="BtnRunComponentCmd_Click" Margin="3,0,0,5"/>
+                                    <Button Style="{StaticResource CadSecondaryBtn}" Content="{localText:UiString DialogSprocket}" Tag="SPROCKET_GEN" Click="BtnRunComponentCmd_Click" Margin="0,0,3,5"/>
+                                    <Button Style="{StaticResource CadSecondaryBtn}" Content="{localText:UiString DialogGearbox}" Tag="GEARBOX_GEN" Click="BtnRunComponentCmd_Click" Margin="3,0,0,5"/>
+                                    <Button Style="{StaticResource CadSecondaryBtn}" Content="{localText:UiString DialogLinearRailsAndCarriages}" Tag="RAIL_GEN" Click="BtnRunComponentCmd_Click" Margin="0,0,3,5"/>
+                                    <Button Style="{StaticResource CadSecondaryBtn}" Content="{localText:UiString DialogBallScrew}" Tag="BALLSCREW_GEN" Click="BtnRunComponentCmd_Click" Margin="3,0,0,5"/>
+                                    <Button Style="{StaticResource CadSecondaryBtn}" Content="{localText:UiString DialogBearingHousingAndBearing}" Tag="BEARING_GEN" Click="BtnRunComponentCmd_Click" Margin="0,0,3,0"/>
                                     <Button Style="{StaticResource CadSecondaryBtn}" Content="Khớp nối trục" Tag="COUPLING_GEN" Click="BtnRunComponentCmd_Click" Margin="3,0,0,0"/>
                                 </UniformGrid>
                             </StackPanel>
@@ -288,15 +289,15 @@
                         <!-- 4 & 5 & 6. Khí nén, Động cơ, Lắp ghép -->
                         <Border Style="{StaticResource CadCard}" Margin="0,0,0,8">
                             <StackPanel>
-                                <TextBlock Text="4, 5 &amp; 6. Khí nén · Động cơ · Lắp ghép" Style="{StaticResource CadSectionTitle}"/>
+                                <TextBlock Text="{localText:UiString Dialog45And6Pneumatics}" Style="{StaticResource CadSectionTitle}"/>
                                 <UniformGrid Columns="2">
-                                    <Button Style="{StaticResource CadSecondaryBtn}" Content="Xi lanh khí/thủy" Tag="CYLINDER_GEN" Click="BtnRunComponentCmd_Click" Margin="0,0,3,5"/>
-                                    <Button Style="{StaticResource CadSecondaryBtn}" Content="Van điện từ" Tag="VALVE_GEN" Click="BtnRunComponentCmd_Click" Margin="3,0,0,5"/>
-                                    <Button Style="{StaticResource CadSecondaryBtn}" Content="Bộ lọc FRL" Tag="FRL_GEN" Click="BtnRunComponentCmd_Click" Margin="0,0,3,5"/>
-                                    <Button Style="{StaticResource CadSecondaryBtn}" Content="Động cơ / Servo" Tag="MOTOR_GEN" Click="BtnRunComponentCmd_Click" Margin="3,0,0,5"/>
-                                    <Button Style="{StaticResource CadSecondaryBtn}" Content="Cảm biến" Tag="SENSOR_GEN" Click="BtnRunComponentCmd_Click" Margin="0,0,3,5"/>
-                                    <Button Style="{StaticResource CadSecondaryBtn}" Content="PLC / Nút nhấn" Tag="CONTROLBOX_GEN" Click="BtnRunComponentCmd_Click" Margin="3,0,0,5"/>
-                                    <Button Style="{StaticResource CadSecondaryBtn}" Content="Vòng phe" Tag="CIRCLIP_GEN" Click="BtnRunComponentCmd_Click" Margin="0,0,3,0"/>
+                                    <Button Style="{StaticResource CadSecondaryBtn}" Content="{localText:UiString DialogPneumaticHydraulicCylinder}" Tag="CYLINDER_GEN" Click="BtnRunComponentCmd_Click" Margin="0,0,3,5"/>
+                                    <Button Style="{StaticResource CadSecondaryBtn}" Content="{localText:UiString DialogSolenoidValve}" Tag="VALVE_GEN" Click="BtnRunComponentCmd_Click" Margin="3,0,0,5"/>
+                                    <Button Style="{StaticResource CadSecondaryBtn}" Content="{localText:UiString DialogFilterRegulatorAndLubricatorFrl}" Tag="FRL_GEN" Click="BtnRunComponentCmd_Click" Margin="0,0,3,5"/>
+                                    <Button Style="{StaticResource CadSecondaryBtn}" Content="{localText:UiString DialogMotorServo}" Tag="MOTOR_GEN" Click="BtnRunComponentCmd_Click" Margin="3,0,0,5"/>
+                                    <Button Style="{StaticResource CadSecondaryBtn}" Content="{localText:UiString DialogSensor}" Tag="SENSOR_GEN" Click="BtnRunComponentCmd_Click" Margin="0,0,3,5"/>
+                                    <Button Style="{StaticResource CadSecondaryBtn}" Content="{localText:UiString DialogPlcAndPushButtons}" Tag="CONTROLBOX_GEN" Click="BtnRunComponentCmd_Click" Margin="3,0,0,5"/>
+                                    <Button Style="{StaticResource CadSecondaryBtn}" Content="{localText:UiString DialogRetainingRing}" Tag="CIRCLIP_GEN" Click="BtnRunComponentCmd_Click" Margin="0,0,3,0"/>
                                     <Button Style="{StaticResource CadSecondaryBtn}" Content="Then &amp; Chốt" Tag="KEY_GEN" Click="BtnRunComponentCmd_Click" Margin="3,0,0,0"/>
                                 </UniformGrid>
                             </StackPanel>
@@ -305,9 +306,9 @@
                         <!-- 7. Lắp cụm & BOM -->
                         <Border Style="{StaticResource CadCard}">
                             <StackPanel>
-                                <TextBlock Text="Lắp ghép Cụm Máy &amp; BOM" Style="{StaticResource CadSectionTitle}" Foreground="#FBBF24"/>
+                                <TextBlock Text="{localText:UiString DialogMachineAssemblyAndBom}" Style="{StaticResource CadSectionTitle}" Foreground="#FBBF24"/>
                                 <UniformGrid Columns="2">
-                                    <Button Style="{StaticResource CadSuccessBtn}" Content="Cụm Băng tải" Tag="CONVEYOR_ASSY" Click="BtnRunComponentCmd_Click" Margin="0,0,3,0"/>
+                                    <Button Style="{StaticResource CadSuccessBtn}" Content="{localText:UiString DialogConveyorAssembly}" Tag="CONVEYOR_ASSY" Click="BtnRunComponentCmd_Click" Margin="0,0,3,0"/>
                                     <Button Style="{StaticResource CadAmberBtn}" Content="Xuất BOM Máy" Tag="MACHINE_BOM" Click="BtnRunComponentCmd_Click" Margin="3,0,0,0"/>
                                 </UniformGrid>
                             </StackPanel>

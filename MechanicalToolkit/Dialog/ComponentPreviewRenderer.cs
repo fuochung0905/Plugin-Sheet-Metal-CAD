@@ -1,3 +1,4 @@
+using AutoCAD.Shared.Localization;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -1127,7 +1128,7 @@ namespace MechanicalToolkit.UI
             c.Children.Add(new Line { X1 = x - 5, Y1 = y2, X2 = x + 5, Y2 = y2, Stroke = DimBrush, StrokeThickness = 1 });
             if (textOnLeft)
             {
-                var tb = new TextBlock { Text = label, Foreground = DimBrush, FontSize = 10.5, FontWeight = FontWeights.SemiBold };
+                var tb = new TextBlock { Text = EnglishPresentation.Display(label), Foreground = DimBrush, FontSize = 10.5, FontWeight = FontWeights.SemiBold };
                 tb.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
                 Canvas.SetLeft(tb, Math.Max(4, x - 5 - tb.DesiredSize.Width));
                 Canvas.SetTop(tb, (y1 + y2) * 0.5 - 8);
@@ -1147,7 +1148,7 @@ namespace MechanicalToolkit.UI
 
         private static void DrawText(Canvas c, double x, double y, string text, Brush brush, bool centered = true)
         {
-            var tb = new TextBlock { Text = text, Foreground = brush, FontSize = 10.5, FontWeight = FontWeights.SemiBold };
+            var tb = new TextBlock { Text = EnglishPresentation.Display(text), Foreground = brush, FontSize = 10.5, FontWeight = FontWeights.SemiBold };
             tb.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
             Canvas.SetLeft(tb, centered ? x - tb.DesiredSize.Width * 0.5 : x);
             Canvas.SetTop(tb, y);

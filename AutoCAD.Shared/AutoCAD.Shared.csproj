@@ -8,6 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Localization\LegacyText.en.json" LogicalName="MasterCAD.Localization.LegacyText.en.json" WithCulture="false" Condition="'$(IsMyCadConfig)' == 'true'" />
     <ProjectReference Include="..\Cad.Contracts\Cad.Contracts.csproj" />
     <ProjectReference Include="..\Cad.Geometry\Cad.Geometry.csproj" />
     <ProjectReference Include="..\Cad.Host.Abstractions\Cad.Host.Abstractions.csproj" />

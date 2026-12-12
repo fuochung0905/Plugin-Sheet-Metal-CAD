@@ -67,11 +67,11 @@ namespace MechanicalToolkit.UI
                     (db, tr) => HoleGenerator.GenerateHole(db, tr, p, pt),
                     "HOLE_GEN");
 
-                TxtLog.Text = $"[HOLE_GEN] Đã chèn lỗ {p.Type}: d={p.Diameter}mm, L={p.Depth}mm tại ({pt.X:F1}, {pt.Y:F1}).";
+                TxtLog.Text = EnglishPresentation.Display($"[HOLE_GEN] Đã chèn lỗ {p.Type}: d={p.Diameter}mm, L={p.Depth}mm tại ({pt.X:F1}, {pt.Y:F1}).");
             }
             catch (Exception ex)
             {
-                TxtLog.Text = $"Lỗi: {ex.Message}";
+                TxtLog.Text = EnglishPresentation.Display($"Lỗi: {ex.Message}");
             }
         }
 
@@ -95,11 +95,11 @@ namespace MechanicalToolkit.UI
                     (db, tr) => FastenerGenerator.GenerateBoltAssembly(db, tr, p, pt),
                     "BOLT_GEN");
 
-                TxtLog.Text = $"[BOLT_GEN] Đã chèn bu lông M{p.NominalDiameter:F0}x{p.Length:F0}mm.";
+                TxtLog.Text = EnglishPresentation.Display($"[BOLT_GEN] Đã chèn bu lông M{p.NominalDiameter:F0}x{p.Length:F0}mm.");
             }
             catch (Exception ex)
             {
-                TxtLog.Text = $"Lỗi: {ex.Message}";
+                TxtLog.Text = EnglishPresentation.Display($"Lỗi: {ex.Message}");
             }
         }
 
@@ -125,11 +125,11 @@ namespace MechanicalToolkit.UI
                     (db, tr) => FlangePatternEngine.GenerateFlangeWithHoles(db, tr, p, pt),
                     "FLANGE_GEN");
 
-                TxtLog.Text = $"[FLANGE_GEN] Đã tạo mặt bích OD={p.OuterDiameter:F0}, PCD={p.PCD:F0} ({p.HoleCount} lỗ).";
+                TxtLog.Text = EnglishPresentation.Display($"[FLANGE_GEN] Đã tạo mặt bích OD={p.OuterDiameter:F0}, PCD={p.PCD:F0} ({p.HoleCount} lỗ).");
             }
             catch (Exception ex)
             {
-                TxtLog.Text = $"Lỗi: {ex.Message}";
+                TxtLog.Text = EnglishPresentation.Display($"Lỗi: {ex.Message}");
             }
         }
 
@@ -145,11 +145,11 @@ namespace MechanicalToolkit.UI
                     (db, tr) => ShaftGenerator.GenerateShaft(db, tr, segments, pt, ChkShaft3D.IsChecked == true),
                     "SHAFT_GEN");
 
-                TxtLog.Text = $"[SHAFT_GEN] Đã tạo trục bậc {segments.Count} đoạn.";
+                TxtLog.Text = EnglishPresentation.Display($"[SHAFT_GEN] Đã tạo trục bậc {segments.Count} đoạn.");
             }
             catch (Exception ex)
             {
-                TxtLog.Text = $"Lỗi: {ex.Message}";
+                TxtLog.Text = EnglishPresentation.Display($"Lỗi: {ex.Message}");
             }
         }
 
@@ -200,11 +200,11 @@ namespace MechanicalToolkit.UI
                     (db, tr) => AutoDraftingEngine.GenerateCenterlines(db, tr, ids),
                     "AUTO_CENTERLINE");
 
-                TxtLog.Text = $"[AUTO_CENTERLINE] Đã vẽ đường tâm cho {count} đường tròn/cung tròn.";
+                TxtLog.Text = EnglishPresentation.Display($"[AUTO_CENTERLINE] Đã vẽ đường tâm cho {count} đường tròn/cung tròn.");
             }
             catch (Exception ex)
             {
-                TxtLog.Text = $"Lỗi: {ex.Message}";
+                TxtLog.Text = EnglishPresentation.Display($"Lỗi: {ex.Message}");
             }
         }
 
@@ -219,11 +219,11 @@ namespace MechanicalToolkit.UI
                     (db, tr) => AutoDraftingEngine.GenerateDimensions(db, tr, ids),
                     "AUTO_DIM");
 
-                TxtLog.Text = $"[AUTO_DIM] Đã gắn {count} đường kích thước.";
+                TxtLog.Text = EnglishPresentation.Display($"[AUTO_DIM] Đã gắn {count} đường kích thước.");
             }
             catch (Exception ex)
             {
-                TxtLog.Text = $"Lỗi: {ex.Message}";
+                TxtLog.Text = EnglishPresentation.Display($"Lỗi: {ex.Message}");
             }
         }
 
@@ -239,14 +239,14 @@ namespace MechanicalToolkit.UI
 
                 if (report == null) return;
 
-                TxtLog.Text = $"=== KẾT QUẢ KIỂM TRA BẢN VẼ ===\n" +
+                TxtLog.Text = EnglishPresentation.Display($"=== KẾT QUẢ KIỂM TRA BẢN VẼ ===\n" +
                               $"- Tổng đối tượng: {report.TotalInspected}\n" +
                               $"- Nét trùng: {report.DuplicateCount} | Nét hở: {report.OpenProfileCount} | Layer '0': {report.ZeroLayerCount}\n\n" +
-                              string.Join("\n", report.Findings);
+                              string.Join("\n", report.Findings));
             }
             catch (Exception ex)
             {
-                TxtLog.Text = $"Lỗi: {ex.Message}";
+                TxtLog.Text = EnglishPresentation.Display($"Lỗi: {ex.Message}");
             }
         }
 

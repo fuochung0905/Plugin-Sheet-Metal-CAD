@@ -1,6 +1,7 @@
 <Window x:Class="AutoCAD.Shared.UI.LoadingSplashWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:localText="clr-namespace:AutoCAD.Shared.Localization"
         Title="Master CAD Suite 2025 - Loading"
         Width="440"
         Height="210"
@@ -44,7 +45,7 @@
                                FontSize="15"
                                FontWeight="Bold"
                                Foreground="#38BDF8"/>
-                    <TextBlock Text="Cơ khí • Khung máy • Sheet Metal • Scan-to-CAD • Bồn bể"
+                    <TextBlock x:Name="TxtModules" Text="Cơ khí • Khung máy • Sheet Metal • Scan-to-CAD • Bồn bể"
                                FontSize="11"
                                Foreground="#A7B3C4"
                                Margin="0,2,0,0"/>
@@ -57,7 +58,7 @@
                         CornerRadius="6"
                         Padding="8,3"
                         VerticalAlignment="Top">
-                    <TextBlock Text="ACAD 2025"
+                    <TextBlock x:Name="TxtHost" Text="ACAD 2025"
                                FontSize="10.5"
                                FontWeight="SemiBold"
                                Foreground="#38BDF8"/>
@@ -73,7 +74,7 @@
 
                 <TextBlock x:Name="TxtStatus"
                            Grid.Column="0"
-                           Text="Đang khởi tạo hệ sinh thái plugin..."
+                           Text="{localText:UiString DialogInitializingPlugIns}"
                            FontSize="12.5"
                            FontWeight="SemiBold"
                            Foreground="#EEF2F7"

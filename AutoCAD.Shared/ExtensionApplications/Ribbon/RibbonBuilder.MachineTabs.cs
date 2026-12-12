@@ -9,7 +9,7 @@ namespace AutoCAD.Shared.Utils
         {
             var tab = new RibbonTab
             {
-                Title = LocalizationService.Get("TabMachineFrame", "Khung máy"),
+                Title = LocalizationService.Get("TabMachineFrame", T("Khung máy", "Machine Frame")),
                 Id = TabMachineFrameId
             };
             ribbon.Tabs.Add(tab);
@@ -85,7 +85,7 @@ namespace AutoCAD.Shared.Utils
         {
             var tab = new RibbonTab
             {
-                Title = LocalizationService.Get("TabTransmission", "Truyền động & BOM"),
+                Title = LocalizationService.Get("TabTransmission", T("Truyền động & BOM", "Drive & BOM")),
                 Id = TabTransmissionId
             };
             ribbon.Tabs.Add(tab);
@@ -206,7 +206,7 @@ namespace AutoCAD.Shared.Utils
         {
             var tab = new RibbonTab
             {
-                Title = LocalizationService.Get("TabSystem3D", "Hệ thống & 3D"),
+                Title = LocalizationService.Get("TabSystem3D", T("Hệ thống & 3D", "Systems & 3D")),
                 Id = TabSystem3dId
             };
             ribbon.Tabs.Add(tab);

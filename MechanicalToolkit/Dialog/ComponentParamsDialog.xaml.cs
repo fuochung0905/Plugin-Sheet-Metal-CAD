@@ -1,3 +1,4 @@
+using AutoCAD.Shared.Localization;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -91,8 +92,8 @@ namespace MechanicalToolkit.UI
             _specs = fields;
 
             Title = title;
-            TxtTitle.Text = title;
-            TxtSubtitle.Text = subtitle;
+            TxtTitle.Text = EnglishPresentation.Display(title);
+            TxtSubtitle.Text = EnglishPresentation.Display(subtitle);
 
             MemoryCache.TryGetValue(cacheKey, out var cached);
             BuildPresetsBar(presets);
@@ -271,7 +272,7 @@ namespace MechanicalToolkit.UI
                 var row = new StackPanel { Margin = margin };
                 row.Children.Add(new TextBlock
                 {
-                    Text = string.IsNullOrEmpty(spec.Unit) ? spec.Label : $"{spec.Label} ({spec.Unit})",
+                    Text = EnglishPresentation.Display(string.IsNullOrEmpty(spec.Unit) ? spec.Label : $"{spec.Label} ({spec.Unit})"),
                     Foreground = labelBrush,
                     FontSize = 11.5,
                     Margin = new Thickness(0, 0, 0, 3)
@@ -282,6 +283,7 @@ namespace MechanicalToolkit.UI
                 if (spec.Kind == ParamFieldKind.Combo)
                 {
                     var cmb = new ComboBox();
+                    AutoCAD.Shared.Localization.EnglishChoiceLabels.SetEnabled(cmb, true);
                     int selIdx = 0;
                     for (int o = 0; o < spec.Options.Length; o++)
                     {
@@ -314,7 +316,7 @@ namespace MechanicalToolkit.UI
                     {
                         var u = new TextBlock
                         {
-                            Text = spec.Unit,
+                            Text = EnglishPresentation.Display(spec.Unit),
                             Foreground = unitBrush,
                             FontSize = 11,
                             VerticalAlignment = VerticalAlignment.Center,
@@ -415,7 +417,7 @@ namespace MechanicalToolkit.UI
                     _ => spec.DefaultValue
                 };
             }
-            TxtPreviewDims.Text = ComponentPreviewRenderer.Render(PreviewCanvas, _cacheKey, current, _specs);
+            TxtPreviewDims.Text = EnglishPresentation.Display(ComponentPreviewRenderer.Render(PreviewCanvas, _cacheKey, current, _specs));
         }
 
         private void BtnConfirm_Click(object sender, RoutedEventArgs e)
@@ -440,7 +442,7 @@ namespace MechanicalToolkit.UI
                         if (spec.Kind == ParamFieldKind.Number &&
                             !double.TryParse(val.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out _))
                         {
-                            MessageBox.Show($"Giá trị '{spec.Label}' phải là số hợp lệ.", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
+                            MessageBox.Show(EnglishPresentation.Display($"Giá trị '{spec.Label}' phải là số hợp lệ."), EnglishPresentation.Display("Thông báo"), MessageBoxButton.OK, MessageBoxImage.Warning);
                             tb.Focus();
                             tb.SelectAll();
                             return;

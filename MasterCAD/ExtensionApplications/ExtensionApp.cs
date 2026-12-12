@@ -5,6 +5,7 @@ using Autodesk.AutoCAD.Runtime;
 using AutoCAD.Shared.Events;
 using AutoCAD.Shared.UI;
 using AutoCAD.Shared.Utils;
+using static AutoCAD.Shared.Localization.LocalizationService;
 
 [assembly: ExtensionApplication(typeof(MasterCAD.ExtensionApplications.ExtensionApp))]
 [assembly: CommandClass(typeof(MasterCAD.Commands.MasterCadCmd))]
@@ -21,7 +22,7 @@ namespace MasterCAD.ExtensionApplications
         {
             var ed = Application.DocumentManager.MdiActiveDocument?.Editor;
             ed?.WriteMessage("\n=======================================================");
-            ed?.WriteMessage("\n[MASTER CAD] Đang khởi động hệ sinh thái plugin...");
+            ed?.WriteMessage(T("\n[MASTER CAD] Đang khởi động hệ sinh thái plugin...", "\n[MASTER CAD] Starting MasterCAD Suite..."));
 
             LoadingSplashWindow? splash = null;
             bool scheduledClose = false;
@@ -29,7 +30,8 @@ namespace MasterCAD.ExtensionApplications
             {
                 splash = new LoadingSplashWindow();
                 splash.Show();
-                splash.UpdateProgress(5, "Đang khởi động Master CAD...", "Kiểm tra cấu hình Trusted Paths & môi trường AutoCAD");
+                splash.UpdateProgress(5, T("Đang khởi động Master CAD...", "Starting MasterCAD Suite..."),
+                    T("Kiểm tra cấu hình Trusted Paths & môi trường AutoCAD", "Checking the CAD host configuration."));
 
 #if !MYCAD
                 try { DesktopShortcutHelper.EnsureTrustedPaths(); } catch (System.Exception swallowedException) { AutoCAD.Shared.Utils.ErrorLog.Write("ExtensionApp", swallowedException); /* Không chặn khởi động nếu Registry bị hạn chế */ }
@@ -39,12 +41,16 @@ namespace MasterCAD.ExtensionApplications
                 var offlineLicense = Cad.Contracts.Common.AccountLicenseService.LoadAndValidate();
                 if (supaLicense.IsValid)
                 {
-                    string modeNote = supaLicense.IsOfflineMode ? $" | {supaLicense.Message}" : " | 1 máy";
-                    ed?.WriteMessage($"\n[MASTER CAD] Google: {supaLicense.Email} (HSD: {supaLicense.ExpiryDisplay}{modeNote})");
+                    string modeNote = supaLicense.IsOfflineMode
+                        ? T($" | {supaLicense.Message}", " | Offline")
+                        : T(" | 1 máy", " | One device");
+                    ed?.WriteMessage(T($"\n[MASTER CAD] Google: {supaLicense.Email} (HSD: {supaLicense.ExpiryDisplay}{modeNote})",
+                        $"\n[MASTER CAD] Google: {supaLicense.Email} (expires {supaLicense.ExpiryDisplay}{modeNote})"));
                 }
                 else if (offlineLicense.IsValid)
                 {
-                    ed?.WriteMessage($"\n[MASTER CAD] Tài khoản: {offlineLicense.Username} (HSD: {offlineLicense.ExpiryDisplay})");
+                    ed?.WriteMessage(T($"\n[MASTER CAD] Tài khoản: {offlineLicense.Username} (HSD: {offlineLicense.ExpiryDisplay})",
+                        $"\n[MASTER CAD] Account: {offlineLicense.Username} (expires {offlineLicense.ExpiryDisplay})"));
                 }
                 else
                 {
@@ -65,7 +71,8 @@ namespace MasterCAD.ExtensionApplications
 #if !MYCAD
                 Cad.Host.AutoCAD.AutoCadHost.Initialize();
 #else
-                Cad.Host.MyCAD.MyCadHost.Initialize();
+                // Khi chạy in-process trong MyCAD C# (không có RPC bridge 18450), bỏ qua lỗi kết nối TCP để tiếp tục nạp Ribbon & [CommandMethod].
+                Run(ed, "MyCAD RPC Host", () => Cad.Host.MyCAD.MyCadHost.Initialize());
 #endif
 
                 // 1. Nạp các assembly plugin để AutoCAD đăng ký [CommandMethod] của chúng.
@@ -73,11 +80,13 @@ namespace MasterCAD.ExtensionApplications
                     splash.UpdateProgress(pct, status, detail));
 
                 // 2. Hạ tầng dùng chung: event hub theo dõi thay đổi bản vẽ.
-                splash.UpdateProgress(65, "Đang khởi tạo Event Hub...", "Đăng ký sự kiện Document & Selection");
+                splash.UpdateProgress(65, T("Đang khởi tạo Event Hub...", "Registering drawing events..."),
+                    T("Đăng ký sự kiện Document & Selection", "Connecting document and selection events."));
                 Run(ed, "Event hub", DrawingEventHub.Initialize);
 
                 // 3. Đăng ký các tab giao diện vào PaletteSet chung và mở mặc định bên trái.
-                splash.UpdateProgress(78, "Đang khởi tạo giao diện PaletteSet...", "AI Hub, Laser, Cơ khí, Scan 3D, Bồn bể, DWG Tree");
+                splash.UpdateProgress(78, T("Đang khởi tạo giao diện PaletteSet...", "Preparing plug-in panels..."),
+                    T("AI Hub, Laser, Cơ khí, Scan 3D, Bồn bể, DWG Tree", "Loading engineering and drawing panels."));
                 Run(ed, "Palette", () =>
                 {
                     LoadApp.RegisterPaletteTabs();
@@ -85,7 +94,8 @@ namespace MasterCAD.ExtensionApplications
                 });
 
                 // 4. Ribbon (tự chờ nếu Ribbon chưa sẵn sàng).
-                splash.UpdateProgress(92, "Đang tạo thanh Ribbon Master CAD...", "Cơ khí • Khung máy • Truyền động & BOM • Hệ thống & 3D");
+                splash.UpdateProgress(92, T("Đang tạo thanh Ribbon Master CAD...", "Building the MasterCAD ribbon..."),
+                    T("Cơ khí • Khung máy • Truyền động & BOM • Hệ thống & 3D", "Organizing engineering commands."));
                 Run(ed, "Ribbon", () =>
                 {
                     RibbonBuilder.InitializeRibbon();
@@ -94,7 +104,8 @@ namespace MasterCAD.ExtensionApplications
 #endif
                 });
 
-                splash.UpdateProgress(100, "Sẵn sàng làm việc!", "Đã nạp hoàn tất Master CAD Suite 2025");
+                splash.UpdateProgress(100, T("Sẵn sàng làm việc!", "Ready"),
+                    T("Đã nạp hoàn tất Master CAD Suite 2025", "MasterCAD Suite is loaded."));
 
                 // Đóng splash mượt sau 350ms để người dùng thấy rõ trạng thái 100%.
                 var closeTimer = new DispatcherTimer(DispatcherPriority.Background, splash.Dispatcher)
@@ -117,7 +128,8 @@ namespace MasterCAD.ExtensionApplications
                 }
             }
 
-            ed?.WriteMessage("\nLệnh: CADMASTER (Trợ lý AI), MASTERCAD (bảng điều khiển), INITRIBBON (làm mới Ribbon)");
+            ed?.WriteMessage(T("\nLệnh: CADMASTER (Trợ lý AI), MASTERCAD (bảng điều khiển), INITRIBBON (làm mới Ribbon)",
+                "\nCommands: CADMASTER (command finder), MASTERCAD (dashboard), INITRIBBON (refresh ribbon)."));
             ed?.WriteMessage("\n=======================================================\n");
         }
 
@@ -140,7 +152,7 @@ namespace MasterCAD.ExtensionApplications
             }
             catch (System.Exception ex)
             {
-                ed?.WriteMessage($"\n  [LỖI] {step}: {ex.Message}");
+                ed?.WriteMessage(T($"\n  [LỖI] {step}: {ex.Message}", $"\n  [ERROR] {step}: {ex.Message}"));
             }
         }
     }

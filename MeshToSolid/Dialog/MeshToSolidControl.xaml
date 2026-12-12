@@ -1,6 +1,7 @@
 <UserControl x:Class="MeshToSolid.UI.MeshToSolidControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:localText="clr-namespace:AutoCAD.Shared.Localization;assembly=AutoCAD.Shared"
              xmlns:themes="clr-namespace:AutoCAD.Shared.Themes;assembly=AutoCAD.Shared"
              Background="#1B2028"
              Foreground="#E6EBF2"
@@ -81,7 +82,7 @@
                     </Border>
                     <TextBox x:Name="TxtLog"
                              Style="{StaticResource CadLogBox}"
-                             Text="[READY] Chọn SubDMesh trên bản vẽ hoặc Import STL 3D Scan."/>
+                             Text="{localText:UiString DialogReadySelectSubdmeshOnThe}"/>
                 </DockPanel>
             </Border>
         </Grid>

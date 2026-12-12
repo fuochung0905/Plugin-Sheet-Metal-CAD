@@ -1,6 +1,7 @@
 <Window x:Class="MeshToSolid.UI.MeshToSolidWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:localText="clr-namespace:AutoCAD.Shared.Localization;assembly=AutoCAD.Shared"
         Title="AutoCAD 2025 - Smart Mesh-to-Solid Converter (Scan-to-CAD B-Rep)" 
         Height="580" Width="680" 
         WindowStartupLocation="CenterScreen"
@@ -25,7 +26,7 @@
         <!-- Settings Group -->
         <Border Grid.Row="1" Background="#252526" CornerRadius="6" Padding="12" Margin="0,0,0,10">
             <StackPanel>
-                <TextBlock Text="Cấu hình Thuật toán Nhận diện Hình học (RANSAC &amp; Curvature)" FontWeight="SemiBold" Foreground="#CE9178" Margin="0,0,0,8"/>
+                <TextBlock Text="{localText:UiString DialogGeometryDetectionSettingsRansacAnd}" FontWeight="SemiBold" Foreground="#CE9178" Margin="0,0,0,8"/>
 
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -37,17 +38,17 @@
                     </Grid.ColumnDefinitions>
 
                     <StackPanel Grid.Column="0">
-                        <TextBlock Text="Dung sai góc (Độ):"/>
+                        <TextBlock Text="{localText:UiString DialogAngularTolerance}"/>
                         <TextBox x:Name="TxtAngleTol" Text="12.0" Background="#333337" Foreground="#FFFFFF" Margin="0,2,0,0" Padding="4"/>
                     </StackPanel>
 
                     <StackPanel Grid.Column="2">
-                        <TextBlock Text="Dung sai khoảng cách (mm):"/>
+                        <TextBlock Text="{localText:UiString DialogDistanceToleranceMm}"/>
                         <TextBox x:Name="TxtDistTol" Text="0.5" Background="#333337" Foreground="#FFFFFF" Margin="0,2,0,0" Padding="4"/>
                     </StackPanel>
 
                     <StackPanel Grid.Column="4">
-                        <TextBlock Text="Số tam giác tối thiểu/mặt:"/>
+                        <TextBlock Text="{localText:UiString DialogMinimumTrianglesPerFace}"/>
                         <TextBox x:Name="TxtMinFaces" Text="15" Background="#333337" Foreground="#FFFFFF" Margin="0,2,0,0" Padding="4"/>
                     </StackPanel>
                 </Grid>
@@ -57,10 +58,10 @@
         <!-- Log & Summary Box -->
         <Border Grid.Row="2" Background="#252526" CornerRadius="6" Padding="10" Margin="0,0,0,10">
             <DockPanel>
-                <TextBlock DockPanel.Dock="Top" Text="Thông tin Chuyển đổi Scan-to-CAD:" FontWeight="SemiBold" Foreground="#4EC9B0" Margin="0,0,0,6"/>
+                <TextBlock DockPanel.Dock="Top" Text="{localText:UiString DialogScanToCadConversionDetails}" FontWeight="SemiBold" Foreground="#4EC9B0" Margin="0,0,0,6"/>
                 <TextBox x:Name="TxtLog" Background="#1E1E1E" Foreground="#9CDCFE" FontFamily="Consolas" FontSize="12" 
                          IsReadOnly="True" VerticalScrollBarVisibility="Auto" TextWrapping="Wrap"
-                         Text="Sẵn sàng! Vui lòng chọn Mesh từ bản vẽ hoặc Import file STL 3D Scan."/>
+                         Text="{localText:UiString DialogSelectAMeshInThe}"/>
             </DockPanel>
         </Border>
 
@@ -76,9 +77,9 @@
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
-            <Button Grid.Column="0" Content="1. Chọn Mesh CAD" Height="36" Background="#0E639C" Foreground="#FFFFFF" FontWeight="SemiBold" Click="BtnSelectMesh_Click"/>
+            <Button Grid.Column="0" Content="{localText:UiString Dialog1SelectCadMesh}" Height="36" Background="#0E639C" Foreground="#FFFFFF" FontWeight="SemiBold" Click="BtnSelectMesh_Click"/>
             <Button Grid.Column="2" Content="2. Import file STL" Height="36" Background="#388A34" Foreground="#FFFFFF" FontWeight="SemiBold" Click="BtnImportStl_Click"/>
-            <Button Grid.Column="4" Content="3. Nhận diện Mặt" Height="36" Background="#A15C03" Foreground="#FFFFFF" FontWeight="SemiBold" Click="BtnDetectPrimitives_Click"/>
+            <Button Grid.Column="4" Content="{localText:UiString Dialog3DetectFaces}" Height="36" Background="#A15C03" Foreground="#FFFFFF" FontWeight="SemiBold" Click="BtnDetectPrimitives_Click"/>
             <Button Grid.Column="6" Content="4. Tạo AcDb3dSolid" Height="36" Background="#C586C0" Foreground="#1E1E1E" FontWeight="Bold" Click="BtnBuildSolid_Click"/>
         </Grid>
     </Grid>

@@ -34,14 +34,14 @@ namespace AutoCAD.Shared.UI
                 var supa = Cad.Contracts.Common.SupabaseLicenseClient.LoadSession();
                 if (supa != null && !string.IsNullOrEmpty(supa.Email))
                 {
-                    TxtAccountBanner.Text = $"Google: {supa.Email}";
+                    TxtAccountBanner.Text = EnglishPresentation.Display($"Google: {supa.Email}");
                 }
                 else
                 {
                     var off = Cad.Contracts.Common.AccountLicenseService.LoadLocalLicense();
-                    TxtAccountBanner.Text = off != null
+                    TxtAccountBanner.Text = EnglishPresentation.Display(off != null
                         ? $"Tài khoản: {off.Username} ({off.Expiry})"
-                        : "Chưa kích hoạt tài khoản";
+                        : "Chưa kích hoạt tài khoản");
                 }
             }
             catch (System.Exception swallowedException)
@@ -59,7 +59,7 @@ namespace AutoCAD.Shared.UI
         private void BtnLogoutDevice_Click(object sender, RoutedEventArgs e)
         {
             SendAutoCadCommand("ACCOUNT_LOGOUT");
-            TxtAccountBanner.Text = "Đã đăng xuất thiết bị này";
+            TxtAccountBanner.Text = EnglishPresentation.Display("Đã đăng xuất thiết bị này");
         }
 
         private static void SendAutoCadCommand(string command)
@@ -118,7 +118,7 @@ namespace AutoCAD.Shared.UI
             }
             else
             {
-                MessageBox.Show($"Đã nhận yêu cầu '{prompt}'. Bạn có thể chọn mở trực tiếp các tab bên dưới.", "Master CAD Suite", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(EnglishPresentation.Display($"Đã nhận yêu cầu '{prompt}'. Bạn có thể chọn mở trực tiếp các tab bên dưới."), "Master CAD Suite", MessageBoxButton.OK, MessageBoxImage.Information);
             }
         }
 

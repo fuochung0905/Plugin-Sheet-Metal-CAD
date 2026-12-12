@@ -2,6 +2,8 @@ using System;
 using System.Threading;
 using System.Windows;
 using Cad.Contracts.Common;
+using AutoCAD.Shared.Localization;
+using static AutoCAD.Shared.Localization.LocalizationService;
 
 namespace AutoCAD.Shared.UI
 {
@@ -12,8 +14,9 @@ namespace AutoCAD.Shared.UI
         public AccountLoginWindow(string? initialReason = null)
         {
             InitializeComponent();
+            LocalizationService.ApplyTo(this);
             if (!string.IsNullOrWhiteSpace(initialReason))
-                TxtReason.Text = initialReason;
+                TxtReason.Text = EnglishPresentation.Display(initialReason);
 
             Loaded += (_, _) =>
             {
@@ -21,7 +24,7 @@ namespace AutoCAD.Shared.UI
                 {
                     Dispatcher.BeginInvoke(() =>
                     {
-                        TxtStatus.Text = $"Đã nhận phiên từ Web: {status.Email}";
+                        TxtStatus.Text = T($"Đã nhận phiên từ Web: {status.Email}", $"Signed in through the account portal: {status.Email}");
                         DialogResult = true;
                         Close();
                     });
@@ -33,24 +36,25 @@ namespace AutoCAD.Shared.UI
         private async void BtnPasswordSignIn_Click(object sender, RoutedEventArgs e)
         {
             BtnPasswordSignIn.IsEnabled = false;
-            TxtStatus.Text = "Đang xác thực tài khoản...";
+            TxtStatus.Text = T("Đang xác thực tài khoản...", "Verifying your account...");
             try
             {
                 var status = await SupabaseLicenseClient.SignInWithPasswordAsync(TxtEmail.Text, TxtPassword.Password);
                 if (status.IsValid)
                 {
-                    TxtStatus.Text = $"Đã đăng nhập: {status.Email} (HSD: {status.ExpiryDisplay})";
+                    TxtStatus.Text = T($"Đã đăng nhập: {status.Email} (HSD: {status.ExpiryDisplay})",
+                        $"Signed in: {status.Email} (expires {status.ExpiryDisplay}).");
                     DialogResult = true;
                     Close();
                     return;
                 }
-                TxtReason.Text = status.Message;
-                TxtStatus.Text = "Đăng nhập không thành công.";
+                TxtReason.Text = EnglishPresentation.Display(status.Message);
+                TxtStatus.Text = T("Đăng nhập không thành công.", "Sign-in failed.");
             }
             catch (Exception ex)
             {
-                TxtReason.Text = ex.Message;
-                TxtStatus.Text = "Lỗi kết nối.";
+                TxtReason.Text = EnglishPresentation.Display(ex.Message);
+                TxtStatus.Text = T("Lỗi kết nối.", "Connection failed.");
             }
             finally
             {
@@ -70,7 +74,7 @@ namespace AutoCAD.Shared.UI
             var check = AccountLicenseService.ValidateKey(user, key);
             if (!check.IsValid)
             {
-                TxtReason.Text = check.Message;
+                TxtReason.Text = EnglishPresentation.Display(check.Message);
                 return;
             }
             AccountLicenseService.SaveLocalLicense(user, key);

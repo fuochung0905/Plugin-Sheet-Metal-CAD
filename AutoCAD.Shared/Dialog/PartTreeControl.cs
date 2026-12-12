@@ -1,3 +1,4 @@
+using AutoCAD.Shared.Localization;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -58,7 +59,7 @@ namespace AutoCAD.Shared.UI
             var refresh = MakeButton("Làm mới", (_, _) => Reload(), primary: false);
             DockPanel.SetDock(refresh, Dock.Right);
             toolbar.Children.Add(refresh);
-            _onlyDirty.Content = new TextBlock { Text = "Chỉ cần cập nhật", Foreground = TextBrush };
+            _onlyDirty.Content = new TextBlock { Text = EnglishPresentation.Display("Chỉ cần cập nhật"), Foreground = TextBrush };
             _onlyDirty.Margin = new Thickness(6, 0, 6, 0);
             _onlyDirty.VerticalAlignment = VerticalAlignment.Center;
             _onlyDirty.Checked += (_, _) => Reload();
@@ -69,7 +70,7 @@ namespace AutoCAD.Shared.UI
             _search.Foreground = TextBrush;
             _search.BorderBrush = MutedBrush;
             _search.Padding = new Thickness(4, 2, 4, 2);
-            _search.ToolTip = "Lọc theo quy cách / loại / vật liệu";
+            _search.ToolTip = EnglishPresentation.Display("Lọc theo quy cách / loại / vật liệu");
             _search.TextChanged += (_, _) => Reload();
             toolbar.Children.Add(_search);
             Grid.SetRow(toolbar, 0);
@@ -123,7 +124,7 @@ namespace AutoCAD.Shared.UI
             var menu = new ContextMenu();
             void Add(string header, Action action)
             {
-                var item = new MenuItem { Header = header };
+                var item = new MenuItem { Header = EnglishPresentation.Display(header) };
                 item.Click += (_, _) => action();
                 menu.Items.Add(item);
             }
@@ -142,7 +143,7 @@ namespace AutoCAD.Shared.UI
         {
             var button = new Button
             {
-                Content = new TextBlock { Text = text, TextTrimming = TextTrimming.None },
+                Content = new TextBlock { Text = EnglishPresentation.Display(text), TextTrimming = TextTrimming.None },
                 Margin = new Thickness(0, 0, 4, 4),
                 Padding = new Thickness(8, 3, 8, 3),
                 Background = primary ? AccentBrush : PanelBrush,
@@ -184,7 +185,7 @@ namespace AutoCAD.Shared.UI
             {
                 var assemblyItem = new TreeViewItem
                 {
-                    Header = MakeHeader(string.IsNullOrEmpty(rootGroup.Key) ? "(chưa thuộc cụm)" : $"Cụm {rootGroup.Key}", isDirty: false, bold: true),
+                    Header = EnglishPresentation.Display(MakeHeader(string.IsNullOrEmpty(rootGroup.Key) ? "(chưa thuộc cụm)" : $"Cụm {rootGroup.Key}", isDirty: false, bold: true)),
                     Tag = rootGroup.Key,
                     IsExpanded = true,
                     Foreground = TextBrush
@@ -204,11 +205,11 @@ namespace AutoCAD.Shared.UI
             if (depth > 12) return null;
             var item = new TreeViewItem
             {
-                Header = MakeHeader(Label(node.Meta), node.Meta.NeedsUpdate, bold: false),
+                Header = EnglishPresentation.Display(MakeHeader(Label(node.Meta), node.Meta.NeedsUpdate, bold: false)),
                 Tag = node,
                 IsExpanded = node.Meta.NeedsUpdate,
                 Foreground = TextBrush,
-                ToolTip = node.Meta.NeedsUpdate ? node.Meta.UpdateReason : $"{node.Meta.Material} · {node.Meta.Standard}"
+                ToolTip = EnglishPresentation.Display(node.Meta.NeedsUpdate ? node.Meta.UpdateReason : $"{node.Meta.Material} · {node.Meta.Standard}")
             };
             foreach (var child in tree.GetDirectChildren(node.Meta.PartId))
             {
@@ -220,7 +221,7 @@ namespace AutoCAD.Shared.UI
 
         private static UIElement MakeHeader(string text, bool isDirty, bool bold) => new TextBlock
         {
-            Text = (isDirty ? "⚠ " : string.Empty) + text,
+            Text = EnglishPresentation.Display((isDirty ? "⚠ " : string.Empty) + text),
             Foreground = isDirty ? DirtyBrush : TextBrush,
             FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal
         };
@@ -242,7 +243,7 @@ namespace AutoCAD.Shared.UI
         {
             _warnings.Items.Clear();
             foreach (var warning in WarningCenter.All)
-                _warnings.Items.Add(new ListBoxItem { Content = warning.Display, Tag = warning, Foreground = DirtyBrush, ToolTip = warning.Message });
+                _warnings.Items.Add(new ListBoxItem { Content = warning.Display, Tag = warning, Foreground = DirtyBrush, ToolTip = EnglishPresentation.Display(warning.Message) });
             var document = AcadApplication.DocumentManager.MdiActiveDocument;
             if (_summary.Text.Length == 0 || document == null) return;
             int separator = _summary.Text.LastIndexOf('·');

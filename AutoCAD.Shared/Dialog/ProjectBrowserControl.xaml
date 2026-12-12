@@ -1,6 +1,7 @@
 <UserControl x:Class="AutoCAD.Shared.UI.ProjectBrowserControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:localText="clr-namespace:AutoCAD.Shared.Localization"
              xmlns:themes="clr-namespace:AutoCAD.Shared.Themes"
              Background="#1B2028"
              Foreground="#E6EBF2"
@@ -62,8 +63,8 @@
             <!-- Filter -->
             <StackPanel Grid.Row="1" Margin="0,0,0,8">
                 <TextBlock Style="{StaticResource CadFieldLabel}" Text="{DynamicResource TreeFilter}"/>
-                <ComboBox x:Name="CmbFilter" SelectedIndex="0" SelectionChanged="CmbFilter_SelectionChanged">
-                    <ComboBoxItem Content="Tất cả (All Modules)"/>
+                <ComboBox localText:EnglishChoiceLabels.Enabled="True" x:Name="CmbFilter" SelectedIndex="0" SelectionChanged="CmbFilter_SelectionChanged">
+                    <ComboBoxItem localText:EnglishChoiceLabels.Enabled="True" Content="Tất cả (All Modules)"/>
                     <ComboBoxItem Content="SheetMetal"/>
                     <ComboBoxItem Content="Mechanical"/>
                     <ComboBoxItem Content="ScanToCad"/>
@@ -87,8 +88,8 @@
                     <ListView.View>
                         <GridView>
                             <GridViewColumn Header="Module" Width="82" DisplayMemberBinding="{Binding ModuleName}"/>
-                            <GridViewColumn Header="Loại" Width="88" DisplayMemberBinding="{Binding EntityType}"/>
-                            <GridViewColumn Header="Tên hiển thị" Width="145" DisplayMemberBinding="{Binding DisplayName}"/>
+                            <GridViewColumn Header="{localText:UiString DialogType}" Width="88" DisplayMemberBinding="{Binding EntityType}"/>
+                            <GridViewColumn Header="{localText:UiString DialogDisplayName}" Width="145" DisplayMemberBinding="{Binding DisplayName}"/>
                             <GridViewColumn Header="Handle" Width="64" DisplayMemberBinding="{Binding Handle}"/>
                         </GridView>
                     </ListView.View>

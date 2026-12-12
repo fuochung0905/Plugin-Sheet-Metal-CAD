@@ -7,7 +7,7 @@
     <WriteLinesToFile File="$(TargetDir)Load$(ProjectName).scr" Lines="NETLOAD &quot;$(TargetPath)&quot;" Overwrite="true" Encoding="UTF-8" />
   </Target>
 
-  <Target Name="CreateDesktopShortcutOnBuild" AfterTargets="Build" Condition="'$(ProjectName)' == 'AutoCAD.Shared' and '$(IsMyCadConfig)' != 'true'">
+  <Target Name="CreateDesktopShortcutOnBuild" AfterTargets="Build" Condition="'$(ProjectName)' == 'AutoCAD.Shared' and '$(IsMyCadConfig)' != 'true' and '$(SkipDesktopShortcut)' != 'true'">
     <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(SolutionDir)CreateDesktopShortcut.ps1&quot; -AcadVersion $(AcadVersion) -Configuration $(Configuration)" ContinueOnError="true" />
   </Target>
 

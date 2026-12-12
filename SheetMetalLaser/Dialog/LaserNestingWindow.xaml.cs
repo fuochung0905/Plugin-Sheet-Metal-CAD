@@ -1,3 +1,4 @@
+using AutoCAD.Shared.Localization;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -61,7 +62,7 @@ namespace SheetMetalLaser.UI
                 if (selPrompt.Status != PromptStatus.OK || selPrompt.Value == null)
                 {
                     this.Show();
-                    TxtLog.Text = "Hủy thao tác chọn đối tượng.";
+                    TxtLog.Text = EnglishPresentation.Display("Hủy thao tác chọn đối tượng.");
                     return;
                 }
 
@@ -74,12 +75,12 @@ namespace SheetMetalLaser.UI
                     tr.Commit();
 
                     this.Show();
-                    TxtLog.Text = $"=== KẾT QUẢ DỌN NÉT VÀ BÓC TÁCH BẢN VẼ ===\n" +
+                    TxtLog.Text = EnglishPresentation.Display($"=== KẾT QUẢ DỌN NÉT VÀ BÓC TÁCH BẢN VẼ ===\n" +
                                   $"- Tổng số đối tượng rà soát: {cleanRes.CleanedCount}\n" +
                                   $"- Số vòng cắt khép kín hợp lệ: {cleanRes.JoinedPolylineCount}\n" +
                                   $"- Số chi tiết (Parts) tách được: {_extractedParts.Count}\n" +
                                   $"- Cảnh báo nét hở (Open contour): {cleanRes.OpenContourWarnings}\n\n" +
-                                  $"Danh sách chi tiết:\n";
+                                  $"Danh sách chi tiết:\n");
 
                     int i = 1;
                     foreach (var p in _extractedParts)
@@ -91,7 +92,7 @@ namespace SheetMetalLaser.UI
             catch (Exception ex)
             {
                 this.Show();
-                TxtLog.Text = $"Lỗi: {ex.Message}";
+                TxtLog.Text = EnglishPresentation.Display($"Lỗi: {ex.Message}");
             }
         }
 
@@ -99,7 +100,7 @@ namespace SheetMetalLaser.UI
         {
             if (_extractedParts.Count == 0)
             {
-                MessageBox.Show("Vui lòng quét chọn chi tiết trước khi xếp phôi!", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(EnglishPresentation.Display("Vui lòng quét chọn chi tiết trước khi xếp phôi!"), EnglishPresentation.Display("Thông báo"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -150,7 +151,7 @@ namespace SheetMetalLaser.UI
             catch (Exception ex)
             {
                 this.Show();
-                TxtLog.Text = $"Lỗi: {ex.Message}";
+                TxtLog.Text = EnglishPresentation.Display($"Lỗi: {ex.Message}");
             }
         }
 
@@ -158,7 +159,7 @@ namespace SheetMetalLaser.UI
         {
             if (_extractedParts.Count == 0)
             {
-                MessageBox.Show("Vui lòng bóc tách bản vẽ trước khi xuất báo giá!", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(EnglishPresentation.Display("Vui lòng bóc tách bản vẽ trước khi xuất báo giá!"), EnglishPresentation.Display("Thông báo"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -222,7 +223,7 @@ namespace SheetMetalLaser.UI
             catch (Exception ex)
             {
                 this.Show();
-                TxtLog.Text = $"Lỗi: {ex.Message}";
+                TxtLog.Text = EnglishPresentation.Display($"Lỗi: {ex.Message}");
             }
         }
 
@@ -271,7 +272,7 @@ namespace SheetMetalLaser.UI
             catch (Exception ex)
             {
                 this.Show();
-                TxtLog.Text = $"Lỗi: {ex.Message}";
+                TxtLog.Text = EnglishPresentation.Display($"Lỗi: {ex.Message}");
             }
         }
     }

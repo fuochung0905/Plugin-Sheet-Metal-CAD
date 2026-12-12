@@ -9,20 +9,15 @@ namespace MasterCAD.Tests;
 
 public sealed class MyCadHostIntegrationTests : IDisposable
 {
-    private const string PythonExe = @"D:\packman-repo\python\3.12.14-nv3-windows-x86_64\python.exe";
-    private const string MyCadRoot = @"D:\Admin\Projects\CAD\MyCAD";
-
-    private readonly Process? _bridgeProc;
-    private readonly MyCadHost? _host;
+    private readonly Process _bridgeProc;
+    private readonly MyCadHost _host;
 
     public MyCadHostIntegrationTests()
     {
-        if (!File.Exists(PythonExe) || !Directory.Exists(MyCadRoot))
-            return;
+        var (pythonExe, myCadRoot) = MyCadRpcFactAttribute.GetEnvironment();
 
         var script =
-            "import sys, time; " +
-            $"sys.path.insert(0, r'{MyCadRoot}'); " +
+            "import sys; " +
             "from core.infrastructure.cad_host_bridge import CadHostBridgeServer; " +
             "srv = CadHostBridgeServer(port=0); " +
             "p = srv.start(); " +
@@ -31,41 +26,54 @@ public sealed class MyCadHostIntegrationTests : IDisposable
 
         var psi = new ProcessStartInfo
         {
-            FileName = PythonExe,
-            Arguments = $"-c \"{script}\"",
-            WorkingDirectory = MyCadRoot,
+            FileName = pythonExe,
+            WorkingDirectory = myCadRoot,
             UseShellExecute = false,
             RedirectStandardOutput = true,
             RedirectStandardInput = true,
             RedirectStandardError = true,
             CreateNoWindow = true,
         };
+        psi.ArgumentList.Add("-B");
+        psi.ArgumentList.Add("-c");
+        psi.ArgumentList.Add(script);
+        _bridgeProc = Process.Start(psi) ?? throw new InvalidOperationException("Could not start MyCAD RPC Python.");
 
-        _bridgeProc = Process.Start(psi);
-        if (_bridgeProc == null) return;
-
-        string? portLine = _bridgeProc.StandardOutput.ReadLine();
-        if (!int.TryParse(portLine?.Trim(), out int port))
-            throw new InvalidOperationException($"Failed to start MyCAD bridge. stderr: {_bridgeProc.StandardError.ReadToEnd()}");
-
-        _host = (MyCadHost)MyCadHost.Initialize("127.0.0.1", port);
+        try
+        {
+            string? portLine = _bridgeProc.StandardOutput.ReadLineAsync()
+                .WaitAsync(TimeSpan.FromSeconds(30)).GetAwaiter().GetResult();
+            if (!int.TryParse(portLine?.Trim(), out int port))
+                throw new InvalidOperationException($"Failed to start MyCAD bridge. stdout: {portLine}; stderr: {(_bridgeProc.HasExited ? _bridgeProc.StandardError.ReadToEnd() : "")}");
+            _host = (MyCadHost)MyCadHost.Initialize("127.0.0.1", port);
+        }
+        catch
+        {
+            StopBridge();
+            throw;
+        }
     }
 
     public void Dispose()
     {
         MyCadHost.Terminate();
-        if (_bridgeProc != null && !_bridgeProc.HasExited)
+        StopBridge();
+    }
+
+    private void StopBridge()
+    {
+        using (_bridgeProc)
         {
-            try { _bridgeProc.Kill(entireProcessTree: true); } catch { }
-            _bridgeProc.Dispose();
+            if (_bridgeProc.HasExited) return;
+            _bridgeProc.StandardInput.Close();
+            if (!_bridgeProc.WaitForExit(2000))
+                _bridgeProc.Kill(entireProcessTree: true);
         }
     }
 
-    [Fact]
+    [MyCadRpcFact]
     public void HostInfo_And_Solids_Boolean_Section_Slice_Work()
     {
-        if (_host == null) return;
-
         Assert.Equal("MyCAD Studio", _host.ProductName);
         Assert.NotNull(_host.ActiveDocument);
         Assert.Equal(4, _host.ActiveDocument!.InsertionUnits);
@@ -105,10 +113,9 @@ public sealed class MyCadHostIntegrationTests : IDisposable
         interference.CommonSolid.Dispose();
     }
 
-    [Fact]
+    [MyCadRpcFact]
     public void Transaction_Commit_Rollback_Entities_Metadata_Blocks_And_DxfExport_Work()
     {
-        if (_host == null) return;
         var doc = _host.ActiveDocument!;
 
         CadEntityId lineId;
@@ -177,5 +184,29 @@ public sealed class MyCadHostIntegrationTests : IDisposable
         {
             if (File.Exists(dxfPath)) File.Delete(dxfPath);
         }
+    }
+}
+
+internal sealed class MyCadRpcFactAttribute : FactAttribute
+{
+    public MyCadRpcFactAttribute()
+    {
+        var (python, root) = GetEnvironment();
+        if (!File.Exists(python) || !File.Exists(Path.Combine(root, "core", "infrastructure", "cad_host_bridge.py")))
+            Skip = "Set MYCAD_RPC_PYTHON and MYCAD_ROOT to run the MyCAD Python bridge integration tests.";
+    }
+
+    internal static (string Python, string Root) GetEnvironment()
+    {
+        string python = Environment.GetEnvironmentVariable("MYCAD_RPC_PYTHON")
+            ?? @"D:\packman-repo\python\3.12.14-nv3-windows-x86_64\python.exe";
+        string? root = Environment.GetEnvironmentVariable("MYCAD_ROOT");
+        if (root != null) return (python, root);
+        for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory != null; directory = directory.Parent)
+        {
+            string sibling = Path.Combine(directory.FullName, "MasterCAD", "MyCAD");
+            if (File.Exists(Path.Combine(sibling, "core", "infrastructure", "cad_host_bridge.py"))) return (python, sibling);
+        }
+        return (python, string.Empty);
     }
 }

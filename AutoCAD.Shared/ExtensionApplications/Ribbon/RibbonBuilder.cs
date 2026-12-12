@@ -79,47 +79,56 @@ namespace AutoCAD.Shared.Utils
         {
             var tab = new RibbonTab
             {
-                Title = LocalizationService.Get("TabSheetMetal", "Tôn & Laser"),
+                Title = LocalizationService.Get("TabSheetMetal", T("Tôn & Laser", "Sheet Metal & Laser")),
                 Id = TabSheetMetalId
             };
             ribbon.Tabs.Add(tab);
 
             tab.Panels.Add(BuildPanel(
-                "PANEL_SM_LASER", "Tôn & Laser",
+                "PANEL_SM_LASER", T("Tôn & Laser", "Laser Cutting"),
                 LargeBtn("Laser App", "LASER_APP", RibbonIconHelper.IcoLaser32(),
-                    "Mở tab Laser: vật liệu, khổ tôn, xếp phôi, báo giá (vật tư + mét cắt + đâm thủng + nhát chấn + sơn)"),
+                    T("Mở tab Laser: vật liệu, khổ tôn, xếp phôi, báo giá (vật tư + mét cắt + đâm thủng + nhát chấn + sơn)",
+                        "Open laser settings for material, sheet size, nesting and costing.")),
                 new[]
                 {
-                    SmallBtn("Làm sạch nét", "LASER_CLEAN", RibbonIconHelper.IcoClean16(),
-                        "Dọn nét trùng/vụn (Overkill), nối Polyline khép kín, tách biên dạng ngoài & lỗ khoét, cảnh báo nét hở"),
-                    SmallBtn("Trải phẳng", "LASER_UNFOLD", RibbonIconHelper.IcoUnfold16(),
-                        "Trải phẳng chi tiết chấn NHIỀU đường chấn từ polyline biên dạng (kích thước ngoài/trong/tâm, góc nhọn hoặc bo cung). K theo DIN 6935 (R/T) hoặc nhập tay; vẽ phôi + đường chấn + chiều/góc"),
-                    SmallBtn("Xếp phôi 2D", "LASER_NEST", RibbonIconHelper.IcoNest16(),
-                        "Xếp phôi 2D theo hình bao chữ nhật — dùng để ƯỚC số tấm & báo giá, không thay phần mềm nesting của máy cắt"),
-                    SmallBtn("Xuất DXF laser", "LASER_DXF_EXPORT", RibbonIconHelper.IcoDxf16(),
-                        "Mỗi phôi một file DXF R2000: layer CUT_OUTER / CUT_INNER / BEND / ENGRAVE, gốc về góc phôi, tên file Mã_VậtLiệu_tDày_SL + danh sách CSV")
+                    SmallBtn(T("Làm sạch nét", "Clean Profiles"), "LASER_CLEAN", RibbonIconHelper.IcoClean16(),
+                        T("Dọn nét trùng/vụn (Overkill), nối Polyline khép kín, tách biên dạng ngoài & lỗ khoét, cảnh báo nét hở",
+                            "Remove duplicate segments, join profiles and flag open contours.")),
+                    SmallBtn(T("Trải phẳng", "Unfold Profile"), "LASER_UNFOLD", RibbonIconHelper.IcoUnfold16(),
+                        T("Trải phẳng chi tiết chấn NHIỀU đường chấn từ polyline biên dạng (kích thước ngoài/trong/tâm, góc nhọn hoặc bo cung). K theo DIN 6935 (R/T) hoặc nhập tay; vẽ phôi + đường chấn + chiều/góc",
+                            "Unfold a multi-bend profile with a DIN 6935 or custom K-factor.")),
+                    SmallBtn(T("Xếp phôi 2D", "Nest Parts"), "LASER_NEST", RibbonIconHelper.IcoNest16(),
+                        T("Xếp phôi 2D theo hình bao chữ nhật — dùng để ƯỚC số tấm & báo giá, không thay phần mềm nesting của máy cắt",
+                            "Arrange part bounding boxes to estimate sheet use and costing.")),
+                    SmallBtn(T("Xuất DXF laser", "Export Laser DXF"), "LASER_DXF_EXPORT", RibbonIconHelper.IcoDxf16(),
+                        T("Mỗi phôi một file DXF R2000: layer CUT_OUTER / CUT_INNER / BEND / ENGRAVE, gốc về góc phôi, tên file Mã_VậtLiệu_tDày_SL + danh sách CSV",
+                            "Export one R2000 DXF per part with cut, bend and engraving layers and a CSV summary."))
                 }));
 
             tab.Panels.Add(BuildPanel(
-                "PANEL_SM_BRAKE", "Chấn thực tế",
+                "PANEL_SM_BRAKE", T("Chấn thực tế", "Press Brake"),
                 null,
                 new[]
                 {
-                    SmallBtn("Trải từ khối 3D", "SHEET_UNFOLD3D", RibbonIconHelper.IcoUnfold16(),
-                        "Chọn chi tiết chấn dựng 3D (đùn theo bề rộng): tự đo chiều dày, lấy mặt cắt, trải phẳng nhiều đường chấn + kiểm tra máy chấn"),
-                    SmallBtn("Kiểm tra chấn", "BEND_CHECK", RibbonIconHelper.IcoCheck16(),
-                        "Khuôn V, lực chấn (tấn) từng đường chấn, cánh tối thiểu, lỗ quá gần đường chấn, chiều dài bàn chấn")
+                    SmallBtn(T("Trải từ khối 3D", "Unfold 3D Part"), "SHEET_UNFOLD3D", RibbonIconHelper.IcoUnfold16(),
+                        T("Chọn chi tiết chấn dựng 3D (đùn theo bề rộng): tự đo chiều dày, lấy mặt cắt, trải phẳng nhiều đường chấn + kiểm tra máy chấn",
+                            "Measure and section an extruded sheet-metal part to create its flat pattern.")),
+                    SmallBtn(T("Kiểm tra chấn", "Check Bends"), "BEND_CHECK", RibbonIconHelper.IcoCheck16(),
+                        T("Khuôn V, lực chấn (tấn) từng đường chấn, cánh tối thiểu, lỗ quá gần đường chấn, chiều dài bàn chấn",
+                            "Check press brake tonnage, die opening, minimum flange, hole clearance and bed length."))
                 }));
 
             tab.Panels.Add(BuildPanel(
-                "PANEL_SM_EXPORT", "Xuất & Tra lệnh",
+                "PANEL_SM_EXPORT", T("Xuất & Tra lệnh", "Export & Commands"),
                 null,
                 new[]
                 {
-                    SmallBtn("Xuất DXF", "DXF_EXPORT", RibbonIconHelper.IcoDxf16(),
-                        "Xuất file DXF sạch chỉ chứa biên dạng cắt CNC/Laser"),
-                    SmallBtn("Tìm lệnh", "CADMASTER", RibbonIconHelper.IcoAi16(),
-                        "Gõ mô tả (vd \"trải phẳng\", \"bu lông\", \"bồn\") để mở đúng lệnh — tìm theo từ khóa")
+                    SmallBtn(T("Xuất DXF", "Export DXF"), "DXF_EXPORT", RibbonIconHelper.IcoDxf16(),
+                        T("Xuất file DXF sạch chỉ chứa biên dạng cắt CNC/Laser",
+                            "Export CNC and laser cut profiles to DXF.")),
+                    SmallBtn(T("Tìm lệnh", "Find Commands"), "CADMASTER", RibbonIconHelper.IcoAi16(),
+                        T("Gõ mô tả (vd \"trải phẳng\", \"bu lông\", \"bồn\") để mở đúng lệnh — tìm theo từ khóa",
+                            "Find a command by keyword."))
                 }));
         }
 
@@ -130,7 +139,7 @@ namespace AutoCAD.Shared.Utils
         {
             var tab = new RibbonTab
             {
-                Title = LocalizationService.Get("TabMechanical", "Cơ khí"),
+                Title = LocalizationService.Get("TabMechanical", T("Cơ khí", "Mechanical")),
                 Id = TabMechanicalId
             };
             ribbon.Tabs.Add(tab);

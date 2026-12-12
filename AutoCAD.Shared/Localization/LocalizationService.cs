@@ -25,9 +25,13 @@ namespace AutoCAD.Shared.Localization
 
         public static void SetLanguage(string langCode)
         {
+#if MYCAD
+            const string normalized = "en";
+#else
             string normalized = string.Equals(langCode, "en", StringComparison.OrdinalIgnoreCase)
                 ? "en"
                 : "vi";
+#endif
 
             if (string.Equals(_currentLanguage, normalized, StringComparison.OrdinalIgnoreCase) && _activeDict != null)
             {
@@ -35,7 +39,9 @@ namespace AutoCAD.Shared.Localization
             }
 
             _currentLanguage = normalized;
+#if !MYCAD
             SaveLanguage(normalized);
+#endif
 
             try
             {
@@ -97,7 +103,7 @@ namespace AutoCAD.Shared.Localization
         {
             try
             {
-                var uri = new Uri($"pack://application:,,,/AutoCAD.Shared;component/Localization/Strings.{lang}.xaml", UriKind.Absolute);
+                var uri = new Uri($"/AutoCAD.Shared;component/Localization/Strings.{lang}.xaml", UriKind.Relative);
                 return new ResourceDictionary { Source = uri };
             }
             catch (System.Exception swallowedException)
@@ -109,6 +115,9 @@ namespace AutoCAD.Shared.Localization
 
         private static string LoadSavedLanguage()
         {
+#if MYCAD
+            return "en";
+#else
             try
             {
                 using var key = Registry.CurrentUser.OpenSubKey(RegKeyPath, writable: false);
@@ -120,6 +129,7 @@ namespace AutoCAD.Shared.Localization
                 AutoCAD.Shared.Utils.ErrorLog.Write("LocalizationService", swallowedException);
                 return "vi";
             }
+#endif
         }
 
         private static void SaveLanguage(string lang)

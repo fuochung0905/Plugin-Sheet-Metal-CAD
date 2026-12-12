@@ -1,3 +1,4 @@
+using AutoCAD.Shared.Localization;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -70,12 +71,12 @@ namespace MechanicalToolkit.UI
                 }
 
                 this.Show();
-                TxtLog.Text = $"[HOLE_GEN] Đã chèn lỗ {p.Type}: d={p.Diameter}mm, L={p.Depth}mm tại ({ptPrompt.Value.X:F1}, {ptPrompt.Value.Y:F1}).";
+                TxtLog.Text = EnglishPresentation.Display($"[HOLE_GEN] Đã chèn lỗ {p.Type}: d={p.Diameter}mm, L={p.Depth}mm tại ({ptPrompt.Value.X:F1}, {ptPrompt.Value.Y:F1}).");
             }
             catch (Exception ex)
             {
                 this.Show();
-                TxtLog.Text = $"Lỗi: {ex.Message}";
+                TxtLog.Text = EnglishPresentation.Display($"Lỗi: {ex.Message}");
             }
         }
 
@@ -112,12 +113,12 @@ namespace MechanicalToolkit.UI
                 }
 
                 this.Show();
-                TxtLog.Text = $"[BOLT_GEN] Đã chèn bu lông M{p.NominalDiameter:F0}x{p.Length:F0}mm (Nut={p.IncludeNut}, Washer={p.IncludeWasher}).";
+                TxtLog.Text = EnglishPresentation.Display($"[BOLT_GEN] Đã chèn bu lông M{p.NominalDiameter:F0}x{p.Length:F0}mm (Nut={p.IncludeNut}, Washer={p.IncludeWasher}).");
             }
             catch (Exception ex)
             {
                 this.Show();
-                TxtLog.Text = $"Lỗi: {ex.Message}";
+                TxtLog.Text = EnglishPresentation.Display($"Lỗi: {ex.Message}");
             }
         }
 
@@ -156,12 +157,12 @@ namespace MechanicalToolkit.UI
                 }
 
                 this.Show();
-                TxtLog.Text = $"[FLANGE_GEN] Đã tạo mặt bích OD={p.OuterDiameter:F0}, ID={p.InnerDiameter:F0}, PCD={p.PCD:F0} với {p.HoleCount} lỗ phi {p.HoleDiameter:F0}mm.";
+                TxtLog.Text = EnglishPresentation.Display($"[FLANGE_GEN] Đã tạo mặt bích OD={p.OuterDiameter:F0}, ID={p.InnerDiameter:F0}, PCD={p.PCD:F0} với {p.HoleCount} lỗ phi {p.HoleDiameter:F0}mm.");
             }
             catch (Exception ex)
             {
                 this.Show();
-                TxtLog.Text = $"Lỗi: {ex.Message}";
+                TxtLog.Text = EnglishPresentation.Display($"Lỗi: {ex.Message}");
             }
         }
 
@@ -224,12 +225,12 @@ namespace MechanicalToolkit.UI
                 }
 
                 this.Show();
-                TxtLog.Text = $"[SHAFT_GEN] Đã tạo trục bậc gồm {segments.Count} đoạn trục thành công!";
+                TxtLog.Text = EnglishPresentation.Display($"[SHAFT_GEN] Đã tạo trục bậc gồm {segments.Count} đoạn trục thành công!");
             }
             catch (Exception ex)
             {
                 this.Show();
-                TxtLog.Text = $"Lỗi: {ex.Message}";
+                TxtLog.Text = EnglishPresentation.Display($"Lỗi: {ex.Message}");
             }
         }
 
@@ -256,13 +257,13 @@ namespace MechanicalToolkit.UI
                     tr.Commit();
 
                     this.Show();
-                    TxtLog.Text = $"[AUTO_CENTERLINE] Đã tự động vẽ đường tâm cho {count} đường tròn/cung tròn trên layer MECH_CENTERLINE!";
+                    TxtLog.Text = EnglishPresentation.Display($"[AUTO_CENTERLINE] Đã tự động vẽ đường tâm cho {count} đường tròn/cung tròn trên layer MECH_CENTERLINE!");
                 }
             }
             catch (Exception ex)
             {
                 this.Show();
-                TxtLog.Text = $"Lỗi: {ex.Message}";
+                TxtLog.Text = EnglishPresentation.Display($"Lỗi: {ex.Message}");
             }
         }
 
@@ -289,13 +290,13 @@ namespace MechanicalToolkit.UI
                     tr.Commit();
 
                     this.Show();
-                    TxtLog.Text = $"[AUTO_DIM] Đã tự động gắn {count} đường kích thước trên layer MECH_DIMENSION!";
+                    TxtLog.Text = EnglishPresentation.Display($"[AUTO_DIM] Đã tự động gắn {count} đường kích thước trên layer MECH_DIMENSION!");
                 }
             }
             catch (Exception ex)
             {
                 this.Show();
-                TxtLog.Text = $"Lỗi: {ex.Message}";
+                TxtLog.Text = EnglishPresentation.Display($"Lỗi: {ex.Message}");
             }
         }
 
@@ -322,18 +323,18 @@ namespace MechanicalToolkit.UI
                     tr.Commit();
 
                     this.Show();
-                    TxtLog.Text = $"=== KẾT QUẢ KIỂM TRA CHẤT LƯỢNG BẢN VẼ ===\n" +
+                    TxtLog.Text = EnglishPresentation.Display($"=== KẾT QUẢ KIỂM TRA CHẤT LƯỢNG BẢN VẼ ===\n" +
                                   $"- Tổng số đối tượng rà soát: {report.TotalInspected}\n" +
                                   $"- Số nét trùng đè phát hiện: {report.DuplicateCount}\n" +
                                   $"- Số biên dạng hở (Open profiles): {report.OpenProfileCount}\n" +
                                   $"- Số đối tượng nằm trên Layer '0': {report.ZeroLayerCount}\n\n" +
-                                  $"Chi tiết phát hiện:\n" + string.Join("\n", report.Findings);
+                                  $"Chi tiết phát hiện:\n" + string.Join("\n", report.Findings));
                 }
             }
             catch (Exception ex)
             {
                 this.Show();
-                TxtLog.Text = $"Lỗi: {ex.Message}";
+                TxtLog.Text = EnglishPresentation.Display($"Lỗi: {ex.Message}");
             }
         }
     }

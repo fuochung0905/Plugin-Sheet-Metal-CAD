@@ -1,3 +1,4 @@
+using AutoCAD.Shared.Localization;
 using System;
 using System.Globalization;
 using System.Windows;
@@ -40,7 +41,7 @@ namespace MechanicalToolkit.UI
         {
             if (entityId.IsNull || entityId.IsErased)
             {
-                TxtStatus.Text = "Đối tượng không hợp lệ hoặc đã bị xóa.";
+                TxtStatus.Text = EnglishPresentation.Display("Đối tượng không hợp lệ hoặc đã bị xóa.");
                 return;
             }
 
@@ -88,14 +89,14 @@ namespace MechanicalToolkit.UI
                 ? "Độc lập"
                 : (meta.ParentId.Length > 8 ? meta.ParentId[..8] : meta.ParentId);
 
-            TxtSubInfo.Text = $"PartId: {partIdShort} | Parent: {parentInfo} | Gốc: ({meta.AxisOriginX:F0}, {meta.AxisOriginY:F0}, {meta.AxisOriginZ:F0})";
+            TxtSubInfo.Text = EnglishPresentation.Display($"PartId: {partIdShort} | Parent: {parentInfo} | Gốc: ({meta.AxisOriginX:F0}, {meta.AxisOriginY:F0}, {meta.AxisOriginZ:F0})");
             TxtCategory.Text = meta.Category;
             TxtSpec.Text = meta.Spec;
             TxtMaterial.Text = meta.Material;
             TxtLength.Text = meta.LengthMm.ToString("0.##", CultureInfo.InvariantCulture);
             TxtDiameter.Text = meta.DiameterMm.ToString("0.##", CultureInfo.InvariantCulture);
             TxtSection.Text = meta.SectionSizeMm.ToString("0.##", CultureInfo.InvariantCulture);
-            TxtStatus.Text = $"Đã nạp thông số: {meta.Category} ({meta.Spec}).";
+            TxtStatus.Text = EnglishPresentation.Display($"Đã nạp thông số: {meta.Category} ({meta.Spec}).");
         }
 
         private void BtnPickEntity_Click(object sender, RoutedEventArgs e)
@@ -115,7 +116,7 @@ namespace MechanicalToolkit.UI
         {
             if (_currentEntityId.IsNull || _currentEntityId.IsErased || _currentMeta == null)
             {
-                TxtStatus.Text = "Vui lòng chọn một cấu kiện trước khi cập nhật.";
+                TxtStatus.Text = EnglishPresentation.Display("Vui lòng chọn một cấu kiện trước khi cập nhật.");
                 return;
             }
 
@@ -151,11 +152,11 @@ namespace MechanicalToolkit.UI
                     CadInteractionHelper.SelectEntity(updatedId);
                 }
 
-                TxtStatus.Text = $"Đã cập nhật: {_currentMeta.Category} | {_currentMeta.Spec} | L={_currentMeta.LengthMm:F1}mm.";
+                TxtStatus.Text = EnglishPresentation.Display($"Đã cập nhật: {_currentMeta.Category} | {_currentMeta.Spec} | L={_currentMeta.LengthMm:F1}mm.");
             }
             catch (Exception ex)
             {
-                TxtStatus.Text = $"Lỗi cập nhật: {ex.Message}";
+                TxtStatus.Text = EnglishPresentation.Display($"Lỗi cập nhật: {ex.Message}");
             }
         }
     }

@@ -4,6 +4,7 @@ using System.Reflection;
 using Autodesk.AutoCAD.EditorInput;
 using Autodesk.AutoCAD.Runtime;
 using AutoCAD.Shared.UI;
+using static AutoCAD.Shared.Localization.LocalizationService;
 #if MYCAD
 using Cad.Host;
 using Cad.Host.MyCAD;
@@ -39,14 +40,14 @@ namespace MasterCAD.ExtensionApplications
             {
                 string name = PluginAssemblies[i];
                 int percent = 10 + (int)Math.Round((i + 1) * 45.0 / total);
-                onProgress?.Invoke(percent, $"Đang nạp module {name}...", $"Loading {name}.dll ({i + 1}/{total})");
+                onProgress?.Invoke(percent, T($"Đang nạp module {name}...", $"Loading {name}..."), $"Loading {name}.dll ({i + 1}/{total})");
 
                 string path = Path.Combine(dir, name + ".dll");
                 try
                 {
                     if (!File.Exists(path))
                     {
-                        ed?.WriteMessage($"\n  [THIẾU] {name}.dll");
+                        ed?.WriteMessage(T($"\n  [THIẾU] {name}.dll", $"\n  [MISSING] {name}.dll"));
                         continue;
                     }
 
@@ -60,7 +61,7 @@ namespace MasterCAD.ExtensionApplications
                 }
                 catch (System.Exception ex)
                 {
-                    ed?.WriteMessage($"\n  [LỖI] {name}: {ex.Message}");
+                    ed?.WriteMessage(T($"\n  [LỖI] {name}: {ex.Message}", $"\n  [ERROR] {name}: {ex.Message}"));
                 }
             }
         }
