@@ -7,6 +7,121 @@ namespace MasterCAD.Tests;
 public sealed class OcctCompatibilityTests
 {
     [Fact]
+    public void TorusAndDirectedExtrusionHaveAnalyticVolumes()
+    {
+        using var torus = new Solid3d();
+        torus.CreateTorus(10, 2);
+        Near(80 * Math.PI * Math.PI, torus.MassVolume);
+        using var section = Polygon((0, 0), (3, 0), (3, 2), (0, 2));
+        using var region = MakeRegion(section);
+        using var extruded = new Solid3d();
+        extruded.Extrude(region, new Vector3d(5, 0, -4));
+        Near(24, extruded.MassVolume);
+        Near(8, extruded.GeometricExtents.MaxPoint.X);
+        Near(-4, extruded.GeometricExtents.MinPoint.Z);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SweepBuildsSolidAlongStraightAndCircularPaths(bool curved)
+    {
+        using var circle = new Circle(new Point3d(10, 0, 0), curved ? Vector3d.YAxis : Vector3d.ZAxis, 1);
+        using var region = MakeRegion(circle);
+        using Curve path = curved
+            ? new Arc(Point3d.Origin, 10, 0, Math.PI / 2)
+            : new Line(circle.Center, circle.Center + new Vector3d(0, 0, 20));
+        using var solid = new Solid3d();
+        solid.Sweep(region, path);
+        Near(Math.PI * (curved ? 5 * Math.PI : 20), solid.MassVolume);
+    }
+
+    [Fact]
+    public void LoftBuildsTheFrustumDefinedByTwoSections()
+    {
+        using var first = new Circle(Point3d.Origin, Vector3d.ZAxis, 2);
+        using var second = new Circle(new Point3d(0, 0, 10), Vector3d.ZAxis, 4);
+        using var lower = MakeRegion(first);
+        using var upper = MakeRegion(second);
+        using var solid = new Solid3d();
+        solid.Loft([lower, upper], ruled: true);
+        Near(280 * Math.PI / 3, solid.MassVolume);
+    }
+
+    [Fact]
+    public void LoftAndSweepPreserveOpeningsInPlanarSections()
+    {
+        using var lower = AnnulusAt(0);
+        using var upper = AnnulusAt(10);
+        using var loft = new Solid3d();
+        loft.Loft([lower, upper], ruled: true);
+        Near(120 * Math.PI, loft.MassVolume);
+
+        using var spine = new Line(Point3d.Origin, new Point3d(0, 0, 10));
+        using var sweep = new Solid3d();
+        sweep.Sweep(lower, spine);
+        Near(120 * Math.PI, sweep.MassVolume);
+
+        static Region AnnulusAt(double z)
+        {
+            using var outside = new Circle(new Point3d(0, 0, z), Vector3d.ZAxis, 4);
+            using var inside = new Circle(new Point3d(0, 0, z), Vector3d.ZAxis, 2);
+            var section = MakeRegion(outside);
+            using var opening = MakeRegion(inside);
+            section.BooleanOperation(BooleanOperationType.BoolSubtract, opening);
+            return section;
+        }
+    }
+
+    [Fact]
+    public void PressPullAddsAndRemovesMaterialWithoutChangingTheOppositeFace()
+    {
+        using var solid = new Solid3d();
+        solid.CreateBox(10, 10, 10);
+        solid.PressPull(new Point3d(0, 0, 5), 2);
+        Near(1200, solid.MassVolume);
+        solid.PressPull(new Point3d(0, 0, 7), -3);
+        Near(900, solid.MassVolume);
+        Near(-5, solid.GeometricExtents.MinPoint.Z);
+        Near(4, solid.GeometricExtents.MaxPoint.Z);
+    }
+
+    [Theory]
+    [InlineData(0, 36)]
+    [InlineData(1, 52)]
+    public void PolygonalPyramidSupportsAPointOrAFlatTop(double topRadius, double expectedVolume)
+    {
+        using var solid = new Solid3d();
+        solid.CreatePyramid(4, 3, topRadius, 6);
+        Near(expectedVolume, solid.MassVolume);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void EdgeEditsKeepValidSolidAndRejectInfeasibleAmounts(bool chamfer)
+    {
+        using var solid = new Solid3d();
+        solid.CreateBox(10, 10, 10);
+        var edgePoint = new Point3d(5, 5, 0);
+        Assert.Throws<Autodesk.AutoCAD.Runtime.Exception>(() => solid.BlendEdge(edgePoint, 100, chamfer));
+        Near(1000, solid.MassVolume);
+        solid.BlendEdge(edgePoint, 1, chamfer);
+        Near(1000 - (chamfer ? 5 : 10 * (1 - Math.PI / 4)), solid.MassVolume);
+    }
+
+    [Fact]
+    public void InwardShellOpensThePickedFaceAndPreservesWallThickness()
+    {
+        using var solid = new Solid3d();
+        solid.CreateBox(10, 10, 10);
+        solid.Shell(new Point3d(0, 0, 5), -1);
+        Near(424, solid.MassVolume);
+        using var middle = solid.GetSection(new Plane(Point3d.Origin, Vector3d.ZAxis));
+        Near(36, Assert.IsType<Region>(middle).Area);
+    }
+
+    [Fact]
     public void CutCylinderPreservesHoleInSolidAndSection()
     {
         using var box = new Solid3d();

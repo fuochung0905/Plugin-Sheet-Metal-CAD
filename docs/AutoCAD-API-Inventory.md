@@ -26,6 +26,21 @@ Kiểm tra mã nguồn ở sáu project plugin và lớp `Cad.Host.AutoCAD`. Ph�
 - `solidcraft/solidcore` có bề mặt API sweep, B-rep và offset riêng của Rust. `usd-brep` cung cấp SMLib/SM_API cùng chuyển đổi B-rep tới OpenUSD. Đợt này dùng kernel OCCT đã được tích hợp để tránh đưa thêm định dạng B-rep và vòng đời đối tượng vào plugin C#.
 - Xuất/đọc DXF dùng ACadSharp, thư viện MyCAD desktop đã tham chiếu.
 
+## Lệnh 3D Modeling trong MasterCAD for MyCAD
+
+Nạp `MasterCAD.dll` từ cấu hình `MyCad_Release` trong MyCAD. Tab **3D Modeling** dùng các lệnh sau qua bộ tương thích `MyCAD.AutoCAD.Compat` và kernel OCCT.
+
+| Nhóm | Lệnh |
+|---|---|
+| Khối cơ bản | `M3D_BOX`, `M3D_CYLINDER`, `M3D_CONE`, `M3D_SPHERE`, `M3D_WEDGE`, `M3D_TORUS`, `M3D_PYRAMID` |
+| Biên dạng và tạo hình | `M3D_REGION`, `M3D_REGIONCUT`, `M3D_EXTRUDE`, `M3D_EXTRUDEDIR`, `M3D_REVOLVE`, `M3D_SWEEP`, `M3D_LOFT` |
+| Boolean và mặt cắt | `M3D_UNION`, `M3D_SUBTRACT`, `M3D_INTERSECT`, `M3D_SLICE`, `M3D_SECTION`, `M3D_INTERFERENCE` |
+| Chỉnh sửa và đo | `M3D_FILLET`, `M3D_CHAMFER`, `M3D_SHELL`, `M3D_PRESSPULL`, `M3D_MOVE`, `M3D_ROTATE`, `M3D_SCALE`, `M3D_MIRROR`, `M3D_MASSPROP` |
+
+Biên dạng phẳng có thể gồm đường thẳng, đường tròn, cung và polyline. Dùng `M3D_REGIONCUT` để khoét lỗ trước khi đùn, quét hoặc loft. Loft yêu cầu chọn tiết diện theo thứ tự. Khi có lỗ, các tiết diện cần cùng số vòng và thứ tự tương ứng. Đặt biên dạng sweep ở đầu đường dẫn. Press Pull tác động theo pháp tuyến của mặt phẳng được chọn. Dùng bắt điểm khi chỉ định cạnh bo, cạnh vát hoặc mặt mở vỏ.
+
+Trong MyCAD, các phép chỉnh sửa trên hoạt động với solid OCCT trong bản vẽ đang mở. Luồng xuất DWG/DXF hiện có có thể lưu hình học dưới dạng lưới mặt.
+
 ## Kiểm chứng tự động
 
 - Build thành công ứng dụng MyCAD desktop x64, gồm DLL native OCCT và C++/CLI.

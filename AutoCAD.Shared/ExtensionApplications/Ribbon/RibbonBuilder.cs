@@ -57,6 +57,9 @@ namespace AutoCAD.Shared.Utils
             AddTransmissionTab(ribbon);
             AddSheetMetalTab(ribbon);
             AddSystem3dTab(ribbon);
+#if MYCAD
+            AddModeling3dTab(ribbon);
+#endif
 
             // Chỉ kích hoạt duy nhất tab Khung máy (tránh lỗi 2 tab cùng IsActive = true)
             foreach (var t in ribbon.Tabs)

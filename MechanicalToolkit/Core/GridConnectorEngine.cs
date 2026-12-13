@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.Geometry;
+using AutoCAD.Shared.Persistence;
 using Cad.Contracts.Mechanical;
 
 namespace MechanicalToolkit.Core
@@ -22,8 +23,9 @@ namespace MechanicalToolkit.Core
 
     public class MemberConnectParams
     {
+        internal const string FullGridMode = "Lưới đầy đủ (Hàng + Cột)";
         public string ProfileType { get; set; } = "Nhôm 40x40";
-        public string ConnectMode { get; set; } = "Lưới đầy đủ (Hàng + Cột)";
+        public string ConnectMode { get; set; } = FullGridMode;
         public double ElevationOffsetZ { get; set; } = 20.0;
         public double CutbackEachEndMm { get; set; } = 0.0;
         public bool Is3D { get; set; } = true;
@@ -112,6 +114,16 @@ namespace MechanicalToolkit.Core
                 {
                     pt = circle.Center;
                 }
+                else if (ent is Polyline { NumberOfVertices: 8 } bolt &&
+                    string.Equals(ent.Layer, "MECH_FASTENER", StringComparison.OrdinalIgnoreCase) &&
+                    XRecordMetadataHelper.TryReadMetadata(tr, id, out var meta) &&
+                    meta?.EntityType.StartsWith("Bolt2D_", StringComparison.OrdinalIgnoreCase) == true)
+                {
+                    // The shank starts between these vertices in FastenerGenerator's side profile.
+                    var left = bolt.GetPoint3dAt(0);
+                    var right = bolt.GetPoint3dAt(3);
+                    pt = left + (right - left) * 0.5;
+                }
                 else
                 {
                     try
@@ -193,8 +205,7 @@ namespace MechanicalToolkit.Core
                 foreach (var col in colGroups) ConnectChain(col, segments);
             }
 
-            // Fallback nếu các chân đặt chéo / bất kỳ (không cùng hàng X/Y): tự động nối theo Bao lồi (Convex Hull).
-            if (segments.Count == 0)
+            if (segments.Count == 0 && connectMode == "Chu vi ngoài")
             {
                 return BuildConvexHullSegments(nodes);
             }
@@ -297,6 +308,8 @@ namespace MechanicalToolkit.Core
                 group.Add(pt);
             }
 
+            foreach (var group in groups)
+                group.Sort((a, b) => byY ? a.X.CompareTo(b.X) : a.Y.CompareTo(b.Y));
             return groups;
         }
 

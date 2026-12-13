@@ -823,74 +823,80 @@ namespace MechanicalToolkit
             double overhang = Math.Max(40.0, dlg.GetDouble("overhang", 150.0));
             bool withDims = dlg.GetBool("withDims", true);
 
-            RunAtPoint("\nChọn góc gốc đặt lưới trục (Xoay90 nếu cần): ", "AXIS_GRID", (db, tr, pt) =>
+            RunAtPoint("\nChọn góc gốc đặt lưới trục (Xoay90 nếu cần): ", "AXIS_GRID",
+                (db, tr, pt) => DrawAxisGrid(db, tr, pt, xSpans, ySpans, bubbleR, overhang, withDims),
+                pickEntityFirst: false);
+        }
+
+        internal static string DrawAxisGrid(Database db, Transaction tr, Point3d pt,
+            System.Collections.Generic.IReadOnlyList<double> xSpans, System.Collections.Generic.IReadOnlyList<double> ySpans,
+            double bubbleR, double overhang, bool withDims)
+        {
+            LayerHelper.EnsureLayer(db, tr, "GRID_AXIS", 1);
+            LayerHelper.EnsureLayer(db, tr, "GRID_DIM", 3);
+
+            var xs = new System.Collections.Generic.List<double> { 0.0 };
+            foreach (var s in xSpans) xs.Add(xs[^1] + s);
+            var ys = new System.Collections.Generic.List<double> { 0.0 };
+            foreach (var s in ySpans) ys.Add(ys[^1] + s);
+            double totalX = xs[^1];
+            double totalY = ys[^1];
+
+            // 1. Đường trục dọc (1, 2, 3...) + vòng tròn 2 đầu
+            for (int i = 0; i < xs.Count; i++)
             {
-                LayerHelper.EnsureLayer(db, tr, "GRID_AXIS", 1);
-                LayerHelper.EnsureLayer(db, tr, "GRID_DIM", 3);
+                double x = pt.X + xs[i];
+                var line = new Line(new Point3d(x, pt.Y - overhang, pt.Z), new Point3d(x, pt.Y + totalY + overhang, pt.Z)) { Layer = "GRID_AXIS" };
+                db.AppendToModelSpace(tr, line);
 
-                var xs = new System.Collections.Generic.List<double> { 0.0 };
-                foreach (var s in xSpans) xs.Add(xs[^1] + s);
-                var ys = new System.Collections.Generic.List<double> { 0.0 };
-                foreach (var s in ySpans) ys.Add(ys[^1] + s);
-                double totalX = xs[^1];
-                double totalY = ys[^1];
+                string label = (i + 1).ToString();
+                AddGridBubble(db, tr, new Point3d(x, pt.Y - overhang - bubbleR, pt.Z), bubbleR, label);
+                AddGridBubble(db, tr, new Point3d(x, pt.Y + totalY + overhang + bubbleR, pt.Z), bubbleR, label);
+            }
 
-                // 1. Đường trục dọc (1, 2, 3...) + vòng tròn 2 đầu
-                for (int i = 0; i < xs.Count; i++)
+            // 2. Đường trục ngang (A, B, C...) + vòng tròn 2 đầu
+            for (int j = 0; j < ys.Count; j++)
+            {
+                double y = pt.Y + ys[j];
+                var line = new Line(new Point3d(pt.X - overhang, y, pt.Z), new Point3d(pt.X + totalX + overhang, y, pt.Z)) { Layer = "GRID_AXIS" };
+                db.AppendToModelSpace(tr, line);
+
+                string label = ((char)('A' + (j % 26))).ToString();
+                AddGridBubble(db, tr, new Point3d(pt.X - overhang - bubbleR, y, pt.Z), bubbleR, label);
+                AddGridBubble(db, tr, new Point3d(pt.X + totalX + overhang + bubbleR, y, pt.Z), bubbleR, label);
+            }
+
+            // 3. Kích thước nhịp & tổng (nếu bật)
+            if (withDims)
+            {
+                double dimOff1 = overhang * 0.55;
+                double dimOff2 = overhang * 0.85;
+                for (int i = 0; i < xs.Count - 1; i++)
                 {
-                    double x = pt.X + xs[i];
-                    var line = new Line(new Point3d(x, pt.Y - overhang, pt.Z), new Point3d(x, pt.Y + totalY + overhang, pt.Z)) { Layer = "GRID_AXIS" };
-                    db.AppendToModelSpace(tr, line);
-
-                    string label = (i + 1).ToString();
-                    AddGridBubble(db, tr, new Point3d(x, pt.Y - overhang - bubbleR, pt.Z), bubbleR, label);
-                    AddGridBubble(db, tr, new Point3d(x, pt.Y + totalY + overhang + bubbleR, pt.Z), bubbleR, label);
+                    var p1 = new Point3d(pt.X + xs[i], pt.Y, pt.Z);
+                    var p2 = new Point3d(pt.X + xs[i + 1], pt.Y, pt.Z);
+                    db.AppendToModelSpace(tr, new AlignedDimension(p1, p2, new Point3d((p1.X + p2.X) * 0.5, pt.Y - dimOff1, pt.Z), string.Empty, db.Dimstyle) { Layer = "GRID_DIM" });
+                    var p1T = new Point3d(pt.X + xs[i], pt.Y + totalY, pt.Z);
+                    var p2T = new Point3d(pt.X + xs[i + 1], pt.Y + totalY, pt.Z);
+                    db.AppendToModelSpace(tr, new AlignedDimension(p1T, p2T, new Point3d((p1.X + p2.X) * 0.5, pt.Y + totalY + dimOff1, pt.Z), string.Empty, db.Dimstyle) { Layer = "GRID_DIM" });
                 }
+                db.AppendToModelSpace(tr, new AlignedDimension(pt, new Point3d(pt.X + totalX, pt.Y, pt.Z), new Point3d(pt.X + totalX * 0.5, pt.Y - dimOff2, pt.Z), string.Empty, db.Dimstyle) { Layer = "GRID_DIM" });
+                db.AppendToModelSpace(tr, new AlignedDimension(new Point3d(pt.X, pt.Y + totalY, pt.Z), new Point3d(pt.X + totalX, pt.Y + totalY, pt.Z), new Point3d(pt.X + totalX * 0.5, pt.Y + totalY + dimOff2, pt.Z), string.Empty, db.Dimstyle) { Layer = "GRID_DIM" });
 
-                // 2. Đường trục ngang (A, B, C...) + vòng tròn 2 đầu
-                for (int j = 0; j < ys.Count; j++)
+                for (int j = 0; j < ys.Count - 1; j++)
                 {
-                    double y = pt.Y + ys[j];
-                    var line = new Line(new Point3d(pt.X - overhang, y, pt.Z), new Point3d(pt.X + totalX + overhang, y, pt.Z)) { Layer = "GRID_AXIS" };
-                    db.AppendToModelSpace(tr, line);
-
-                    string label = ((char)('A' + (j % 26))).ToString();
-                    AddGridBubble(db, tr, new Point3d(pt.X - overhang - bubbleR, y, pt.Z), bubbleR, label);
-                    AddGridBubble(db, tr, new Point3d(pt.X + totalX + overhang + bubbleR, y, pt.Z), bubbleR, label);
+                    var p1 = new Point3d(pt.X, pt.Y + ys[j], pt.Z);
+                    var p2 = new Point3d(pt.X, pt.Y + ys[j + 1], pt.Z);
+                    db.AppendToModelSpace(tr, new AlignedDimension(p1, p2, new Point3d(pt.X - dimOff1, (p1.Y + p2.Y) * 0.5, pt.Z), string.Empty, db.Dimstyle) { Layer = "GRID_DIM" });
+                    var p1R = new Point3d(pt.X + totalX, pt.Y + ys[j], pt.Z);
+                    var p2R = new Point3d(pt.X + totalX, pt.Y + ys[j + 1], pt.Z);
+                    db.AppendToModelSpace(tr, new AlignedDimension(p1R, p2R, new Point3d(pt.X + totalX + dimOff1, (p1.Y + p2.Y) * 0.5, pt.Z), string.Empty, db.Dimstyle) { Layer = "GRID_DIM" });
                 }
+                db.AppendToModelSpace(tr, new AlignedDimension(pt, new Point3d(pt.X, pt.Y + totalY, pt.Z), new Point3d(pt.X - dimOff2, pt.Y + totalY * 0.5, pt.Z), string.Empty, db.Dimstyle) { Layer = "GRID_DIM" });
+                db.AppendToModelSpace(tr, new AlignedDimension(new Point3d(pt.X + totalX, pt.Y, pt.Z), new Point3d(pt.X + totalX, pt.Y + totalY, pt.Z), new Point3d(pt.X + totalX + dimOff2, pt.Y + totalY * 0.5, pt.Z), string.Empty, db.Dimstyle) { Layer = "GRID_DIM" });
+            }
 
-                // 3. Kích thước nhịp & tổng (nếu bật)
-                if (withDims)
-                {
-                    double dimOff1 = overhang * 0.55;
-                    double dimOff2 = overhang * 0.85;
-                    for (int i = 0; i < xs.Count - 1; i++)
-                    {
-                        var p1 = new Point3d(pt.X + xs[i], pt.Y, pt.Z);
-                        var p2 = new Point3d(pt.X + xs[i + 1], pt.Y, pt.Z);
-                        db.AppendToModelSpace(tr, new AlignedDimension(p1, p2, new Point3d((p1.X + p2.X) * 0.5, pt.Y - dimOff1, pt.Z), string.Empty, db.Dimstyle) { Layer = "GRID_DIM" });
-                        var p1T = new Point3d(pt.X + xs[i], pt.Y + totalY, pt.Z);
-                        var p2T = new Point3d(pt.X + xs[i + 1], pt.Y + totalY, pt.Z);
-                        db.AppendToModelSpace(tr, new AlignedDimension(p1T, p2T, new Point3d((p1.X + p2.X) * 0.5, pt.Y + totalY + dimOff1, pt.Z), string.Empty, db.Dimstyle) { Layer = "GRID_DIM" });
-                    }
-                    db.AppendToModelSpace(tr, new AlignedDimension(pt, new Point3d(pt.X + totalX, pt.Y, pt.Z), new Point3d(pt.X + totalX * 0.5, pt.Y - dimOff2, pt.Z), string.Empty, db.Dimstyle) { Layer = "GRID_DIM" });
-                    db.AppendToModelSpace(tr, new AlignedDimension(new Point3d(pt.X, pt.Y + totalY, pt.Z), new Point3d(pt.X + totalX, pt.Y + totalY, pt.Z), new Point3d(pt.X + totalX * 0.5, pt.Y + totalY + dimOff2, pt.Z), string.Empty, db.Dimstyle) { Layer = "GRID_DIM" });
-
-                    for (int j = 0; j < ys.Count - 1; j++)
-                    {
-                        var p1 = new Point3d(pt.X, pt.Y + ys[j], pt.Z);
-                        var p2 = new Point3d(pt.X, pt.Y + ys[j + 1], pt.Z);
-                        db.AppendToModelSpace(tr, new AlignedDimension(p1, p2, new Point3d(pt.X - dimOff1, (p1.Y + p2.Y) * 0.5, pt.Z), string.Empty, db.Dimstyle) { Layer = "GRID_DIM" });
-                        var p1R = new Point3d(pt.X + totalX, pt.Y + ys[j], pt.Z);
-                        var p2R = new Point3d(pt.X + totalX, pt.Y + ys[j + 1], pt.Z);
-                        db.AppendToModelSpace(tr, new AlignedDimension(p1R, p2R, new Point3d(pt.X + totalX + dimOff1, (p1.Y + p2.Y) * 0.5, pt.Z), string.Empty, db.Dimstyle) { Layer = "GRID_DIM" });
-                    }
-                    db.AppendToModelSpace(tr, new AlignedDimension(pt, new Point3d(pt.X, pt.Y + totalY, pt.Z), new Point3d(pt.X - dimOff2, pt.Y + totalY * 0.5, pt.Z), string.Empty, db.Dimstyle) { Layer = "GRID_DIM" });
-                    db.AppendToModelSpace(tr, new AlignedDimension(new Point3d(pt.X + totalX, pt.Y, pt.Z), new Point3d(pt.X + totalX, pt.Y + totalY, pt.Z), new Point3d(pt.X + totalX + dimOff2, pt.Y + totalY * 0.5, pt.Z), string.Empty, db.Dimstyle) { Layer = "GRID_DIM" });
-                }
-
-                return $"Đã tạo lưới trục {xs.Count}x{ys.Count} ({totalX:0}x{totalY:0}mm).";
-            }, pickEntityFirst: false);
+            return $"Đã tạo lưới trục {xs.Count}x{ys.Count} ({totalX:0}x{totalY:0}mm).";
         }
 
         private static void AddGridBubble(Database db, Transaction tr, Point3d center, double radius, string label)
@@ -2223,7 +2229,7 @@ namespace MechanicalToolkit
                 "Quét chọn các chân/bolt hoặc pick từng điểm Snap để nối thanh dầm",
                 ParamFieldSpec.Combo("profile", "Loại thanh nối", new[] { "Nhôm 40x40", "Nhôm 30x30", "Nhôm 20x20", "Thép hộp 40x40", "Thép hộp 50x50" }, "Nhôm 40x40"),
                 ParamFieldSpec.Combo("input", "Cách chọn vị trí", new[] { "Quét chọn đối tượng (Grid/Chân/Bolt)", "Chọn điểm bằng Snap Point" }, "Quét chọn đối tượng (Grid/Chân/Bolt)"),
-                ParamFieldSpec.Combo("mode", "Kiểu nối (khi quét chân)", new[] { "Bao lồi (Convex Hull)", "Lưới đầy đủ (Hàng + Cột)", "Chu vi ngoài", "Nối tuần tự" }, "Bao lồi (Convex Hull)"),
+                ParamFieldSpec.Combo("topology", "Kiểu nối (khi quét chân)", new[] { MemberConnectParams.FullGridMode, "Bao lồi (Convex Hull)", "Chu vi ngoài", "Nối tuần tự" }, MemberConnectParams.FullGridMode),
                 ParamFieldSpec.Num("zOffset", "Nâng cao độ Z (offset)", 20.0),
                 ParamFieldSpec.Num("cutback", "Lùi mỗi đầu (Cut-back)", 0.0),
                 ParamFieldSpec.Check("is3d", "Tạo khối 3D Solid", true));
@@ -2232,7 +2238,7 @@ namespace MechanicalToolkit
             var p = new MemberConnectParams
             {
                 ProfileType = dlg.GetString("profile"),
-                ConnectMode = dlg.GetString("mode"),
+                ConnectMode = dlg.GetString("topology", MemberConnectParams.FullGridMode),
                 ElevationOffsetZ = dlg.GetDouble("zOffset", 20.0),
                 CutbackEachEndMm = dlg.GetDouble("cutback", 0.0),
                 Is3D = dlg.GetBool("is3d", true)
@@ -2264,7 +2270,10 @@ namespace MechanicalToolkit
                     segments = GridConnectorEngine.BuildSegments(nodes, p.ConnectMode);
                     if (segments.Count == 0)
                     {
-                        ed.WriteMessage("\n[CONNECT_MEMBERS] Cần ít nhất 2 vị trí chân/nút khác nhau để nối thanh.");
+                        ed.WriteMessage(nodes.Count < 2
+                            ? "\n[CONNECT_MEMBERS] Cần ít nhất 2 vị trí chân/nút khác nhau để nối thanh."
+                            : AutoCAD.Shared.Localization.LocalizationService.T("\n[CONNECT_MEMBERS] Không có cặp chân/nút cùng hàng hoặc cột. Kiểm tra vị trí đã chọn.",
+                                "\n[CONNECT_MEMBERS] No selected feet or nodes share a row or column. Check the selected positions."));
                         return;
                     }
 
